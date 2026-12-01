@@ -5526,7 +5526,7 @@
         } else {
           h += '<div><label class="flabel" for="rLocal">Local (escríbelo libremente) *</label><input class="input" id="rLocal" type="text" placeholder="Ej.: Local 123 · Nombre del local"></div>';
           h += '<div><label class="flabel" for="rMotivo">Motivo de la visita imprevista *</label><input class="input" id="rMotivo" type="text" placeholder="Ej.: Recorrido por una novedad del local"></div>';
-          h += '<div class="form-2"><div><label class="flabel" for="rResp">Responsable</label><select class="input" id="rResp">' + memberOptions(mine) + '</select></div><div><label class="flabel" for="rFechaLibre">' + (WEB_MODE ? "Fecha de la novedad" : "Fecha") + '</label><input class="input" id="rFechaLibre" type="date" value="' + TODAY + '"' + (APP_MODE ? " disabled" : "") + '></div></div>';
+          h += '<div class="form-2"><div><label class="flabel" for="rRespFijo">Responsable</label><input class="input" id="rRespFijo" type="text" value="' + esc(currentProfile ? currentProfile.name : "") + '" disabled><p class="form-note" style="margin-top:.35rem">Eres tú, con tu sesión iniciada: el reporte queda a tu nombre.</p></div><div><label class="flabel" for="rFechaLibre">' + (WEB_MODE ? "Fecha de la novedad" : "Fecha") + '</label><input class="input" id="rFechaLibre" type="date" value="' + TODAY + '"' + (APP_MODE ? " disabled" : "") + '></div></div>';
         }
         h += '<div class="form-2"><div><label class="flabel" for="rTipo">Tipo</label><select class="input" id="rTipo"><option>Operativa</option><option>Infraestructura</option><option>Personal</option><option>Seguridad</option><option>Inventario</option><option>Inconvenientes con GDN</option><option>Otra</option></select></div>'
           + '<div><label class="flabel" for="rGravedad">Gravedad</label><select class="input" id="rGravedad"><option>Baja</option><option selected>Media</option><option>Alta</option></select></div></div>';
@@ -5645,9 +5645,10 @@
           motivo = $("rMotivo").value.trim();
           if (!localLibre) { formError("Escribe el local de la visita no planificada."); return; }
           if (!motivo) { formError("Escribe el motivo de la visita imprevista."); return; }
-          var rv = $("rResp").value;
-          var rm = rv === "" ? undefined : memberById(Number(rv));
-          responsableNombre = rm ? rm.name : currentProfile.name;
+          /* El responsable es siempre el usuario de la sesión iniciada:
+             el formulario ya no pregunta quién eres ni permite elegir
+             a otra persona (corrección de Anthony, 2026-12-01). */
+          responsableNombre = currentProfile.name;
           var flEl = $("rFechaLibre");
           if (flEl && flEl.value) fecha = flEl.value;
         }
