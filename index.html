@@ -1368,7 +1368,7 @@
             <button type="button" class="install-reload-btn" data-install-reload><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>Recargar</button>
           </div>
         </div>
-        <p class="login-note">Puedes escribir solo tu usuario (nombre.apellido) o el correo completo. ¿Olvidaste tu contraseña? Pídele a Anthony que te asigne una nueva; una vez dentro, podrás cambiarla tú mismo.</p>
+        <p class="login-note">Puedes escribir solo tu usuario (nombre.apellido) o el correo completo. ¿Olvidaste tu contraseña? Pídele a un administrador que te asigne una nueva; una vez dentro, podrás cambiarla tú mismo.</p>
       </div>
     </div>
     <div id="boardApp" class="hidden">
@@ -1858,7 +1858,7 @@
       function canEdit(){ return isAdmin(); }
       function guardEdit(){
         if (canEdit()) return true;
-        toast("Tu cuenta es de solo lectura: solo Anthony y Gio pueden editar el tablero.", true);
+        toast("Tu cuenta es de solo lectura: solo los administradores pueden editar el tablero.", true);
         return false;
       }
       function normName(v){ return String(v || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim(); }
@@ -2305,7 +2305,7 @@
       }
       function openNoCompModal(a){
         var body = '<form class="form" id="ncForm">'
-          + '<p class="form-note">Vas a marcar <strong>' + esc(a.title) + '</strong> como <strong>No Completado</strong>. Una actividad no completada es por una novedad: explica por qué no se cumplió. Ese texto queda guardado en la actividad y lo ven tú, Anthony y Gio.</p>'
+          + '<p class="form-note">Vas a marcar <strong>' + esc(a.title) + '</strong> como <strong>No Completado</strong>. Una actividad no completada es por una novedad: explica por qué no se cumplió. Ese texto queda guardado en la actividad y lo ven tú y los administradores.</p>'
           + '<div><label class="flabel" for="ncMotivo">¿Por qué no se cumplió? (novedad) *</label><textarea class="input" id="ncMotivo" placeholder="Ej.: El local estaba cerrado por inventario y no se pudo hacer la visita">' + esc(a.no_completado_motivo || "") + '</textarea></div>'
           + '<div class="form-error" id="formError"></div>'
           + '<div class="form-actions"><button type="submit" class="btn-save" id="ncSaveBtn">Guardar No Completado</button></div></form>';
@@ -3377,7 +3377,7 @@
           h += '<section aria-label="Mi objetivo semanal"><div class="sec-head"><h2>' + secBadge("target") + 'Mi objetivo semanal</h2></div>';
           h += '<p style="margin:-.5rem 0 1.25rem;font-size:13.5px;font-weight:600;line-height:1.55;color:var(--dim)">Tu objetivo de la ' + esc(wl.toLowerCase()) + ' es cumplir tus propias actividades semanales. El avance se calcula solo con tus actividades: Completada suma; Pendiente, En curso y No Completado cuentan como por cumplir.</p>';
           if (!me) {
-            h += emptyHTML("target", "Sin actividades esta semana", "No encontramos tu tarjeta en el equipo de esta semana. Si crees que es un error, avísale a Anthony o a Gio.", true);
+            h += emptyHTML("target", "Sin actividades esta semana", "No encontramos tu tarjeta en el equipo de esta semana. Si crees que es un error, avísale a un administrador.", true);
           } else {
             var st = weeklyStatsFor(me.orden, wa);
             h += '<div class="grid-2">' + individualObjectiveCardHTML(me, st, true) + '</div>';
@@ -3715,8 +3715,8 @@
           ? '<img id="pfPreviewImg" src="' + esc(perfilFotoDraft) + '" alt="Tu foto de perfil" style="width:76px;height:76px">'
           : (meM ? avatar(meM, 76) : avatar({ name: myCanonicalName(), color: "#0A0A0A" }, 76));
         var body = '<form class="form" id="perfilForm">'
-          + '<p class="form-note">Este es <strong>tu perfil personal</strong>: lo que pongas aquí se ve cuando alguien toca tu tarjeta en Equipo, y Anthony y Gio lo ven en Datos del equipo. No tiene nada que ver con tus datos administrativos.</p>'
-          + '<div><span style="display:block;margin-bottom:.375rem;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#52525b">Mi nombre</span><p class="input" style="margin:0;background:var(--surface-2);font-weight:700" aria-readonly="true">' + esc(myCanonicalName()) + '</p><p class="form-note" style="margin-top:.4rem">' + esc(meM ? (meM.role || "Equipo de Formación") : "Equipo de Formación") + ' · Tu nombre y tu rol vienen de Datos del equipo y no se editan aquí: si están mal, Anthony o Gio los corrigen ahí.</p></div>'
+          + '<p class="form-note">Este es <strong>tu perfil personal</strong>: lo que pongas aquí se ve cuando alguien toca tu tarjeta en Equipo, y los administradores lo ven en Datos del equipo. No tiene nada que ver con tus datos administrativos.</p>'
+          + '<div><span style="display:block;margin-bottom:.375rem;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#52525b">Mi nombre</span><p class="input" style="margin:0;background:var(--surface-2);font-weight:700" aria-readonly="true">' + esc(myCanonicalName()) + '</p><p class="form-note" style="margin-top:.4rem">' + esc(meM ? (meM.role || "Equipo de Formación") : "Equipo de Formación") + ' · Tu nombre y tu rol vienen de Datos del equipo y no se editan aquí: si están mal, los administradores los corrigen ahí.</p></div>'
           + '<div><span style="display:block;margin-bottom:.5rem;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#52525b">Tu foto</span><div class="perfil-photo-row"><span id="pfPreview">' + preview + '</span><label class="rep-photo-btn">' + icon("camera", 15) + 'Subir mi foto<input type="file" id="pfFoto" accept="image/*" class="hidden"></label></div><p class="form-note" style="margin-top:.5rem">La foto se comprime automáticamente para que pese poco.</p></div>'
           + '<div><label class="flabel" for="pfGustos">Qué me gusta</label><textarea class="input" id="pfGustos" placeholder="Ej.: El mar, la fotografía y el vóley.">' + esc(pf.gustos || "") + "</textarea></div>"
           + '<div><label class="flabel" for="pfSigno">Mi signo (opcional)</label><select class="input" id="pfSigno"><option value="">Prefiero no decirlo</option>' + SIGNOS.map(function(s){ return '<option value="' + esc(s) + '"' + (pf.signo === s ? " selected" : "") + ">" + esc(s) + "</option>"; }).join("") + '</select><p class="form-note" style="margin-top:.4rem">Solo si quieres compartirlo: tú lo eliges aquí y se verá en tu perfil de Equipo.</p></div>'
@@ -3913,7 +3913,7 @@
         mine.forEach(function(g){ (byDay[g.fecha] = byDay[g.fecha] || []).push(g); });
         var days = Object.keys(byDay).sort(function(a, b){ return a < b ? 1 : -1; });
         var h = '<section aria-label="Gastos">';
-        h += '<div class="view-head-app"><h2>Gastos</h2><p>Tu movilidad en los recorridos a tienda. Solo tú ves tus gastos; Anthony y Gio ven el total del equipo.</p></div>';
+        h += '<div class="view-head-app"><h2>Gastos</h2><p>Tu movilidad en los recorridos a tienda. Solo tú ves tus gastos; solo los administradores ven el total del equipo.</p></div>';
         h += '<div class="card gasto-quick"><h3 class="gasto-h3">' + icon("plus", 15, 2.4) + " Registrar el gasto de hoy</h3>"
           + '<div class="gasto-quick-grid">'
           + '<div><label class="flabel" for="qMonto">Monto ($)</label><input class="input" type="text" inputmode="decimal" id="qMonto" placeholder="0.60"></div>'
@@ -3947,7 +3947,7 @@
           }).sort(function(a, b){ return b.total - a.total; });
           var gTotal = rows.reduce(function(acc, r){ return acc + r.total; }, 0);
           h += '<div class="sec-head" style="margin-top:2.25rem"><h2>' + secBadge("chart") + "Panel global del equipo</h2></div>";
-          h += '<div class="card gasto-total"><span>Total del equipo · ' + MONTHS[anchor.getMonth()] + " " + anchor.getFullYear() + '</span><strong>' + gastoMoney(gTotal) + '</strong><span class="gasto-total-n">Solo lo ves tú y Gio (administración)</span></div>';
+          h += '<div class="card gasto-total"><span>Total del equipo · ' + MONTHS[anchor.getMonth()] + " " + anchor.getFullYear() + '</span><strong>' + gastoMoney(gTotal) + '</strong><span class="gasto-total-n">Solo lo ven los administradores</span></div>';
           h += '<div class="gasto-people">';
           rows.forEach(function(r){
             var open = !!r.uid && gastosExpandUid === r.uid;
@@ -5538,7 +5538,7 @@
           + '<div><label class="flabel" for="rGravedad">Gravedad</label><select class="input" id="rGravedad"><option>Baja</option><option selected>Media</option><option>Alta</option></select></div></div>';
         h += '<div><label class="flabel" for="rQuePaso">¿Qué pasó? *</label><textarea class="input" id="rQuePaso" placeholder="Describe la novedad con detalle"></textarea></div>';
         h += '<div><label class="flabel" for="rAccion">Acción tomada</label><textarea class="input" id="rAccion" placeholder="Qué se hizo en el momento (opcional)"></textarea></div>';
-        h += '<div><label class="flabel" for="rSeg">Seguimiento</label><select class="input" id="rSeg"><option>Resuelta en sitio</option><option>No requiere seguimiento</option><option>Lo sigue el responsable</option><option>Se escala a Gio o Anthony</option><option>Se escala al Adm. Zonal</option><option>Se escala al Distrital</option></select></div>';
+        h += '<div><label class="flabel" for="rSeg">Seguimiento</label><select class="input" id="rSeg"><option>Resuelta en sitio</option><option>No requiere seguimiento</option><option>Lo sigue el responsable</option><option>Se escala a la administración</option><option>Se escala al Adm. Zonal</option><option>Se escala al Distrital</option></select></div>';
         h += '<div><span style="display:block;margin-bottom:.375rem;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#52525b">Evidencia (máx. 3 fotos)</span><div class="rep-photo-row"><label class="rep-photo-btn">' + icon("camera", 15) + 'Tomar foto<input type="file" id="rTake" accept="image/*" capture="environment" class="hidden"></label><label class="rep-photo-btn alt">' + icon("image", 15) + 'Adjuntar foto<input type="file" id="rAttach" accept="image/*" multiple class="hidden"></label><span class="rep-photo-name" id="rPhotoInfo">Sin fotos</span></div></div>';
         h += '<div class="form-error" id="formError"></div>';
         h += '<div class="form-actions"><button type="submit" class="btn-save" id="rSaveBtn">Enviar reporte</button></div>';
@@ -5689,7 +5689,7 @@
         if (!r) return;
         var own = currentUser && r.reporter_uid === currentUser.uid;
         if (!isAdmin() && !own) {
-          openModal("Detalle no disponible", '<p class="form-note">Este reporte es de otro compañero. Solo puedes abrir <strong>tus propios reportes</strong> completos; el detalle de los demás lo revisan Anthony y Gio.</p>');
+          openModal("Detalle no disponible", '<p class="form-note">Este reporte es de otro compañero. Solo puedes abrir <strong>tus propios reportes</strong> completos; el detalle de los demás lo revisan los administradores.</p>');
           return;
         }
         openReportDetail(id, r);
@@ -5729,7 +5729,7 @@
             body += '<form class="form" id="repEstadoForm" style="margin-top:1rem"><div><label class="flabel" for="repEstado">Cambiar estado</label><select class="input" id="repEstado">' + [["Recibido", "Pendiente"], ["En revisión", "En revisión"], ["Cerrado", "Concluido"]].map(function(par){ return '<option value="' + par[0] + '"' + ((resumen.estado || "Recibido") === par[0] ? " selected" : "") + ">" + par[1] + "</option>"; }).join("") + '</select></div><div class="form-actions"><button type="submit" class="btn-save" id="repEstadoBtn">Guardar estado</button></div></form>';
             body += '<p class="form-note" style="margin-top:1rem">Si este reporte está mal o sobra, puedes borrarlo: se elimina con su detalle y sus fotos, y desaparece del historial para todos.</p>' + deleteBlockHTML().replace("Eliminar", "Borrar reporte").replace("Sí, eliminar", "Sí, borrar");
           } else {
-            body += '<p class="form-note" style="margin-top:1rem">Es tu reporte: puedes verlo completo con sus fotos, pero no editarlo. Solo Anthony y Gio pueden cambiar su estado.</p>';
+            body += '<p class="form-note" style="margin-top:1rem">Es tu reporte: puedes verlo completo con sus fotos, pero no editarlo. Solo los administradores pueden cambiar su estado.</p>';
           }
           openModal("Detalle del reporte", body);
           if (isAdmin()) {
@@ -5972,7 +5972,7 @@
       function renderDatos(main){
         if (!isAdmin()) { view = "semana"; renderSemana(main); return; }
         var h = '<section aria-label="Datos del equipo"><div class="sec-head"><h2>' + secBadge("idcard", true) + 'Datos del equipo</h2></div>';
-        h += '<p style="margin:-.5rem 0 1.25rem;font-size:13.5px;font-weight:600;line-height:1.55;color:var(--dim)">Información interna del equipo. Solo la ven Anthony y Gio con su acceso de administrador.</p>';
+        h += '<p style="margin:-.5rem 0 1.25rem;font-size:13.5px;font-weight:600;line-height:1.55;color:var(--dim)">Información interna del equipo. Solo la ven los administradores.</p>';
         h += '<div class="datos-grid">';
         state.members.forEach(function(m){
           var info = datosForMember(m);
@@ -6088,7 +6088,7 @@
       };
       var GUIA_SEGUIMIENTO = [
         "Gravedad: Baja, Media o Alta.",
-        "Seguimiento: Resuelta en sitio, No requiere seguimiento, Lo sigue el responsable, Se escala a Gio o Anthony, Se escala al Adm. Zonal o Se escala al Distrital.",
+        "Seguimiento: Resuelta en sitio, No requiere seguimiento, Lo sigue el responsable, Se escala a la administración, Se escala al Adm. Zonal o Se escala al Distrital.",
         "Escalar lo que no se resuelva en sitio."
       ];
       /* ----- Contenido efectivo: config/guia manda sobre el integrado ----- */
