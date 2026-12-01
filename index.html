@@ -488,6 +488,33 @@
       .toggle-btn{border-radius:999px;padding:.45rem .9rem;font-size:.8rem;font-weight:800;background:#fff;box-shadow:inset 0 0 0 1px var(--border)}
       .toggle-btn.on{background:var(--accent);color:#fff;box-shadow:none}
       .form-note{font-size:13px;font-weight:600;line-height:1.6;color:var(--dim)}
+      .gasto-h3{margin:0 0 .875rem;display:flex;align-items:center;gap:.5rem;font-family:var(--font-display);font-size:15px;font-weight:800}
+      .gasto-quick-grid{display:grid;grid-template-columns:1fr 1fr;gap:.75rem;margin-bottom:.875rem}
+      .gasto-quick-det{grid-column:1/-1}
+      @media(min-width:720px){.gasto-quick-grid{grid-template-columns:160px 180px 1fr}.gasto-quick-det{grid-column:auto}}
+      .gasto-otro{display:block;margin:.65rem auto 0;background:none;border:none;color:var(--accent-ink);font-size:13.5px;font-weight:700;text-decoration:underline;cursor:pointer}
+      .gasto-mes{font-weight:800;font-size:14px;min-width:118px;text-align:center}
+      .gasto-total{display:flex;flex-direction:column;gap:.15rem;margin-bottom:1rem}
+      .gasto-total>span{font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--dim)}
+      .gasto-total strong{font-family:var(--font-display);font-size:30px;font-weight:900;color:var(--accent-ink)}
+      .gasto-total .gasto-total-n{text-transform:none;letter-spacing:0;font-size:13px}
+      .gasto-dia{margin:1.1rem 0 .45rem;font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:#52525b;display:flex;justify-content:space-between}
+      .gasto-dia span{color:var(--accent-ink)}
+      .gasto-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.45rem}
+      .gasto-row{display:flex;align-items:center;gap:.7rem;border:1px solid var(--border);border-radius:.8rem;background:#fff;padding:.6rem .75rem}
+      .gasto-ic{display:flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:.55rem;background:var(--surface-2);color:#52525b;flex:none}
+      .gasto-main{flex:1;min-width:0;display:flex;flex-direction:column}
+      .gasto-t{font-weight:700;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .gasto-det{font-weight:600;color:var(--dim)}
+      .gasto-s{font-size:12.5px;color:var(--dim);font-weight:600}
+      .gasto-monto{font-weight:900;font-size:15px;color:var(--accent-ink);flex:none}
+      .gasto-btns{display:flex;gap:.3rem;flex:none}
+      .gasto-btn{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:.5rem;border:1px solid var(--border);background:#fff;color:#52525b;cursor:pointer}
+      .gasto-btn.danger{color:var(--accent-ink)}
+      .gasto-people{display:flex;flex-direction:column;gap:.6rem}
+      .gasto-person{padding:.8rem 1rem}
+      .gasto-person-head{display:flex;align-items:center;gap:.7rem;width:100%;background:none;border:none;padding:0;cursor:pointer;text-align:left}
+      .gasto-chev{color:var(--dim-2);flex:none;display:flex}
       .form-error{display:none;border-radius:.75rem;background:var(--accent-soft);color:var(--accent-ink);padding:.625rem .875rem;font-size:.875rem;font-weight:700}
       .form-error.show{display:block}
       input[type="range"]{accent-color:var(--accent);width:100%}
@@ -1644,7 +1671,8 @@
         user:["M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2","M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"],
         download:["M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4","m7 10 5 5 5-5","M12 15V3"],
         upload:["M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4","m17 8-5-5-5 5","M12 3v12"],
-        inbox:["M22 12h-6l-2 3h-4l-2-3H2","M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"]
+        inbox:["M22 12h-6l-2 3h-4l-2-3H2","M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"],
+        wallet:["M21 12V7H5a2 2 0 0 1 0-4h14v4","M3 5v14a2 2 0 0 0 2 2h16v-5","M18 12a2 2 0 0 0 0 4h4v-4Z"]
       };
       function icon(name,size,sw){
         size=size||16; sw=sw||2;
@@ -2176,7 +2204,7 @@
             var pmap = {};
             snap.forEach(function(d){ pmap[d.id] = d.data(); });
             perfiles = pmap;
-            if (view === "equipo" || view === "datos") render();
+            if (view === "equipo" || view === "datos" || view === "gastos") render();
             if (typeof renderWebChrome === "function") renderWebChrome();
           }, function(err){ console.error(err); });
 
@@ -2388,6 +2416,7 @@
           { id:"objetivos", label:"Objetivos", ic:"target", count: isAdmin() ? state.members.length : 1 },
           { id:"temas", label:"Temas", ic:"bell", count: state.topics.length },
           { id:"equipo", label:"Equipo", ic:"users", count: state.members.length },
+          { id:"gastos", label:"Gastos", ic:"wallet", count: misGastosMesCount() },
           { id:"reporte", label:"Reporte", ic:"report", count: state.reportsResumen.length },
           { id:"guia", label:"Guía", ic:"book", count: 0 }
         ];
@@ -2398,7 +2427,7 @@
         var btns = $("tabs").querySelectorAll("[data-view]");
         for (var i=0;i<btns.length;i++) btns[i].addEventListener("click", function(){ var tabId = this.getAttribute("data-view"); if (tabId === "reporte") reportSubTab = "novedades"; view = tabId; render(); });
         var fab = $("fab");
-        if (view === "equipo" || view === "reporte" || view === "datos" || view === "objetivos" || view === "guia" || view === "buzon" || (APP_MODE && (view === "hoy" || view === "panel" || view === "mas" || view === "perfil"))) { fab.classList.add("hidden"); }
+        if (view === "equipo" || view === "reporte" || view === "datos" || view === "objetivos" || view === "guia" || view === "buzon" || view === "gastos" || (APP_MODE && (view === "hoy" || view === "panel" || view === "mas" || view === "perfil"))) { fab.classList.add("hidden"); }
         else {
           fab.classList.remove("hidden");
           var label = view === "temas" ? "Nuevo tema" : "Nueva actividad";
@@ -3089,6 +3118,7 @@
           + perfilMenuItem("objetivos", "target", "green", "Objetivos", isAdmin() ? "Avance individual de todo el equipo" : "Tu avance de la semana", 0)
           + perfilMenuItem("temas", "bell", "red", "Temas", "Temas y fijados de la semana", 0)
           + perfilMenuItem("equipo", "users", "", "Equipo", "Las personas de Formación y Desarrollo", 0)
+          + perfilMenuItem("gastos", "wallet", "green", "Gastos", "Tus gastos de movilidad en los recorridos a tienda", 0)
           + "</div>";
         if (isAdmin()) {
           var pendN = state.reportsResumen.filter(function(r){ return (r.estado || "Recibido") === "Recibido"; }).length;
@@ -3156,7 +3186,7 @@
             return isAdmin() || (currentUser && r.reporter_uid === currentUser.uid);
           }).length;
         }
-        var perfilActive = ["agenda", "objetivos", "temas", "equipo", "panel", "buzon", "datos", "perfil", "mas"].indexOf(view) !== -1;
+        var perfilActive = ["agenda", "objetivos", "temas", "equipo", "gastos", "panel", "buzon", "datos", "perfil", "mas"].indexOf(view) !== -1;
         var items = [
           { id: "hoy", label: "Hoy", ic: "sun", badge: badge },
           { id: "semana", label: "Semana", ic: "calendar", badge: 0 },
@@ -3742,6 +3772,222 @@
         });
         h += "</div>";
         return h;
+      }
+
+      /* ---------- Gastos de movilidad (campo `gastos` en perfiles/{uid}) ----------
+         Cada persona registra SUS gastos de movilidad de los recorridos
+         a tienda en su propio documento perfiles/{uid}, campo `gastos`:
+         lista de { id, fecha, monto_cents, concepto, detalle, ts }.
+         Es el mismo patrón que ya autorizan las reglas publicadas de
+         Firestore para perfiles (lectura para el equipo; escritura solo
+         del documento del propio uid, como las reacciones_dadas): por
+         eso NO se crea una colección nueva — las reglas vigentes
+         deniegan toda colección sin regla propia. La vista muestra a
+         cada quien solo lo suyo; el panel global (total del equipo,
+         gasto por persona y detalle) es solo para los dos
+         administradores y es de solo lectura, porque las reglas no
+         permiten escribir el documento de otra persona. */
+      var GASTO_CONCEPTOS = ["Bus", "Taxi", "Metro", "Combustible", "Parqueo", "Otro"];
+      var gastosMonthOffset = 0;
+      var gastosExpandUid = null;
+      function gastoMoney(cents){ return "$" + (Number(cents || 0) / 100).toFixed(2); }
+      function gastoParseMonto(str){
+        var v = String(str == null ? "" : str).trim().replace(",", ".");
+        if (!v) return null;
+        var n = Number(v);
+        if (!isFinite(n) || n <= 0 || n > 9999.99) return null;
+        return Math.round(n * 100);
+      }
+      function gastosDeUid(uid){
+        if (!uid) return [];
+        var pf = perfiles[uid] || {};
+        var arr = Array.isArray(pf.gastos) ? pf.gastos.slice() : [];
+        arr.sort(function(a, b){
+          var fa = String(a.fecha || ""), fb = String(b.fecha || "");
+          if (fa !== fb) return fa < fb ? 1 : -1;
+          return Number(b.ts || 0) - Number(a.ts || 0);
+        });
+        return arr;
+      }
+      function misGastos(){ return currentUser ? gastosDeUid(currentUser.uid) : []; }
+      function misGastosMesCount(){
+        if (!currentUser) return 0;
+        var mk = TODAY.slice(0, 7);
+        return misGastos().filter(function(g){ return String(g.fecha || "").indexOf(mk) === 0; }).length;
+      }
+      function gastosMonthAnchor(){
+        var base = parseISO(TODAY);
+        return new Date(base.getFullYear(), base.getMonth() + gastosMonthOffset, 1);
+      }
+      function gastosMonthKey(){ var a = gastosMonthAnchor(); return a.getFullYear() + "-" + String(a.getMonth() + 1).padStart(2, "0"); }
+      function gastosDelMes(list){
+        var mk = gastosMonthKey();
+        return list.filter(function(g){ return String(g.fecha || "").indexOf(mk) === 0; });
+      }
+      function gastosTotal(list){ return list.reduce(function(acc, g){ return acc + Number(g.monto_cents || 0); }, 0); }
+      function guardarMisGastos(nuevaLista, okMsg){
+        if (!currentUser || !currentProfile) return;
+        if (!requireDb()) return;
+        if (!perfiles[currentUser.uid]) perfiles[currentUser.uid] = { nombre: myCanonicalName() };
+        perfiles[currentUser.uid].gastos = nuevaLista;
+        if (view === "gastos") render();
+        var ref = db.collection("perfiles").doc(currentUser.uid);
+        var patch = { nombre: myCanonicalName(), updated_at: new Date().toISOString(), gastos: nuevaLista };
+        ref.update(patch).then(function(){
+          if (okMsg) toast(okMsg);
+        }).catch(function(err){
+          if (err && err.code === "not-found") {
+            ref.set(patch, { merge: true }).then(function(){
+              if (okMsg) toast(okMsg);
+            }).catch(function(e2){
+              console.error(e2);
+              toast("No se pudo guardar el gasto. Inténtalo de nuevo.", true);
+            });
+            return;
+          }
+          console.error(err);
+          toast("No se pudo guardar el gasto. Inténtalo de nuevo.", true);
+        });
+      }
+      function agregarGasto(fecha, montoCents, concepto, detalle, editId){
+        var list = misGastos();
+        if (editId) {
+          list = list.map(function(g){
+            return g.id === editId ? { id: g.id, fecha: fecha, monto_cents: montoCents, concepto: concepto, detalle: detalle, ts: g.ts || Date.now() } : g;
+          });
+          guardarMisGastos(list, "Gasto actualizado.");
+        } else {
+          list.push({ id: Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36), fecha: fecha, monto_cents: montoCents, concepto: concepto, detalle: detalle, ts: Date.now() });
+          guardarMisGastos(list, "Gasto registrado: " + gastoMoney(montoCents) + " en " + concepto + ".");
+        }
+      }
+      function borrarGasto(id){
+        guardarMisGastos(misGastos().filter(function(g){ return g.id !== id; }), "Gasto eliminado.");
+      }
+      function openGastoModal(g){
+        var isEdit = !!g;
+        var fecha = g ? (g.fecha || TODAY) : TODAY;
+        var monto = g ? (Number(g.monto_cents || 0) / 100).toFixed(2) : "";
+        var concepto = g ? (g.concepto || "Bus") : "Bus";
+        var detalle = g ? (g.detalle || "") : "";
+        var body = '<form class="form" id="gastoForm">'
+          + '<p class="form-note">Registra lo que gastaste en movilidad en un recorrido a tienda. Queda guardado solo en tu espacio.</p>'
+          + '<div><label class="flabel" for="gFecha">Fecha</label><input class="input" type="date" id="gFecha" value="' + esc(fecha) + '" max="' + TODAY + '"></div>'
+          + '<div><label class="flabel" for="gMonto">Monto ($)</label><input class="input" type="text" inputmode="decimal" id="gMonto" placeholder="Ej.: 0.60" value="' + esc(monto) + '"></div>'
+          + '<div><label class="flabel" for="gConcepto">Concepto</label><select class="input" id="gConcepto">' + GASTO_CONCEPTOS.map(function(c){ return '<option value="' + c + '"' + (concepto === c ? " selected" : "") + ">" + c + "</option>"; }).join("") + "</select></div>"
+          + '<div><label class="flabel" for="gDetalle">Detalle (opcional)</label><input class="input" type="text" id="gDetalle" maxlength="120" placeholder="Ej.: Bus al Local 855" value="' + esc(detalle) + '"></div>'
+          + '<div class="form-error" id="formError"></div>'
+          + '<div class="form-actions"><button type="submit" class="btn-save">' + (isEdit ? "Guardar cambios" : "Registrar gasto") + "</button></div></form>";
+        openModal(isEdit ? "Editar gasto" : "Registrar gasto", body);
+        $("gastoForm").addEventListener("submit", function(ev){
+          ev.preventDefault();
+          var f = $("gFecha").value;
+          var cents = gastoParseMonto($("gMonto").value);
+          if (!f) { formError("Elige la fecha del gasto."); return; }
+          if (f > TODAY) { formError("La fecha no puede ser futura."); return; }
+          if (cents == null) { formError("Escribe un monto válido, mayor que cero (ej.: 0.60)."); return; }
+          agregarGasto(f, cents, $("gConcepto").value, $("gDetalle").value.trim(), isEdit ? g.id : null);
+          closeModal();
+        });
+      }
+      function gastoRowHTML(g, editable){
+        return '<li class="gasto-row"><span class="gasto-ic">' + icon("wallet", 15, 2.2) + "</span>"
+          + '<span class="gasto-main"><span class="gasto-t">' + esc(g.concepto || "Otro") + (g.detalle ? ' <span class="gasto-det">· ' + esc(g.detalle) + "</span>" : "") + "</span>"
+          + '<span class="gasto-s">' + esc(fmtShort(g.fecha)) + "</span></span>"
+          + '<span class="gasto-monto">' + gastoMoney(g.monto_cents) + "</span>"
+          + (editable ? '<span class="gasto-btns"><button type="button" class="gasto-btn" data-gasto-edit="' + esc(g.id) + '" aria-label="Editar gasto">' + icon("pencil", 14, 2.2) + '</button><button type="button" class="gasto-btn danger" data-gasto-del="' + esc(g.id) + '" aria-label="Eliminar gasto">' + icon("trash", 14, 2.2) + "</button></span>" : "")
+          + "</li>";
+      }
+      function renderGastos(main){
+        if (!currentProfile) { main.innerHTML = ""; return; }
+        var anchor = gastosMonthAnchor();
+        var mine = gastosDelMes(misGastos());
+        var myTotal = gastosTotal(mine);
+        var byDay = {};
+        mine.forEach(function(g){ (byDay[g.fecha] = byDay[g.fecha] || []).push(g); });
+        var days = Object.keys(byDay).sort(function(a, b){ return a < b ? 1 : -1; });
+        var h = '<section aria-label="Gastos">';
+        h += '<div class="view-head-app"><h2>Gastos</h2><p>Tu movilidad en los recorridos a tienda. Solo tú ves tus gastos; Anthony y Gio ven el total del equipo.</p></div>';
+        h += '<div class="card gasto-quick"><h3 class="gasto-h3">' + icon("plus", 15, 2.4) + " Registrar el gasto de hoy</h3>"
+          + '<div class="gasto-quick-grid">'
+          + '<div><label class="flabel" for="qMonto">Monto ($)</label><input class="input" type="text" inputmode="decimal" id="qMonto" placeholder="0.60"></div>'
+          + '<div><label class="flabel" for="qConcepto">Concepto</label><select class="input" id="qConcepto">' + GASTO_CONCEPTOS.map(function(c){ return '<option value="' + c + '">' + c + "</option>"; }).join("") + "</select></div>"
+          + '<div class="gasto-quick-det"><label class="flabel" for="qDetalle">Detalle (opcional)</label><input class="input" type="text" id="qDetalle" maxlength="120" placeholder="Ej.: Bus al Local 855"></div>'
+          + "</div>"
+          + '<p class="form-error" id="qError" style="display:none"></p>'
+          + '<button type="button" class="btn-save" id="qAddBtn">Registrar gasto de hoy</button>'
+          + '<button type="button" class="gasto-otro" id="qOtroBtn">¿Fue otro día? Regístralo con su fecha</button>'
+          + "</div>";
+        h += '<div class="sec-head" style="margin-top:1.75rem"><h2>' + secBadge("calendar") + "Mis gastos</h2>"
+          + '<div class="month-nav"><button type="button" class="arrow" id="gPrev" aria-label="Mes anterior">' + icon("chevL", 18) + "</button>"
+          + '<span class="gasto-mes">' + MONTHS[anchor.getMonth()] + " " + anchor.getFullYear() + "</span>"
+          + (gastosMonthOffset !== 0 ? '<button type="button" class="hoy" id="gHoy">Este mes</button>' : "")
+          + '<button type="button" class="arrow" id="gNext" aria-label="Mes siguiente">' + icon("chevR", 18) + "</button></div></div>";
+        h += '<div class="card gasto-total"><span>Mi total de ' + MONTHS[anchor.getMonth()] + '</span><strong>' + gastoMoney(myTotal) + '</strong><span class="gasto-total-n">' + mine.length + (mine.length === 1 ? " gasto registrado" : " gastos registrados") + "</span></div>";
+        if (!days.length) {
+          h += '<p class="app-note" style="margin-top:1rem">Todavía no registras gastos en este mes. Cuando salgas a un recorrido, anota aquí lo que gastes en el bus o el taxi.</p>';
+        } else {
+          days.forEach(function(d){
+            var label = d === TODAY ? "Hoy · " + fmtShort(d) : (d === addDaysISO(TODAY, -1) ? "Ayer · " + fmtShort(d) : fmtShort(d));
+            h += '<h3 class="gasto-dia">' + esc(label) + " <span>" + gastoMoney(gastosTotal(byDay[d])) + '</span></h3><ul class="gasto-list">'
+              + byDay[d].map(function(g){ return gastoRowHTML(g, true); }).join("") + "</ul>";
+          });
+        }
+        if (isAdmin()) {
+          var rows = state.members.map(function(m){
+            var uid = uidDeMember(m);
+            var list = gastosDelMes(gastosDeUid(uid));
+            return { m: m, uid: uid, list: list, total: gastosTotal(list) };
+          }).sort(function(a, b){ return b.total - a.total; });
+          var gTotal = rows.reduce(function(acc, r){ return acc + r.total; }, 0);
+          h += '<div class="sec-head" style="margin-top:2.25rem"><h2>' + secBadge("chart") + "Panel global del equipo</h2></div>";
+          h += '<div class="card gasto-total"><span>Total del equipo · ' + MONTHS[anchor.getMonth()] + " " + anchor.getFullYear() + '</span><strong>' + gastoMoney(gTotal) + '</strong><span class="gasto-total-n">Solo lo ves tú y Gio (administración)</span></div>';
+          h += '<div class="gasto-people">';
+          rows.forEach(function(r){
+            var open = !!r.uid && gastosExpandUid === r.uid;
+            h += '<div class="card gasto-person"><button type="button" class="gasto-person-head" data-gasto-person="' + esc(r.uid || "") + '">'
+              + perfilAvatarHTML(r.m, 40)
+              + '<span class="gasto-main"><span class="gasto-t">' + esc(r.m.name) + '</span><span class="gasto-s">' + r.list.length + (r.list.length === 1 ? " gasto este mes" : " gastos este mes") + "</span></span>"
+              + '<span class="gasto-monto">' + gastoMoney(r.total) + "</span>"
+              + '<span class="gasto-chev">' + icon(open ? "chevD" : "chevR", 16, 2.2) + "</span></button>";
+            if (open) {
+              h += r.list.length
+                ? '<ul class="gasto-list" style="margin-top:.5rem">' + r.list.map(function(g){ return gastoRowHTML(g, false); }).join("") + "</ul>"
+                : '<p class="app-note">Sin gastos registrados este mes.</p>';
+            }
+            h += "</div>";
+          });
+          h += "</div>";
+        }
+        h += "</section>";
+        main.innerHTML = h;
+        $("qAddBtn").addEventListener("click", function(){
+          var cents = gastoParseMonto($("qMonto").value);
+          var err = $("qError");
+          if (cents == null) { err.textContent = "Escribe un monto válido, mayor que cero (ej.: 0.60)."; err.style.display = "block"; return; }
+          err.style.display = "none";
+          agregarGasto(TODAY, cents, $("qConcepto").value, $("qDetalle").value.trim(), null);
+        });
+        $("qOtroBtn").addEventListener("click", function(){ openGastoModal(null); });
+        $("gPrev").addEventListener("click", function(){ gastosMonthOffset--; render(); });
+        $("gNext").addEventListener("click", function(){ gastosMonthOffset++; render(); });
+        var gh = $("gHoy"); if (gh) gh.addEventListener("click", function(){ gastosMonthOffset = 0; render(); });
+        Array.prototype.forEach.call(main.querySelectorAll("[data-gasto-edit]"), function(btn){
+          btn.addEventListener("click", function(){
+            var g = misGastos().filter(function(x){ return x.id === btn.getAttribute("data-gasto-edit"); })[0];
+            if (g) openGastoModal(g);
+          });
+        });
+        Array.prototype.forEach.call(main.querySelectorAll("[data-gasto-del]"), function(btn){
+          btn.addEventListener("click", function(){ borrarGasto(btn.getAttribute("data-gasto-del")); });
+        });
+        Array.prototype.forEach.call(main.querySelectorAll("[data-gasto-person]"), function(btn){
+          btn.addEventListener("click", function(){
+            var uid = btn.getAttribute("data-gasto-person");
+            gastosExpandUid = (gastosExpandUid === uid) ? null : uid;
+            render();
+          });
+        });
       }
 
       /* ---------- Equipo web: tarjeta limpia (foto + nombre + rol);
@@ -4692,7 +4938,8 @@
             { id: "reporte", label: "Reporte", ic: "report" },
             { id: "guia", label: "Guía", ic: "book" },
             { id: "temas", label: "Temas", ic: "bell" },
-            { id: "equipo", label: "Equipo", ic: "users" }
+            { id: "equipo", label: "Equipo", ic: "users" },
+            { id: "gastos", label: "Gastos", ic: "wallet" }
           ]}
         ];
         if (isAdmin()) groups.push({ label: "Administración", items: [
@@ -4705,7 +4952,7 @@
       }
       function webViewTitle(){
         if (view === "reporte") return reportSubTab === "repositorio" ? "Repositorio de novedades" : "Reporte de novedades";
-        return { agenda: "Agenda", objetivos: "Objetivos", guia: "Guía para el Formador", temas: "Temas", equipo: "Equipo", panel: "Panel", buzon: "Buzón de planificación", datos: "Datos del equipo", mas: "Más" }[view] || "";
+        return { agenda: "Agenda", objetivos: "Objetivos", guia: "Guía para el Formador", temas: "Temas", equipo: "Equipo", gastos: "Gastos de movilidad", panel: "Panel", buzon: "Buzón de planificación", datos: "Datos del equipo", mas: "Más" }[view] || "";
       }
       function webNotifications(){
         var list = [];
@@ -6114,6 +6361,7 @@
         else if (view === "reporte") renderReporte(main);
         else if (view === "guia") renderGuia(main);
         else if (view === "datos") renderDatos(main);
+        else if (view === "gastos") renderGastos(main);
         /* Algunas vistas corrigen `view` al renderizar (p. ej. Panel o
            Datos sin permiso): se re-aplica la visibilidad de la frase
            con la vista final, solo en modo app. */
