@@ -1577,6 +1577,30 @@
       .setup-card .btn-save{width:100%;background:var(--graphite);border-radius:999px;margin-top:1rem}
       .setup-card .btn-save:hover{background:#000}
       .setup-skip{display:block;margin:.8rem auto 0;font-size:13px;font-weight:700;color:var(--dim);text-decoration:underline;text-underline-offset:3px;background:none;border:0;cursor:pointer;font-family:inherit;min-height:2rem}
+
+      /* ---------- Encabezado en dos pisos (como el GDN) ----------
+         Piso 1: franja grafito SOLO de color, sin ningún control
+         dentro; cubre la zona de la barra de estado del teléfono.
+         Piso 2: sobre el fondo claro, la fila de controles — botón de
+         menú a la izquierda, la semana completa al centro y a la
+         derecha SOLO el punto de conexión (verde = en vivo y
+         sincronizado; blanco = sin conexión), sin texto y sin la
+         píldora «Formación». Ya no hay flechas ‹ › ni botón «Hoy» en
+         el encabezado: el cambio de semana se hace con las pestañas
+         «Esta semana / Próxima» de la vista Semana. */
+      .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+      .app-strip{display:none}
+      html.app-mode .hero-outer{background:#F4F4F5;padding:0;border-bottom:1px solid #E9E9EC;backdrop-filter:none;-webkit-backdrop-filter:none}
+      html.app-mode .app-strip{display:block;height:calc(.55rem + env(safe-area-inset-top));background:var(--graphite)}
+      html.app-mode .hero-inner{padding:.5rem .55rem .55rem}
+      html.app-mode .drawer-btn{background:#fff;color:var(--graphite);box-shadow:inset 0 0 0 1px var(--border);width:2.15rem;height:2.15rem}
+      html.app-mode .drawer-btn:active{background:#ECECF0}
+      html.app-mode .hero h1{color:var(--ink);white-space:normal;overflow:visible;text-overflow:clip;line-height:1.2}
+      html.app-mode .hero .live-pill{background:transparent;box-shadow:none;padding:.35rem;gap:0}
+      html.app-mode .hero .live-pill .ldot{width:.72rem;height:.72rem;background:#fff;box-shadow:inset 0 0 0 1.5px #C6C6CD,0 1px 2px rgba(0,0,0,.14)}
+      html.app-mode .hero .live-pill:not(.connecting):not(.error) .ldot{background:#22C55E;box-shadow:0 0 0 3px rgba(34,197,94,.22)}
+      html.app-mode .hero .live-pill.error{background:transparent;box-shadow:none}
+      html.app-mode .hero .live-pill.error .ldot{background:#fff;box-shadow:inset 0 0 0 1.5px #C6C6CD,0 1px 2px rgba(0,0,0,.14)}
     </style>
   </head>
   <body class="locked noauth">
@@ -1674,15 +1698,12 @@
       <div class="wtop-user" id="wTopUser"></div>
     </header>
     <header class="hero-outer">
+      <div class="app-strip" aria-hidden="true"></div>
       <div class="hero">
         <span class="hero-glow" aria-hidden="true"></span>
         <div class="hero-inner">
           <div class="hero-top">
             <button type="button" class="drawer-btn" id="drawerBtn" aria-label="Abrir el menú principal"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg></button>
-            <div class="hero-nav">
-              <button type="button" id="weekPrev" aria-label="Semana anterior"></button>
-              <button type="button" id="weekNext" aria-label="Semana siguiente"></button>
-              <button type="button" id="weekToday" class="hoy-btn hidden">Hoy</button>
               <div class="hero-session" aria-label="Sesión">
                 <button type="button" class="hero-session-btn install-btn-header" id="installBtnHeader"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg><span class="install-btn-label">Descargar app</span></button>
                 <button type="button" class="hero-session-btn" id="changePassBtn">Cambiar contraseña</button>
@@ -1701,10 +1722,8 @@
                   <button type="button" class="install-reload-btn" data-install-reload><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>Recargar</button>
                 </div>
               </div>
-            </div>
             <h1 id="weekTitle">Semana</h1>
-            <p class="hero-badge"><span class="dot" aria-hidden="true"></span>Formación</p>
-            <span class="live-pill connecting is-hidden" id="livePill"><span class="ldot" aria-hidden="true"></span><span id="liveText">Conectando en vivo…</span></span>
+            <span class="live-pill connecting is-hidden" id="livePill" role="status"><span class="ldot" aria-hidden="true"></span><span id="liveText" class="sr-only">Conectando en vivo…</span></span>
           </div>
           <div class="hero-stats">
             <div class="ring" role="img" id="ringWrap">
@@ -3476,7 +3495,6 @@
       function renderHeader(){
         var mo = monday();
         $("weekTitle").textContent = weekLabel(mo);
-        $("weekToday").classList.toggle("hidden", weekOffset === 0);
         var wa = weekActs();
         var done = wa.filter(function(a){return a.status==="completada";}).length;
         var pct = wa.length ? Math.round(done/wa.length*100) : 0;
@@ -4110,43 +4128,11 @@
         h += '<div class="hoy-help">' + icon("clock", 15) + "<span>Se marca desde las 18:00 · La semana se cierra el domingo</span></div>";
         h += '<div class="quick-row"><button type="button" class="quick red" data-goto="reporte">' + icon("report", 20, 2) + '<span>Reportar novedad<small>Formulario corto con foto</small></span></button><button type="button" class="quick q-sky" data-goto="semana">' + icon("calendar", 20, 2) + '<span>' + (isAdmin() ? "Ver la semana" : "Ver mi semana") + "<small>" + esc(weekLabel(monday())) + "</small></span></button>"
           + '<button type="button" class="quick q-mint" data-goto="contactos">' + icon("phone", 20, 2) + '<span>Contactos<small>Teléfonos de oficina y locales</small></span></button><button type="button" class="quick q-lav" data-goto="gastos">' + icon("wallet", 20, 2) + '<span>Gastos<small>' + (isAdmin() ? "Movilidad del equipo" : "Mi movilidad de la semana") + "</small></span></button></div>";
-        if (isAdmin()) h += filterBarHTML(allToday);
-        if (!todayActs.length) {
-          h += emptyHTML("sun", "Hoy no hay actividades", isAdmin() ? "Ninguna persona del equipo tiene actividades programadas para hoy." : "No tienes actividades programadas para hoy. ¡Día de descanso!", true);
-        } else if (isAdmin() && memberFilter == null) {
-          state.members.forEach(function(m){
-            var mine = todayActs.filter(function(a){ return a.member_id === m.orden; });
-            if (!mine.length) return;
-            h += '<h3 class="hoy-group">' + avatar(m, 26) + esc(m.name) + "</h3>" + '<div class="grid-2">';
-            mine.forEach(function(a){ h += appActivityCardHTML(a, false); });
-            h += "</div>";
-          });
-          var sinAsig = todayActs.filter(function(a){ return a.member_id == null; });
-          if (sinAsig.length) {
-            h += '<h3 class="hoy-group">Sin asignar</h3><div class="grid-2">';
-            sinAsig.forEach(function(a){ h += appActivityCardHTML(a, false); });
-            h += "</div>";
-          }
-        } else {
-          h += '<div class="grid-2">';
-          todayActs.forEach(function(a){ h += appActivityCardHTML(a, false); });
-          h += "</div>";
-        }
-        var tomorrowISO = addDaysISO(TODAY, 1);
-        var tomorrowActs = visibleActivities().filter(function(a){ return a.date === tomorrowISO; });
-        if (isAdmin() && memberFilter != null) tomorrowActs = tomorrowActs.filter(function(a){ return a.member_id === memberFilter; });
-        h += '<h3 class="hoy-group">' + icon("calendar", 16, 2.2) + "Mañana · " + esc(fmtShort(tomorrowISO)) + "</h3>";
-        if (!tomorrowActs.length) {
-          h += '<p class="app-note" style="text-align:left;margin-bottom:.5rem">Mañana no hay actividades programadas.</p>';
-        } else {
-          h += '<div class="grid-2">';
-          tomorrowActs.forEach(function(a){ h += appActivityCardHTML(a, false); });
-          h += "</div>";
-        }
+        /* Inicio recortado (pedido de Anthony): la pantalla principal
+           termina en los cuatro accesos rápidos. Las actividades de
+           hoy y de mañana ya no se listan aquí; se ven en Semana. */
         h += "</section>";
         main.innerHTML = h;
-        bindFilterBar(main);
-        bindActivityControls(main);
         bindGoto(main);
       }
       /* ---------- view: Panel (solo admin, modo app) ---------- */
@@ -6061,9 +6047,9 @@
           webSideCollapsed = !webSideCollapsed;
           document.documentElement.classList.toggle("web-side-min", webSideCollapsed);
         });
-        var wp = $("wWeekPrev"); if (wp) wp.addEventListener("click", function(){ $("weekPrev").click(); });
-        var wn = $("wWeekNext"); if (wn) wn.addEventListener("click", function(){ $("weekNext").click(); });
-        var wt2 = $("wWeekToday"); if (wt2) wt2.addEventListener("click", function(){ $("weekToday").click(); });
+        var wp = $("wWeekPrev"); if (wp) wp.addEventListener("click", function(){ weekOffset--; render(); });
+        var wn = $("wWeekNext"); if (wn) wn.addEventListener("click", function(){ weekOffset++; render(); });
+        var wt2 = $("wWeekToday"); if (wt2) wt2.addEventListener("click", function(){ weekOffset = 0; render(); });
         var bell = $("wBellBtn");
         if (bell) bell.addEventListener("click", function(ev){ ev.stopPropagation(); webNotifOpen = !webNotifOpen; renderWebChrome(); });
         var nb2 = $("wNuevoBtn");
@@ -7322,11 +7308,10 @@
            vista final (algunas vistas corrigen `view` al renderizar). */
         if (WEB_MODE) renderWebChrome();
       }
-      document.getElementById("weekPrev").innerHTML = icon("chevL",18);
-      document.getElementById("weekNext").innerHTML = icon("chevR",18);
-      document.getElementById("weekPrev").addEventListener("click", function(){ weekOffset--; render(); });
-      document.getElementById("weekNext").addEventListener("click", function(){ weekOffset++; render(); });
-      document.getElementById("weekToday").addEventListener("click", function(){ weekOffset = 0; render(); });
+      /* El encabezado ya no lleva flechas de semana ni botón «Hoy»:
+         el cambio entre esta semana y la próxima se hace con las
+         pestañas «Esta semana / Próxima» de la vista Semana (en la
+         web, con los botones de su propio encabezado). */
       document.getElementById("fab").addEventListener("click", function(){
         if (view === "temas") openTopicModal(null);
         else if (view === "agenda") openActivityModal(null, selectedDay);
