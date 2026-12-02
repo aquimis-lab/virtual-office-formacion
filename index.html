@@ -1681,7 +1681,8 @@
          Piso 2: sobre el fondo claro, la fila de controles — botón de
          menú a la izquierda, la semana completa al centro y a la
          derecha SOLO el punto de conexión, siempre visible (verde =
-         en vivo y sincronizado; rojo = sin conexión o reconectando),
+         en vivo y sincronizado; ámbar = conectando o reconectando;
+         rojo = sin conexión),
          sin texto y sin la píldora «Formación». Ya no hay flechas ‹ › ni botón «Hoy» en
          el encabezado: el cambio de semana se hace con las pestañas
          «Esta semana / Próxima» de la vista Semana. */
@@ -1696,12 +1697,16 @@
       /* Punto de conexión: SIEMPRE visible a la derecha del todo en la
          fila bajo la franja grafito, sin que nada lo tape ni lo empuje
          fuera. 12 px, con anillo y sombra sutiles para distinguirse
-         sobre el fondo claro. Verde = en vivo/sincronizado; rojo =
-         sin conexión y también mientras reconecta (nunca blanco). */
+         sobre el fondo claro. Verde = en vivo/sincronizado; ámbar =
+         conectando o reconectando (así amanece cada ingreso mientras
+         las escuchas se levantan: NO es un error); rojo = sin
+         conexión de verdad. Antes «conectando» también era rojo y
+         cada vez que se salía y se volvía a entrar el punto se veía
+         rojo aunque la app estuviera conectando bien. */
       html.app-mode .hero .live-pill{display:inline-flex !important;background:transparent;box-shadow:none;padding:.35rem;gap:0;margin-left:auto;flex-shrink:0;align-self:center;position:relative;z-index:2}
-      html.app-mode .hero .live-pill .ldot{width:12px;height:12px;flex-shrink:0;background:#E30613;box-shadow:0 0 0 3px rgba(227,6,19,.18),0 1px 3px rgba(0,0,0,.22)}
+      html.app-mode .hero .live-pill .ldot{width:12px;height:12px;flex-shrink:0;background:#F59E0B;box-shadow:0 0 0 3px rgba(245,158,11,.22),0 1px 3px rgba(0,0,0,.22)}
       html.app-mode .hero .live-pill:not(.connecting):not(.error) .ldot{background:#22C55E;box-shadow:0 0 0 3px rgba(34,197,94,.22),0 1px 3px rgba(0,0,0,.18)}
-      html.app-mode .hero .live-pill.connecting .ldot{background:#E30613;box-shadow:0 0 0 3px rgba(227,6,19,.18),0 1px 3px rgba(0,0,0,.22)}
+      html.app-mode .hero .live-pill.connecting .ldot{background:#F59E0B;box-shadow:0 0 0 3px rgba(245,158,11,.22),0 1px 3px rgba(0,0,0,.22)}
       html.app-mode .hero .live-pill.error{background:transparent;box-shadow:none}
       html.app-mode .hero .live-pill.error .ldot{background:#E30613;box-shadow:0 0 0 3px rgba(227,6,19,.18),0 1px 3px rgba(0,0,0,.22)}
     </style>
@@ -2414,6 +2419,7 @@
       function signOutSession(silent){
         var done = function(){
           currentUser = null; currentProfile = null;
+          teardownLive(); /* ninguna escucha de esta sesión sobrevive al cierre: el próximo ingreso las crea de cero */
           pendingLoginPass = "";
           accessCheckedFor = null;
           recoveryState = { known: false, has: false, pregunta: "" };
@@ -2428,6 +2434,7 @@
       function applyAuthUser(user){
         if (!user) {
           currentUser = null; currentProfile = null;
+          teardownLive();
           updateLockUI(); showGate();
           return;
         }
@@ -3124,20 +3131,53 @@
            - al volver la app a primer plano o al recuperar la red, los
              listeners caídos se reintentan al instante (en el teléfono
              las conexiones en vivo mueren cuando la app pasa a segundo
-             plano; sin esto, la píldora quedaba muerta hasta recargar). */
+             plano; sin esto, la píldora quedaba muerta hasta recargar).
+         Corrección del «verde en la sesión, rojo al reingresar»:
+           - el plazo de error se mide POR ESCUCHA, desde que esa
+             suscripción espera su primera respuesta (bornAt), no desde
+             que arrancó la sesión: antes el reloj era global y pasado
+             el primer medio minuto cualquier reconexión de una escucha
+             central pintaba el punto rojo al instante;
+           - una escucha que ya entregó datos (aunque sea de la caché
+             local) no pinta rojo: queda en «conectando» ámbar;
+           - un vigilante reconstruye sola cualquier escucha que lleve
+             30 s sin entregar ni fallar (canal colgado al volver de
+             segundo plano o con red inestable), en vez de dejarla
+             «esperando» para siempre bloqueando el verde;
+           - al cerrar sesión se desarma TODO (teardownLive) y cada
+             ingreso crea sus escuchas desde cero con su cuenta y su
+             rol: la sesión nueva ya no hereda suscripciones muertas
+             ni con los filtros de la cuenta anterior;
+           - en la app instalada, «conectando» se pinta ÁMBAR (ver la
+             CSS del punto): el rojo queda solo para «sin conexión». */
       var liveListeners = {};
       var liveBoardStartAt = 0;
       var liveTickerOn = false;
+      var livePillBusy = false;
+      /* Desuscripciones de los listeners NO supervisados de
+         initBoardData (objetivos, config, perfiles, contactos…):
+         se guardan para poder apagarlos todos al cerrar sesión. */
+      var boardUnsubs = [];
+      /* Marca el inicio de la espera de una (re)suscripción: waitAt =
+         cuándo empezó ESTA espera (lo usa el vigilante de canales
+         colgados); bornAt = cuándo empezó la racha sin ninguna
+         entrega (lo usa el plazo de error por escucha; liveOk lo
+         limpia en cuanto la escucha entrega algo). */
+      function liveArmWait(L){
+        L.state = "wait";
+        L.waitAt = Date.now();
+        if (!L.bornAt) L.bornAt = L.waitAt;
+      }
       function liveStart(name, core, subscribe){
         if (liveListeners[name]) return;
-        var L = { core: !!core, subscribe: subscribe, state: "wait", serverOk: false, downAt: 0, attempts: 0, timer: null, unsub: null };
+        var L = { core: !!core, subscribe: subscribe, state: "wait", serverOk: false, downAt: 0, attempts: 0, timer: null, unsub: null, waitAt: Date.now(), bornAt: Date.now() };
         liveListeners[name] = L;
         try { L.unsub = subscribe(); } catch(e) { console.error(e); liveDown(name, e); }
         refreshLivePill();
       }
       function liveOk(name, snap){
         var L = liveListeners[name]; if (!L) return;
-        L.state = "ok"; L.attempts = 0; L.downAt = 0;
+        L.state = "ok"; L.attempts = 0; L.downAt = 0; L.bornAt = 0;
         if (snap && snap.metadata && !snap.metadata.fromCache) L.serverOk = true;
         refreshLivePill();
       }
@@ -3164,7 +3204,7 @@
           clearTimeout(L.timer);
           L.timer = setTimeout(function(){
             if (!boardStarted || liveListeners[name] !== L || L.state !== "denied") return;
-            L.state = "wait";
+            liveArmWait(L);
             try { L.unsub = L.subscribe(); } catch(e) { console.error(e); liveDown(name, e); }
             refreshLivePill();
           }, 45000);
@@ -3181,7 +3221,7 @@
         clearTimeout(L.timer);
         L.timer = setTimeout(function(){
           if (!boardStarted || liveListeners[name] !== L || L.state !== "down") return;
-          L.state = "wait";
+          liveArmWait(L);
           try { L.unsub = L.subscribe(); } catch(e) { console.error(e); liveDown(name, e); }
           refreshLivePill();
         }, wait);
@@ -3192,8 +3232,13 @@
           if (L.state === "down" || L.state === "denied") {
             clearTimeout(L.timer);
             L.attempts = 0;
-            L.state = "wait";
+            liveArmWait(L);
             try { L.unsub = L.subscribe(); } catch(e) { console.error(e); liveDown(name, e); }
+          } else if (L.state === "wait" && L.waitAt && Date.now() - L.waitAt > 8000) {
+            /* Esperando demasiado para haber vuelto a primer plano:
+               su canal quedó colgado mientras la app dormía y se
+               reconstruye en el acto, sin esperar al vigilante. */
+            liveRestart(name);
           }
         }
         refreshLivePill();
@@ -3207,7 +3252,8 @@
         var L = liveListeners[name]; if (!L) return;
         clearTimeout(L.timer);
         if (typeof L.unsub === "function") { try { L.unsub(); } catch(e) { console.error(e); } L.unsub = null; }
-        L.state = "wait"; L.attempts = 0; L.downAt = 0;
+        L.attempts = 0; L.downAt = 0;
+        liveArmWait(L);
         try { L.unsub = L.subscribe(); } catch(e) { console.error(e); liveDown(name, e); }
         refreshLivePill();
       }
@@ -3215,9 +3261,31 @@
         var names = Object.keys(liveListeners);
         if (!names.length) return;
         var now = Date.now();
+        /* Vigilante de canales colgados: una suscripción que lleva
+           más de 30 s sin entregar ninguna respuesta y sin fallar
+           tiene el canal colgado (vuelta de segundo plano, red móvil
+           inestable) y se reconstruye sola; igual una central que
+           lleva 45 s entregando solo copias de la caché local sin
+           confirmación del servidor. Sin esto, esa escucha quedaba
+           «esperando» el resto de la sesión: el punto nunca volvía
+           a verde aunque todo lo demás funcionara. */
+        if (!livePillBusy) {
+          livePillBusy = true;
+          try {
+            names.forEach(function(n){
+              var L = liveListeners[n];
+              if (!L || L.state === "denied") return;
+              if (L.state === "wait" && L.waitAt && now - L.waitAt > 30000) liveRestart(n);
+              else if (L.core && L.state === "ok" && !L.serverOk && L.waitAt && now - L.waitAt > 45000) liveRestart(n);
+            });
+          } catch(e) { console.error(e); }
+          livePillBusy = false;
+          now = Date.now();
+        }
         var allLive = true, anyDown = false, coreBroken = false, coreActive = 0, coreServerOk = false;
         names.forEach(function(n){
           var L = liveListeners[n];
+          if (!L) return;
           if (L.state === "denied") return; /* fuera del cálculo: el servidor respondió, solo que ese rol no lee esa colección */
           if (L.core) coreActive++;
           if (L.core && L.serverOk) coreServerOk = true;
@@ -3227,7 +3295,16 @@
           } else if (L.state !== "ok" || (L.core && !L.serverOk)) {
             allLive = false;
           }
-          if (L.core && !L.serverOk && liveBoardStartAt && now - liveBoardStartAt > 30000) coreBroken = true;
+          /* Plazo de error POR ESCUCHA: una central que lleva 45 s
+             esperando su PRIMERA respuesta (bornAt) sí es un problema
+             real. Antes el plazo corría desde el arranque de la
+             sesión (liveBoardStartAt): pasado el primer medio minuto,
+             cualquier central sin confirmación del servidor — incluso
+             una sana que se acababa de reconectar y ya estaba
+             entregando datos de la caché — pintaba el punto rojo al
+             instante. Una central que ya entregó datos no pinta rojo:
+             queda en «conectando» ámbar mientras se confirma. */
+          if (L.core && L.state === "wait" && L.bornAt && now - L.bornAt > 45000) coreBroken = true;
         });
         if (!coreActive || !coreServerOk) allLive = false;
         if (allLive) setLiveStatus("live");
@@ -3241,6 +3318,36 @@
         setInterval(refreshLivePill, 5000);
         document.addEventListener("visibilitychange", function(){ if (!document.hidden) liveRetryNow(); });
         window.addEventListener("online", function(){ liveRetryNow(); });
+        /* Al reabrir la app instalada, iOS/Android a veces restauran
+           la página sin recargarla y sin disparar visibilitychange:
+           pageshow y focus cubren ese regreso. */
+        window.addEventListener("pageshow", function(){ liveRetryNow(); });
+        window.addEventListener("focus", function(){ liveRetryNow(); });
+      }
+      /* Cierre de sesión: se apaga TODO lo que la sesión anterior
+         dejó escuchando y el tablero queda como recién abierto.
+         Antes no se desarmaba nada: boardStarted quedaba en true y
+         al volver a ingresar initBoardData no creaba ninguna
+         suscripción nueva — la sesión nueva heredaba las escuchas de
+         la anterior, con los filtros del rol o de la cuenta previa
+         (p. ej. las del usuario fantasma), ya muertas por el cambio
+         de token o rechazadas, y el punto amanecía en rojo sin que
+         nada lo levantara. Ahora cada ingreso reconstruye sus
+         escuchas desde cero, con la cuenta y el rol correctos. */
+      function teardownLive(){
+        for (var name in liveListeners) {
+          var L = liveListeners[name];
+          if (!L) continue;
+          clearTimeout(L.timer);
+          if (typeof L.unsub === "function") { try { L.unsub(); } catch(e) { console.error(e); } }
+        }
+        liveListeners = {};
+        boardUnsubs.forEach(function(u){ try { u(); } catch(e) { console.error(e); } });
+        boardUnsubs = [];
+        boardStarted = false;
+        actListenerStarted = false;
+        liveBoardStartAt = 0;
+        setLiveStatus("connecting");
       }
       function toast(msg, isErr){
         var t = $("toast"); t.textContent = msg; t.className = "toast show" + (isErr ? " err" : "");
@@ -3332,7 +3439,7 @@
           }
           liveStart("equipo", true, subscribeEquipo);
 
-          db.collection("objetivos").onSnapshot(function(snap){
+          boardUnsubs.push(db.collection("objetivos").onSnapshot(function(snap){
             if (snap.empty) {
               seedCollection("objetivos", SEED_OBJECTIVES, function(s){ return { title:s.title, detail:s.detail, due_date:s.due_date, progress:s.progress, status:s.status, project:s.project||"" }; });
             } else {
@@ -3341,7 +3448,7 @@
               state.objectives = arr;
             }
             render();
-          }, function(err){ console.error(err); });
+          }, function(err){ console.error(err); }));
 
           /* Temas = Comunicados: listener supervisado, para que un
              comunicado nuevo siempre llegue en vivo y un fallo de su
@@ -3364,7 +3471,7 @@
           /* config/editLock (clave antigua) se conserva intacto en
              Firestore, pero ya no se lee ni se usa para editar. */
 
-          db.collection("config").doc("frase").onSnapshot(function(docSnap){
+          boardUnsubs.push(db.collection("config").doc("frase").onSnapshot(function(docSnap){
             if (!docSnap.exists) {
               if (!seedAttempted["frase"] && db && canEdit()) {
                 seedAttempted["frase"]=true;
@@ -3390,16 +3497,16 @@
               state.phrase = state.phraseLegacy;
             }
             render();
-          }, function(err){ console.error(err); });
+          }, function(err){ console.error(err); }));
 
           /* Guía para el Formador editable: config/guia guarda los textos
              editados por los admins y la visibilidad de cada sub-pestaña.
              Si el documento no existe o la lectura falla, la guía usa el
              contenido integrado en el código como respaldo. */
-          db.collection("config").doc("guia").onSnapshot(function(docSnap){
+          boardUnsubs.push(db.collection("config").doc("guia").onSnapshot(function(docSnap){
             state.guiaDoc = docSnap.exists ? (docSnap.data() || {}) : null;
             if (view === "guia" && (typeof guiaEditing === "undefined" || !guiaEditing)) render();
-          }, function(err){ console.error(err); });
+          }, function(err){ console.error(err); }));
 
           /* Directorio del Organigrama (config/organigrama): los
              celulares de locales, zonales, distritales y líderes ya NO
@@ -3410,7 +3517,7 @@
              consumen el Organigrama y Contactos. Si el documento aún
              no existe en la base, los arreglos quedan vacíos y esas
              vistas muestran su estado vacío. */
-          db.collection("config").doc("organigrama").onSnapshot(function(docSnap){
+          boardUnsubs.push(db.collection("config").doc("organigrama").onSnapshot(function(docSnap){
             if (docSnap.exists) {
               var v = docSnap.data() || {};
               ORG_LOCALES = v.locales || [];
@@ -3421,7 +3528,7 @@
             }
             state.orgLoaded = true;
             if (view === "organigrama" || view === "contactos") render();
-          }, function(err){ console.error(err); state.orgLoaded = true; if (view === "organigrama" || view === "contactos") render(); });
+          }, function(err){ console.error(err); state.orgLoaded = true; if (view === "organigrama" || view === "contactos") render(); }));
 
           function subscribeReportesResumen(){
             return db.collection("reportes_resumen").onSnapshot(function(snap){
@@ -3442,7 +3549,7 @@
              usuarios con acceso; escritura solo del documento del
              propio uid). Si la lectura falla, la web sigue funcionando
              igual, simplemente sin perfiles. */
-          db.collection("perfiles").onSnapshot(function(snap){
+          boardUnsubs.push(db.collection("perfiles").onSnapshot(function(snap){
             var pmap = {};
             snap.forEach(function(d){ pmap[d.id] = d.data(); });
             /* Se conserva en memoria el perfil propio ya confirmado:
@@ -3454,7 +3561,7 @@
             if (view === "equipo" || view === "datos" || view === "perfil") render();
             if (typeof renderWebChrome === "function") renderWebChrome();
             if (typeof renderDrawer === "function") renderDrawer();
-          }, function(err){ console.error(err); });
+          }, function(err){ console.error(err); }));
 
           /* Respaldo de lectura del perfil PROPIO: escucha directa
              del documento perfiles/{mi uid}. Si la lectura de la
@@ -3462,22 +3569,22 @@
              datos propios igual llegan y se muestran en Mi perfil,
              en el menú y en el cajón. */
           if (currentUser) {
-            db.collection("perfiles").doc(currentUser.uid).onSnapshot(function(docSnap){
+            boardUnsubs.push(db.collection("perfiles").doc(currentUser.uid).onSnapshot(function(docSnap){
               if (!docSnap.exists) return;
               perfiles[currentUser.uid] = docSnap.data() || {};
               if (view === "equipo" || view === "datos" || view === "perfil") render();
               if (typeof renderWebChrome === "function") renderWebChrome();
               if (typeof renderDrawer === "function") renderDrawer();
-            }, function(err){ console.error(err); });
+            }, function(err){ console.error(err); }));
           }
 
           if (isAdmin()) {
-            db.collection("datos_equipo").onSnapshot(function(snap){
+            boardUnsubs.push(db.collection("datos_equipo").onSnapshot(function(snap){
               var map = {};
               snap.forEach(function(d){ map[d.id] = d.data(); });
               state.datosEquipo = map;
               if (view === "datos") render();
-            }, function(err){ console.error(err); });
+            }, function(err){ console.error(err); }));
           }
 
           /* Registro del Buzón de planificación (colección
@@ -3506,14 +3613,14 @@
              edita. Si las reglas de Firestore aún no conocen la
              colección, el error se registra y la vista muestra su
              estado vacío/explicativo sin romper el tablero. */
-          db.collection("contactos").onSnapshot(function(snap){
+          boardUnsubs.push(db.collection("contactos").onSnapshot(function(snap){
             var arr = [];
             snap.forEach(function(d){ var v = d.data(); v.id = d.id; arr.push(v); });
             arr.sort(function(a, b){ return String(a.nombre || "").localeCompare(String(b.nombre || ""), "es"); });
             state.contactos = arr;
             state.contactosLoaded = true;
             if (view === "contactos") render();
-          }, function(err){ console.error(err); state.contactosLoaded = true; state.contactosError = true; if (view === "contactos") render(); });
+          }, function(err){ console.error(err); state.contactosLoaded = true; state.contactosError = true; if (view === "contactos") render(); }));
 
           /* Gastos de movilidad (colección gastos): cada persona
              registra los suyos; los admins ven el total global y el
