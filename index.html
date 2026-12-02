@@ -7840,6 +7840,7 @@
 
       /* ---------------- Gastos ---------------- */
       var GASTO_CATS = ["Transporte", "Alimentación", "Hospedaje", "Otro"];
+      var GASTO_CONCEPTOS = ["Taxi", "Bus", "Moto", "Gasolina", "Aerovía", "Alimentación", "Otro"];
       var gastosFilterMember = null;
       function gastoIcon(cat){ return cat === "Transporte" ? "car" : cat === "Alimentación" ? "utensils" : cat === "Hospedaje" ? "home" : "wallet"; }
       function fmtMoney(v){ return "$" + (Number(v) || 0).toFixed(2).replace(".", ","); }
@@ -7912,8 +7913,14 @@
         var mine = myMemberOrden();
         if (g && !isAdmin() && g.member_id !== mine) { toast("Solo puedes editar tus propios gastos.", true); return; }
         var catOpts = GASTO_CATS.map(function(cat){ return '<option value="' + esc(cat) + '"' + (g && g.categoria === cat ? " selected" : "") + ">" + esc(cat) + "</option>"; }).join("");
+        var savedConcepto = g ? (g.concepto || "") : "";
+        var concIsFixed = savedConcepto !== "Otro" && GASTO_CONCEPTOS.indexOf(savedConcepto) !== -1;
+        var concSel = g ? (concIsFixed ? savedConcepto : "Otro") : "Taxi";
+        var concOtro = (g && concSel === "Otro") ? savedConcepto : "";
+        var concOpts = GASTO_CONCEPTOS.map(function(c){ return '<option value="' + esc(c) + '"' + (concSel === c ? " selected" : "") + ">" + esc(c) + "</option>"; }).join("");
         var body = '<form class="form" id="gsForm">'
-          + '<div><label class="flabel" for="gsConcepto">Concepto *</label><input class="input" id="gsConcepto" type="text" value="' + esc(g ? g.concepto || "" : "") + '" placeholder="Ej.: Taxi al local"></div>'
+          + '<div><label class="flabel" for="gsConcepto">Concepto *</label><select class="input" id="gsConcepto">' + concOpts + "</select></div>"
+          + '<div id="gsConceptoOtroWrap"' + (concSel === "Otro" ? "" : ' style="display:none"') + '><label class="flabel" for="gsConceptoOtro">Especifica el concepto *</label><input class="input" id="gsConceptoOtro" type="text" value="' + esc(concOtro) + '" placeholder="Ej.: Peaje, parqueo…"></div>'
           + '<div class="form-2"><div><label class="flabel" for="gsMonto">Monto ($) *</label><input class="input" id="gsMonto" type="number" step="0.01" min="0" inputmode="decimal" value="' + (g ? String(Number(g.monto) || "") : "") + '" placeholder="0,00"></div>'
           + '<div><label class="flabel" for="gsFecha">Fecha *</label><input class="input" id="gsFecha" type="date" value="' + esc(g ? g.fecha || TODAY : TODAY) + '"></div></div>'
           + '<div><label class="flabel" for="gsCat">Categoría</label><select class="input" id="gsCat">' + catOpts + "</select></div>"
@@ -7922,12 +7929,19 @@
           + '<div class="form-actions"><button type="submit" class="btn-save" id="gsSaveBtn">Guardar gasto</button></div></form>'
           + (g ? deleteBlockHTML() : "");
         openModal(g ? "Editar gasto" : "Nuevo gasto", body);
+        document.getElementById("gsConcepto").addEventListener("change", function(){
+          var isOtro = this.value === "Otro";
+          var wrap = document.getElementById("gsConceptoOtroWrap");
+          if (wrap) wrap.style.display = isOtro ? "" : "none";
+          if (isOtro) { var t = document.getElementById("gsConceptoOtro"); if (t) t.focus(); }
+        });
         document.getElementById("gsForm").addEventListener("submit", function(ev){
           ev.preventDefault();
-          var concepto = document.getElementById("gsConcepto").value.trim();
+          var concSelVal = document.getElementById("gsConcepto").value;
+          var concepto = concSelVal === "Otro" ? document.getElementById("gsConceptoOtro").value.trim() : concSelVal;
           var monto = Number(document.getElementById("gsMonto").value);
           var fecha = document.getElementById("gsFecha").value;
-          if (!concepto) { formError("Escribe el concepto del gasto."); return; }
+          if (!concepto) { formError(concSelVal === "Otro" ? "Especifica el concepto del gasto." : "Elige el concepto del gasto."); return; }
           if (!(monto > 0)) { formError("Escribe un monto mayor que cero."); return; }
           if (!fecha) { formError("Elige la fecha del gasto."); return; }
           if (!requireDb()) return;
