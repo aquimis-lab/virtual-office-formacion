@@ -3283,10 +3283,31 @@
           db.collection("perfiles").onSnapshot(function(snap){
             var pmap = {};
             snap.forEach(function(d){ pmap[d.id] = d.data(); });
+            /* Se conserva en memoria el perfil propio ya confirmado:
+               si esta lectura de colección llega vacía o atrasada,
+               la foto propia no desaparece de la pantalla. */
+            var propio = currentUser ? perfiles[currentUser.uid] : null;
             perfiles = pmap;
-            if (view === "equipo" || view === "datos") render();
+            if (currentUser && propio && !perfiles[currentUser.uid]) perfiles[currentUser.uid] = propio;
+            if (view === "equipo" || view === "datos" || view === "perfil") render();
             if (typeof renderWebChrome === "function") renderWebChrome();
+            if (typeof renderDrawer === "function") renderDrawer();
           }, function(err){ console.error(err); });
+
+          /* Respaldo de lectura del perfil PROPIO: escucha directa
+             del documento perfiles/{mi uid}. Si la lectura de la
+             colección completa falla o se demora, la foto y los
+             datos propios igual llegan y se muestran en Mi perfil,
+             en el menú y en el cajón. */
+          if (currentUser) {
+            db.collection("perfiles").doc(currentUser.uid).onSnapshot(function(docSnap){
+              if (!docSnap.exists) return;
+              perfiles[currentUser.uid] = docSnap.data() || {};
+              if (view === "equipo" || view === "datos" || view === "perfil") render();
+              if (typeof renderWebChrome === "function") renderWebChrome();
+              if (typeof renderDrawer === "function") renderDrawer();
+            }, function(err){ console.error(err); });
+          }
 
           if (isAdmin()) {
             db.collection("datos_equipo").onSnapshot(function(snap){
@@ -4854,7 +4875,13 @@
           var f = this.files && this.files[0];
           this.value = "";
           if (!f) return;
-          compressPhoto(f).then(function(url){
+          /* Foto de perfil: versión liviana a propósito (máx. 512 px
+             y ~380 KB de data URL). Antes se guardaba a 1280 px con
+             un tope de 1 130 000 caracteres que superaba el límite
+             de 1 048 576 bytes por documento de Firestore: el
+             guardado entero era rechazado y la foto «no se guardaba»
+             por más que se subiera de nuevo. */
+          compressPhoto(f, { maxDim: 512, maxLen: 380000 }).then(function(url){
             perfilFotoDraft = url;
             var pv = $("pfPreview");
             if (pv) pv.innerHTML = '<img id="pfPreviewImg" src="' + esc(url) + '" alt="Tu foto de perfil" style="width:76px;height:76px">';
@@ -4864,27 +4891,53 @@
           ev.preventDefault();
           if (!requireDb()) return;
           var btn = $("pfSaveBtn"); btn.disabled = true; btn.textContent = "Guardando…";
-          /* Escritura SOLO del propio documento perfiles/{uid}.
-             Falta publicar la regla de la colección en Firestore
-             (lectura para los 10 con acceso; escritura solo del
-             propio uid): hasta entonces este guardado puede fallar
-             y la web sigue funcionando sin perfiles. */
-          db.collection("perfiles").doc(currentUser.uid).set({
+          /* Escritura SOLO del propio documento perfiles/{uid}. Al
+             resolverse, se LEE DE VUELTA el documento y solo se
+             confirma el guardado si la foto quedó realmente ahí;
+             el dato confirmado se aplica al estado local y se
+             repinta todo (perfil, menú lateral y cajón) sin esperar
+             al listener de la colección. Si algo falla, el mensaje
+             dice la causa concreta en vez de un genérico. */
+          var ref = db.collection("perfiles").doc(currentUser.uid);
+          var datos = {
             nombre: myCanonicalName(),
-            frase: firebase.firestore.FieldValue.delete(),
             gustos: $("pfGustos").value.trim(),
             signo: $("pfSigno").value,
             foto: perfilFotoDraft || "",
             member_orden: myMemberOrden(),
             updated_at: new Date().toISOString()
-          }, { merge: true }).then(function(){
-            toast("Perfil guardado. Ya se ve en tu tarjeta de Equipo.");
+          };
+          var payload = {};
+          for (var pk in datos) payload[pk] = datos[pk];
+          payload.frase = firebase.firestore.FieldValue.delete();
+          function saveFail(msg){
+            btn.disabled = false; btn.textContent = "Guardar mi perfil";
+            formError(msg);
+          }
+          ref.set(payload, { merge: true }).then(function(){
+            return ref.get().then(function(snap){ return snap.exists ? (snap.data() || {}) : null; }, function(){ return null; });
+          }).then(function(saved){
+            if (saved && datos.foto && !saved.foto) {
+              saveFail("La base de datos no retuvo tu foto. Prueba con otra imagen.");
+              return;
+            }
+            var base = perfiles[currentUser.uid] || {};
+            var merged = {};
+            for (var k in base) merged[k] = base[k];
+            if (saved) { for (var sk in saved) merged[sk] = saved[sk]; }
+            else { for (var dk in datos) merged[dk] = datos[dk]; }
+            perfiles[currentUser.uid] = merged;
+            toast("Perfil guardado. Tu foto ya se ve en tu perfil y en el menú.");
             closeModal();
             render();
+            if (typeof renderWebChrome === "function") renderWebChrome();
+            if (typeof renderDrawer === "function") renderDrawer();
           }).catch(function(err){
             console.error(err);
-            btn.disabled = false; btn.textContent = "Guardar mi perfil";
-            formError("No se pudo guardar tu perfil todavía. Inténtalo de nuevo en un momento.");
+            var msg = String((err && (err.code || err.message)) || "");
+            if (/exceed|maximum|too large|size/i.test(msg)) saveFail("La foto quedó demasiado pesada para guardarla. Elige otra o recórtala e inténtalo de nuevo.");
+            else if (/permission|denied|insufficient/i.test(msg)) saveFail("La base de datos no permitió guardar tu perfil (permiso denegado). Avísale a Anthony.");
+            else saveFail("No se pudo guardar tu perfil. Revisa tu conexión e inténtalo de nuevo.");
           });
         });
       }
@@ -6319,14 +6372,22 @@
          estado guardado "Cerrado" y el campo concluido_por presente. */
       function concluidoPorDe(r, d){ if (!r || (r.estado || "Recibido") !== "Cerrado") return ""; return r.concluido_por || (d && d.concluido_por) || ""; }
       function concluidoPorPillHTML(r){ var quien = concluidoPorDe(r); return quien ? '<span class="pill pill-meta">' + icon("checkCircle", 11) + "Concluido por: " + esc(quien) + "</span>" : ""; }
-      /* Comprime una foto a JPEG de menos de ~850 KB en el cliente. */
-      function compressPhoto(file){
+      /* Comprime una foto a JPEG en el cliente. El tope por defecto
+         (900 000 caracteres de data URL) queda con margen bajo el
+         límite duro de Firestore de 1 048 576 bytes por documento:
+         el tope anterior de 1 130 000 dejaba pasar fotos que
+         Firestore rechazaba enteras al guardar. Con opts se puede
+         pedir una versión más liviana (la foto de perfil se muestra
+         como máximo a 76 px: 512 px y ~380 000 caracteres sobran). */
+      function compressPhoto(file, opts){
+        opts = opts || {};
+        var maxDim = opts.maxDim || 1280;
+        var maxLen = opts.maxLen || 900000;
         return new Promise(function(resolve, reject){
           var url = URL.createObjectURL(file);
           var img = new Image();
           img.onload = function(){
             try {
-              var maxDim = 1280;
               var scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
               var canvas = document.createElement("canvas");
               canvas.width = Math.max(1, Math.round(img.width * scale));
@@ -6337,12 +6398,12 @@
               var out = "";
               for (var i = 0; i < qualities.length; i++){
                 out = canvas.toDataURL("image/jpeg", qualities[i]);
-                if (out.length <= 1130000) break;
+                if (out.length <= maxLen) break;
               }
               var guard = 0;
-              while (out.length > 1130000 && canvas.width > 320 && guard < 6){
+              while (out.length > maxLen && canvas.width > 160 && guard < 8){
                 guard++;
-                var nw = Math.round(canvas.width * 0.75), nh = Math.round(canvas.height * 0.75);
+                var nw = Math.round(canvas.width * 0.7), nh = Math.round(canvas.height * 0.7);
                 var c2 = document.createElement("canvas"); c2.width = nw; c2.height = nh;
                 c2.getContext("2d").drawImage(canvas, 0, 0, nw, nh);
                 canvas = c2;
