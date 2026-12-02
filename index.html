@@ -8132,7 +8132,7 @@
         var concOpts = concList.map(function(c){ return '<option value="' + esc(c) + '"' + (concSel === c ? " selected" : "") + ">" + esc(c) + "</option>"; }).join("");
         var body = '<form class="form" id="gsForm">'
           + '<div><label class="flabel" for="gsConcepto">Concepto *</label><select class="input" id="gsConcepto">' + concOpts + "</select></div>"
-          + '<div class="form-2"><div><label class="flabel" for="gsMonto">Monto ($) *</label><input class="input" id="gsMonto" type="number" step="0.01" min="0" inputmode="decimal" value="' + (g ? String(Number(g.monto) || "") : "") + '" placeholder="0,00"></div>'
+          + '<div class="form-2"><div><label class="flabel" for="gsMonto">Monto ($) *</label><input class="input" id="gsMonto" type="text" inputmode="decimal" autocomplete="off" value="' + (g ? String(Number(g.monto) || "").replace(".", ",") : "") + '" placeholder="0,30"></div>'
           + '<div><label class="flabel" for="gsFecha">Fecha *</label><input class="input" id="gsFecha" type="date" value="' + esc(g ? g.fecha || TODAY : TODAY) + '"></div></div>'
           + '<div><label class="flabel" for="gsCat">Categoría</label><select class="input" id="gsCat">' + catOpts + "</select></div>"
           + (isAdmin() ? '<div><label class="flabel" for="gsMember">Persona</label><select class="input" id="gsMember">' + memberOptions(g ? g.member_id : mine) + "</select></div>" : "")
@@ -8140,10 +8140,17 @@
           + '<div class="form-actions"><button type="submit" class="btn-save" id="gsSaveBtn">Guardar gasto</button></div></form>'
           + (g ? deleteBlockHTML() : "");
         openModal(g ? "Editar gasto" : "Nuevo gasto", body);
+        var montoInput = document.getElementById("gsMonto");
+        montoInput.addEventListener("input", function(){
+          var v = montoInput.value.replace(/[^0-9.,]/g, "");
+          var parts = v.split(/[.,]/);
+          if (parts.length > 2) v = parts[0] + "," + parts.slice(1).join("");
+          montoInput.value = v;
+        });
         document.getElementById("gsForm").addEventListener("submit", function(ev){
           ev.preventDefault();
           var concepto = document.getElementById("gsConcepto").value;
-          var monto = Number(document.getElementById("gsMonto").value);
+          var monto = Number(String(document.getElementById("gsMonto").value).replace(/\s/g, "").replace(",", "."));
           var fecha = document.getElementById("gsFecha").value;
           if (!concepto) { formError("Elige el concepto del gasto."); return; }
           if (!(monto > 0)) { formError("Escribe un monto mayor que cero."); return; }
