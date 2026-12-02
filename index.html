@@ -517,6 +517,14 @@
       body.locked .agenda-row-title{pointer-events:none;cursor:default}
       body.locked .nocomp-row{display:none !important}
       body.locked .agenda-nocomp-btn{display:none !important}
+      /* Gastos: registrar y editar los PROPIOS gastos es una acción
+         personal de cada miembro (como el marcado de actividades),
+         no una edición del tablero: el modo solo lectura NO oculta
+         su botón de agregar ni su lápiz de edición. Sin esta
+         excepción, el botón «Agregar gasto» (btn-red) y el lápiz
+         (icon-btn) quedaban ocultos para todo usuario general. */
+      body.locked .btn-red.gs-add{display:inline-flex !important}
+      body.locked .icon-btn.gs-edit{display:flex !important}
       /* Marcado del equipo: en SUS actividades cada persona solo elige
          Completado o No Completado (Pendiente y En curso son automáticos).
          Estos controles no los bloquea el modo solo lectura del tablero. */
@@ -3297,18 +3305,28 @@
             if (view === "contactos") render();
           }, function(err){ console.error(err); state.contactosLoaded = true; state.contactosError = true; if (view === "contactos") render(); });
 
-          /* Gastos de movilidad (colección NUEVA gastos): cada persona
+          /* Gastos de movilidad (colección gastos): cada persona
              registra los suyos; los admins ven el total global y el
              detalle por persona. Arranca vacía, sin datos de ejemplo.
-             Mismo trato de error que Contactos. */
-          db.collection("gastos").onSnapshot(function(snap){
-            var arr = [];
-            snap.forEach(function(d){ var v = d.data(); v.id = d.id; arr.push(v); });
-            arr.sort(function(a, b){ return String(b.fecha || "") < String(a.fecha || "") ? -1 : String(b.fecha || "") > String(a.fecha || "") ? 1 : 0; });
-            state.gastos = arr;
-            state.gastosLoaded = true;
-            if (view === "gastos") render();
-          }, function(err){ console.error(err); state.gastosLoaded = true; state.gastosError = true; if (view === "gastos") render(); });
+             Listener supervisado (no central), como Temas y Reportes:
+             antes era una suscripción única y un solo error (p. ej.
+             mientras las reglas terminaban de propagarse) la dejaba
+             muerta toda la sesión, con el aviso de error fijo aunque
+             la base ya respondiera. Ahora se reintenta sola y el
+             aviso se limpia en cuanto llega una respuesta buena. */
+          function subscribeGastos(){
+            return db.collection("gastos").onSnapshot(function(snap){
+              var arr = [];
+              snap.forEach(function(d){ var v = d.data(); v.id = d.id; arr.push(v); });
+              arr.sort(function(a, b){ return String(b.fecha || "") < String(a.fecha || "") ? -1 : String(b.fecha || "") > String(a.fecha || "") ? 1 : 0; });
+              state.gastos = arr;
+              state.gastosLoaded = true;
+              state.gastosError = false;
+              liveOk("gastos", snap);
+              if (view === "gastos") render();
+            }, function(err){ state.gastosLoaded = true; state.gastosError = true; if (view === "gastos") render(); liveDown("gastos", err); });
+          }
+          liveStart("gastos", false, subscribeGastos);
 
           /* Sin timeout fijo: la píldora la calcula el supervisor de
              sincronización (refreshLivePill) según el estado real de
@@ -7843,8 +7861,8 @@
         if (admin && gastosFilterMember != null) list = visible.filter(function(g){ return g.member_id === gastosFilterMember; });
         var totalList = list.reduce(function(s, g){ return s + (Number(g.monto) || 0); }, 0);
         var h = '<section aria-label="Gastos"><div class="sec-head"><h2>' + secBadge("wallet", true) + 'Gastos</h2>'
-          + '<button type="button" class="btn-red" id="gsAdd">' + icon("plus", 15, 2.4) + " Agregar gasto</button></div>";
-        if (state.gastosError) h += '<div class="rules-note">Los gastos todavía no responden desde la base de datos (falta publicar la regla de la colección «gastos» en Firestore). En cuanto esté publicada, esta vista funcionará automáticamente.</div>';
+          + '<button type="button" class="btn-red gs-add" id="gsAdd">' + icon("plus", 15, 2.4) + " Agregar gasto</button></div>";
+        if (state.gastosError) h += '<div class="rules-note">Los gastos no respondieron desde la base de datos. La conexión se está reintentando sola.</div>';
         if (admin) {
           h += '<div class="gs-total"><span class="t">' + (gastosFilterMember != null ? "Total de la persona filtrada" : "Total global del equipo") + '</span><span class="v">' + fmtMoney(gastosFilterMember != null ? totalList : totalGlobal) + "</span></div>";
           h += '<div class="ct-chips" role="group" aria-label="Filtrar gastos por persona"><button type="button" class="ct-chip' + (gastosFilterMember == null ? " on" : "") + '" data-gmember="" aria-pressed="' + (gastosFilterMember == null) + '">Todos</button>';
@@ -7877,7 +7895,7 @@
             h += '<div class="gs-row"><span class="gs-ico">' + icon(gastoIcon(g.categoria), 20, 2) + '</span>'
               + '<div class="gs-main"><p class="gs-name">' + esc(g.concepto || "") + '</p><p class="gs-sub">' + esc(subParts.join(" · ")) + "</p></div>"
               + '<span class="gs-amt">' + fmtMoney(g.monto) + "</span>"
-              + (canManage ? '<span class="gs-actions"><button type="button" class="icon-btn" data-gs-edit="' + esc(g.id) + '" aria-label="Editar gasto ' + esc(g.concepto || "") + '">' + icon("pencil", 15) + "</button></span>" : "")
+              + (canManage ? '<span class="gs-actions"><button type="button" class="icon-btn gs-edit" data-gs-edit="' + esc(g.id) + '" aria-label="Editar gasto ' + esc(g.concepto || "") + '">' + icon("pencil", 15) + "</button></span>" : "")
               + "</div>";
           });
         }
