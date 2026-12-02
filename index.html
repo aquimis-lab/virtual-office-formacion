@@ -2482,6 +2482,7 @@
           if (nw !== nw2) { formError("La contraseña nueva no coincide en los dos campos."); return; }
           if (recoveryState.has && !normAnswerValue(recAns)) { formError("Escribe tu respuesta de recuperación para mantenerla activa con la contraseña nueva."); return; }
           var btn = $("passSaveBtn"); btn.disabled = true; btn.textContent = "Guardando…";
+          var resealFailed = false;
           var cred = firebase.auth.EmailAuthProvider.credential(currentUser.email, cur);
           currentUser.reauthenticateWithCredential(cred).then(function(){
             return currentUser.updatePassword(nw);
@@ -2491,10 +2492,11 @@
               /* La bóveda de recuperación sellaba la contraseña
                  anterior: se vuelve a sellar con la nueva y la misma
                  respuesta, para que la recuperación siga funcionando. */
-              return saveRecoveryDoc(currentUser.uid, recoveryState.pregunta, normAnswerValue(recAns), nw).catch(function(e){ console.error(e); });
+              return saveRecoveryDoc(currentUser.uid, recoveryState.pregunta, normAnswerValue(recAns), nw).catch(function(e){ console.error(e); resealFailed = true; });
             }
           }).then(function(){
-            toast("Contraseña actualizada. Úsala la próxima vez que ingreses.");
+            if (resealFailed) toast("Contraseña actualizada. Ojo: tu recuperación no se actualizó; vuelve a registrar tu pregunta desde tu perfil.", true);
+            else toast("Contraseña actualizada. Úsala la próxima vez que ingreses.");
             closeModal();
           }).catch(function(err){
             console.error(err);
@@ -2863,11 +2865,12 @@
             if (!u) throw new Error("sin-sesion");
             return u.updatePassword(nw).then(function(){
               pendingLoginPass = nw;
-              return saveRecoveryDoc(recTarget.uid, recTarget.pregunta, ans, nw).catch(function(e){ console.error(e); });
+              return saveRecoveryDoc(recTarget.uid, recTarget.pregunta, ans, nw).then(function(){ return ""; }, function(e){ console.error(e); return "sin-resellar"; });
             });
-          }).then(function(){
+          }).then(function(resealRes){
             closeRecoveryGate();
-            toast("Contraseña nueva guardada. Ya estás dentro.");
+            if (resealRes === "sin-resellar") toast("Contraseña nueva guardada. Ojo: tu recuperación no se actualizó; vuelve a registrar tu pregunta desde tu perfil.", true);
+            else toast("Contraseña nueva guardada. Ya estás dentro.");
           }).catch(function(err){
             console.error(err);
             btn.disabled = false; btn.textContent = "Cambiar contraseña e ingresar";
@@ -3111,10 +3114,13 @@
              entregar una respuesta del servidor;
            - si un listener falla con «permission-denied», el servidor
              respondió pero esa colección no es legible para el rol de
-             la cuenta: el listener sale del supervisor (estado
-             «denied», sin reintentos) y no cuenta como caída — es lo
-             que le pasaba al usuario fantasma, que veía el punto rojo
-             toda la sesión con la app funcionando;
+             la cuenta: el listener queda en estado «denied» y no
+             cuenta como caída para la píldora — es lo que le pasaba
+             al usuario fantasma, que veía el punto rojo toda la
+             sesión con la app funcionando — pero se reintenta
+             despacio (45 s) y al volver a primer plano, por si el
+             permiso llega después: ninguna colección queda muerta
+             el resto de la sesión;
            - al volver la app a primer plano o al recuperar la red, los
              listeners caídos se reintentan al instante (en el teléfono
              las conexiones en vivo mueren cuando la app pasa a segundo
@@ -3143,12 +3149,25 @@
              para el rol de la cuenta (pasa con el usuario fantasma,
              que no está en el roster y no tiene acceso a todo lo que
              escucha un miembro). No es un fallo de conexión, así que
-             el listener sale del supervisor y no se reintenta: sin
-             esto, el punto quedaba rojo toda la sesión aunque el
-             resto de la app estuviera sincronizando bien. */
+             el listener queda fuera del cálculo de la píldora
+             (estado «denied») para no pintar el punto rojo por un
+             permiso. PERO ya no se abandona: antes quedaba muerto
+             el resto de la sesión y, si el permiso llegaba después
+             (reglas que terminan de publicarse, una consulta que se
+             corrige), la colección nunca volvía — en Gastos eso se
+             veía como «guardé y no aparece» con el aviso de error
+             fijo. Ahora se reintenta despacio (45 s), además del
+             reintento al volver la app a primer plano, hasta que
+             el servidor lo acepte. */
           L.state = "denied";
           L.downAt = 0;
           clearTimeout(L.timer);
+          L.timer = setTimeout(function(){
+            if (!boardStarted || liveListeners[name] !== L || L.state !== "denied") return;
+            L.state = "wait";
+            try { L.unsub = L.subscribe(); } catch(e) { console.error(e); liveDown(name, e); }
+            refreshLivePill();
+          }, 45000);
           refreshLivePill();
           return;
         }
@@ -3170,13 +3189,26 @@
       function liveRetryNow(){
         for (var name in liveListeners) {
           var L = liveListeners[name];
-          if (L.state === "down") {
+          if (L.state === "down" || L.state === "denied") {
             clearTimeout(L.timer);
             L.attempts = 0;
             L.state = "wait";
             try { L.unsub = L.subscribe(); } catch(e) { console.error(e); liveDown(name, e); }
           }
         }
+        refreshLivePill();
+      }
+      /* Reenciende un listener supervisado en el acto (cancelando su
+         suscripción actual): se usa tras una escritura confirmada,
+         para resincronizar esa colección sin esperar a los reintentos
+         con espera — si el listener estaba caído o «denied», la vista
+         se recupera en el momento en vez de quedar desactualizada. */
+      function liveRestart(name){
+        var L = liveListeners[name]; if (!L) return;
+        clearTimeout(L.timer);
+        if (typeof L.unsub === "function") { try { L.unsub(); } catch(e) { console.error(e); } L.unsub = null; }
+        L.state = "wait"; L.attempts = 0; L.downAt = 0;
+        try { L.unsub = L.subscribe(); } catch(e) { console.error(e); liveDown(name, e); }
         refreshLivePill();
       }
       function refreshLivePill(){
@@ -3452,13 +3484,21 @@
              buzon_planificacion): solo lo escuchan las admins; el
              equipo nunca lo ve ni lo consulta. */
           if (isAdmin()) {
-            db.collection("buzon_planificacion").onSnapshot(function(snap){
-              var arr = [];
-              snap.forEach(function(d){ var v = d.data(); v.id = d.id; arr.push(v); });
-              arr.sort(function(a, b){ return buzonTimeMs(b) - buzonTimeMs(a); });
-              state.buzon = arr;
-              if (view === "panel" || view === "buzon") render();
-            }, function(err){ console.error(err); });
+            /* Supervisado como los demás: antes era una suscripción
+               simple y un solo error la dejaba muerta en silencio —
+               el Buzón se veía vacío o desactualizado sin ningún
+               aviso aunque los envíos sí estuvieran guardados. */
+            function subscribeBuzon(){
+              return db.collection("buzon_planificacion").onSnapshot(function(snap){
+                var arr = [];
+                snap.forEach(function(d){ var v = d.data(); v.id = d.id; arr.push(v); });
+                arr.sort(function(a, b){ return buzonTimeMs(b) - buzonTimeMs(a); });
+                state.buzon = arr;
+                liveOk("buzon", snap);
+                if (view === "panel" || view === "buzon") render();
+              }, function(err){ liveDown("buzon", err); });
+            }
+            liveStart("buzon", false, subscribeBuzon);
           }
 
           /* Directorio de Contactos (colección NUEVA contactos): arranca
@@ -3483,9 +3523,24 @@
              mientras las reglas terminaban de propagarse) la dejaba
              muerta toda la sesión, con el aviso de error fijo aunque
              la base ya respondiera. Ahora se reintenta sola y el
-             aviso se limpia en cuanto llega una respuesta buena. */
+             aviso se limpia en cuanto llega una respuesta buena.
+             La consulta va ACOTADA por rol, igual que actividades:
+             las reglas de Firestore no filtran documento a documento
+             — si la lectura es «cada quien lee solo lo suyo»,
+             escuchar la colección ENTERA con un rol de equipo
+             devuelve permission-denied y el listener nace muerto
+             (la vista quedaba con el aviso fijo y los gastos
+             guardados no aparecían nunca). El admin sí escucha todo,
+             porque su rol lee todo y su vista filtra en pantalla. */
           function subscribeGastos(){
-            return db.collection("gastos").onSnapshot(function(snap){
+            var gq = db.collection("gastos");
+            if (currentProfile && currentProfile.ghost) {
+              gq = gq.where("ghost_uid", "==", currentUser ? currentUser.uid : "__sin-sesion__");
+            } else if (!isAdmin()) {
+              var gmine = myMemberOrden();
+              gq = gq.where("member_id", "==", gmine != null ? gmine : -1);
+            }
+            return gq.onSnapshot(function(snap){
               var arr = [];
               snap.forEach(function(d){ var v = d.data(); v.id = d.id; arr.push(v); });
               arr.sort(function(a, b){ return String(b.fecha || "") < String(a.fecha || "") ? -1 : String(b.fecha || "") > String(a.fecha || "") ? 1 : 0; });
@@ -3509,6 +3564,17 @@
       }
 
       /* ================= ESCRITURAS (CRUD) ================= */
+      /* Reflejo local inmediato de un cambio ya confirmado por el
+         servidor: la tarjeta se actualiza en el acto y el snapshot
+         del listener (que trae los mismos datos) lo confirma después.
+         Sin esto, con el listener caído o recuperándose, un marcado
+         guardado no se veía cambiado hasta que la conexión volvía. */
+      function patchActivityLocal(id, patch){
+        var arr = state.activities || [];
+        for (var i = 0; i < arr.length; i++) {
+          if (String(arr[i].id) === String(id)) { for (var k in patch) arr[i][k] = patch[k]; return; }
+        }
+      }
       function fsSetStatus(actId, status){
         if (!guardEdit()) return;
         if (!STATUS_LABEL[status]) return;
@@ -3516,7 +3582,7 @@
         var patch = { status: status };
         /* Al salir de No Completado, el motivo (novedad) se limpia. */
         if (status !== "no_completado") patch.no_completado_motivo = "";
-        db.collection("actividades").doc(String(actId)).update(patch).then(function(){ toast("Estado actualizado · "+STATUS_LABEL[status]); }).catch(writeError);
+        db.collection("actividades").doc(String(actId)).update(patch).then(function(){ patchActivityLocal(actId, patch); toast("Estado actualizado · "+STATUS_LABEL[status]); render(); }).catch(writeError);
       }
       /* ---------- Marcado del equipo (solo sus actividades) ----------
          Pendiente y En curso son AUTOMÁTICOS (flujo por fecha): el equipo
@@ -3566,7 +3632,7 @@
         if (!actWeekOpen(a)) { toast("Semana cerrada: esa semana ya terminó y el estado ya no se puede cambiar.", true); return; }
         if (status === "no_completado") { openNoCompModal(a); return; }
         if (!requireDb()) return;
-        db.collection("actividades").doc(String(a.id)).update({ status: status, no_completado_motivo: "" }).then(function(){ toast("Estado actualizado · " + STATUS_LABEL[status]); }).catch(writeError);
+        db.collection("actividades").doc(String(a.id)).update({ status: status, no_completado_motivo: "" }).then(function(){ patchActivityLocal(a.id, { status: status, no_completado_motivo: "" }); toast("Estado actualizado · " + STATUS_LABEL[status]); render(); }).catch(writeError);
       }
       function openNoCompModal(a){
         var body = '<form class="form" id="ncForm">'
@@ -3581,7 +3647,7 @@
           if (!motivo) { formError("Escribe la novedad: por qué no se cumplió la actividad. Sin ese texto no se puede guardar como No Completado."); return; }
           if (!requireDb()) return;
           var btn = $("ncSaveBtn"); btn.disabled = true; btn.textContent = "Guardando…";
-          db.collection("actividades").doc(String(a.id)).update({ status: "no_completado", no_completado_motivo: motivo }).then(function(){ toast("Estado actualizado · No Completado"); closeModal(); }).catch(function(err){ writeError(err); btn.disabled = false; btn.textContent = "Guardar No Completado"; });
+          db.collection("actividades").doc(String(a.id)).update({ status: "no_completado", no_completado_motivo: motivo }).then(function(){ patchActivityLocal(a.id, { status: "no_completado", no_completado_motivo: motivo }); toast("Estado actualizado · No Completado"); closeModal(); render(); }).catch(function(err){ writeError(err); btn.disabled = false; btn.textContent = "Guardar No Completado"; });
         });
         setTimeout(function(){ var f = $("ncMotivo"); if (f) f.focus(); }, 50);
       }
@@ -6795,6 +6861,7 @@
         var photoPromises = reportFiles.slice(0, 3).map(function(f){
           return compressPhoto(f).then(function(du){ return du; }, function(){ return null; });
         });
+        var pendingResumen = null, pendingId = null;
         Promise.all(photoPromises).then(function(rawUrls){
           var dataUrls = rawUrls.filter(function(du){ return typeof du === "string" && du.indexOf("data:image/") === 0; });
           fotosFallidas = fotosPedidas - dataUrls.length;
@@ -6803,6 +6870,7 @@
           var id = ref.id;
           var resumen = { reporter_uid: currentUser.uid, reporter_nombre: currentProfile.name, modo: modo, actividad_id: actividadId, actividad_titulo: actividadTitulo, local_libre: localLibre, responsable_nombre: responsableNombre, fecha: fecha, tipo: tipo, gravedad: gravedad, resumen_breve: quePaso.slice(0, 140), foto_count: dataUrls.length, estado: "Recibido", created_at: nowIso };
           var detalle = { reporter_uid: currentUser.uid, reporter_nombre: currentProfile.name, modo: modo, actividad_id: actividadId, actividad_titulo: actividadTitulo, local_libre: localLibre, responsable_nombre: responsableNombre, fecha: fecha, tipo: tipo, gravedad: gravedad, que_paso: quePaso, accion_tomada: accion, seguimiento: seg, motivo_imprevisto: motivo, estado: "Recibido", created_at: nowIso };
+          pendingResumen = resumen; pendingId = id;
           var batch = db.batch();
           batch.set(ref, resumen);
           var dRef = db.collection("reportes_detalle").doc(id);
@@ -6811,6 +6879,19 @@
           return batch.commit();
         }).then(function(){
           reportFiles = [];
+          /* Reflejo inmediato en el historial, sin esperar al
+             listener de reportes_resumen: con la conexión en vivo
+             caída o recuperándose, el reporte enviado no aparecía
+             aunque el guardado hubiera sido confirmado. El snapshot,
+             cuando llegue, trae el mismo documento y reemplaza la
+             lista sin duplicarlo (mismo id). */
+          if (pendingResumen && pendingId && !(state.reportsResumen || []).some(function(x){ return x.id === pendingId; })) {
+            var nr = { id: pendingId };
+            for (var rk in pendingResumen) nr[rk] = pendingResumen[rk];
+            state.reportsResumen = state.reportsResumen || [];
+            state.reportsResumen.unshift(nr);
+          }
+          if (typeof liveRestart === "function") liveRestart("reportes");
           if (fotosFallidas > 0) {
             toast("Reporte enviado. " + fotosFallidas + (fotosFallidas === 1 ? " foto no se pudo adjuntar" : " fotos no se pudieron adjuntar") + ": ese formato no lo procesa tu celular. Tu reporte quedó registrado.", true);
           } else {
@@ -8053,6 +8134,30 @@
       var gastosFilterMember = null;
       function gastoIcon(cat){ return cat === "Transporte" ? "car" : cat === "Alimentación" ? "utensils" : cat === "Hospedaje" ? "home" : "wallet"; }
       function fmtMoney(v){ return "$" + (Number(v) || 0).toFixed(2).replace(".", ","); }
+      /* Monto escrito por la persona → número, blindado: acepta la
+         coma o el punto como separador decimal («0,30» y «0.30» dan
+         0.30), ignora espacios y el signo $, y si vienen ambos
+         separadores el último manda y el otro se trata como miles
+         («1.234,56» → 1234.56). Sin número válido devuelve NaN (la
+         validación del formulario lo frena) y redondea a centavos
+         para guardar el valor exacto. */
+      function parseMonto(txt){
+        var s = String(txt == null ? "" : txt).replace(/[^0-9.,]/g, "");
+        if (!s) return NaN;
+        var ci = s.lastIndexOf(","), di = s.lastIndexOf(".");
+        if (ci > -1 && di > -1) {
+          if (ci > di) s = s.replace(/\./g, "").replace(",", ".");
+          else s = s.replace(/,/g, "");
+        } else if (ci > -1) {
+          var p = s.split(",");
+          s = p.shift() + "." + p.join("");
+        } else if (di > -1) {
+          var q = s.split(".");
+          if (q.length > 2) s = q.slice(0, q.length - 1).join("") + "." + q[q.length - 1];
+        }
+        var n = Number(s);
+        return isFinite(n) ? Math.round(n * 100) / 100 : NaN;
+      }
       function gastoById(id){ var arr = state.gastos || []; for (var i = 0; i < arr.length; i++) if (String(arr[i].id) === String(id)) return arr[i]; return null; }
       function renderGastos(main){
         if (!currentProfile) { main.innerHTML = ""; return; }
@@ -8142,15 +8247,19 @@
         openModal(g ? "Editar gasto" : "Nuevo gasto", body);
         var montoInput = document.getElementById("gsMonto");
         montoInput.addEventListener("input", function(){
+          /* Solo dígitos y separadores; el ÚLTIMO separador escrito
+             (coma o punto) es el decimal y se muestra siempre como
+             coma, como se escriben los montos aquí: «0,30» queda
+             «0,30» y «0.30» también se ve «0,30» al escribirlo. */
           var v = montoInput.value.replace(/[^0-9.,]/g, "");
-          var parts = v.split(/[.,]/);
-          if (parts.length > 2) v = parts[0] + "," + parts.slice(1).join("");
+          var idx = Math.max(v.lastIndexOf(","), v.lastIndexOf("."));
+          if (idx > -1) v = v.slice(0, idx).replace(/[.,]/g, "") + "," + v.slice(idx + 1).replace(/[.,]/g, "");
           montoInput.value = v;
         });
         document.getElementById("gsForm").addEventListener("submit", function(ev){
           ev.preventDefault();
           var concepto = document.getElementById("gsConcepto").value;
-          var monto = Number(String(document.getElementById("gsMonto").value).replace(/\s/g, "").replace(",", "."));
+          var monto = parseMonto(document.getElementById("gsMonto").value);
           var fecha = document.getElementById("gsFecha").value;
           if (!concepto) { formError("Elige el concepto del gasto."); return; }
           if (!(monto > 0)) { formError("Escribe un monto mayor que cero."); return; }
@@ -8162,16 +8271,41 @@
             if (mvSel === "") { formError("Elige la persona a la que corresponde el gasto."); return; }
             memberId = Number(mvSel);
           }
-          var data = { member_id: memberId, concepto: concepto, monto: monto, fecha: fecha, categoria: document.getElementById("gsCat").value, updated_at: new Date().toISOString() };
+          if (!isAdmin() && !(currentProfile && currentProfile.ghost) && memberId == null) { formError("Tu cuenta no está vinculada a una persona del equipo, así que el gasto no quedaría a tu nombre."); return; }
+          var data = { concepto: concepto, monto: monto, fecha: fecha, categoria: document.getElementById("gsCat").value, updated_at: new Date().toISOString() };
+          if (memberId != null) data.member_id = memberId;
           if (currentProfile && currentProfile.ghost) data.ghost_uid = currentUser ? currentUser.uid : "";
           if (!g) { data.created_by = currentUser ? currentUser.uid : ""; data.created_at = data.updated_at; }
           var btn = document.getElementById("gsSaveBtn"); btn.disabled = true; btn.textContent = "Guardando…";
           var req = g ? db.collection("gastos").doc(String(g.id)).update(data) : db.collection("gastos").add(data);
-          req.then(function(){ toast("Gasto guardado"); closeModal(); }).catch(function(err){ writeError(err); btn.disabled = false; btn.textContent = "Guardar gasto"; });
+          req.then(function(ref){
+            /* Lo guardado se refleja AL INSTANTE en la lista, sin
+               esperar al listener: si la conexión en vivo está caída
+               o recuperándose, depender del snapshot hacía que
+               «guardé y no aparece». Se fusiona el gasto en el estado
+               (el snapshot, cuando llegue, trae los mismos datos y
+               reemplaza la lista) y se reenciende el listener de
+               gastos para resincronizar la vista enseguida. */
+            if (g) {
+              var ex = gastoById(g.id);
+              if (ex) { for (var k in data) ex[k] = data[k]; }
+            } else if (ref && ref.id && !gastoById(ref.id)) {
+              var nd = { id: ref.id };
+              for (var k2 in data) nd[k2] = data[k2];
+              state.gastos = state.gastos || [];
+              state.gastos.unshift(nd);
+            }
+            state.gastosError = false;
+            if (typeof liveRestart === "function") liveRestart("gastos");
+            toast("Gasto guardado"); closeModal(); render();
+          }).catch(function(err){ writeError(err); btn.disabled = false; btn.textContent = "Guardar gasto"; });
         });
         if (g) bindDelete(function(){
           if (!requireDb()) return;
-          db.collection("gastos").doc(String(g.id)).delete().then(function(){ toast("Gasto eliminado"); closeModal(); }).catch(writeError);
+          db.collection("gastos").doc(String(g.id)).delete().then(function(){
+            state.gastos = (state.gastos || []).filter(function(x){ return String(x.id) !== String(g.id); });
+            toast("Gasto eliminado"); closeModal(); render();
+          }).catch(writeError);
         });
         setTimeout(function(){ var f = document.getElementById("gsConcepto"); if (f) f.focus(); }, 50);
       }
