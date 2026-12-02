@@ -1550,6 +1550,22 @@
       .ficha-val{margin-top:.2rem;font-size:14.5px;font-weight:600;line-height:1.5;color:rgba(10,10,10,.88);display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
       .ficha-call{width:2.4rem;height:2.4rem}
       .ficha-link{font-weight:800;color:var(--accent-ink);text-decoration:underline;text-underline-offset:3px;text-align:left;padding:0;min-height:0}
+      /* ---------- Etapa 2: Reporte y Repositorio compactos ----------
+         Filas compactas sin sombra, franja de totales y contenedores
+         formales con borde fino, como Gastos y Contactos. */
+      .rep-form{background:#fff;border:1px solid var(--border);border-radius:14px;padding:.95rem 1rem}
+      .rep-strip{display:flex;flex-wrap:wrap;gap:.35rem 1.1rem;align-items:center;border:1.5px solid var(--accent);background:#fff;border-radius:14px;padding:.7rem 1rem;margin-bottom:.8rem;font-size:13px;font-weight:700;color:var(--dim)}
+      .rep-strip .rs-t{font-weight:800;color:#000;font-size:14px}
+      .rep-strip strong{font-family:var(--font-display);font-size:16px;color:#000;margin-right:.2rem}
+      .rep-list .hist-item{box-shadow:none;padding:.68rem .85rem;border-radius:14px;margin-bottom:.5rem}
+      .rep-list .hist-item:hover{box-shadow:none;background:var(--surface-3)}
+      .repo-filters-box{background:#fff;border:1px solid var(--border);border-radius:14px;padding:.85rem .95rem;margin-bottom:.8rem}
+      /* ---------- Etapa 2: Organigrama — Región y Administración ---------- */
+      .org-region{display:flex;align-items:center;gap:.65rem;background:var(--graphite);color:#fff;border-radius:14px;padding:.8rem .9rem;margin-bottom:.6rem}
+      .org-region .org-node-name{color:#fff}
+      .org-region .org-node-sub{color:rgba(255,255,255,.65)}
+      .org-region .org-count{background:#fff;color:#000}
+      .org-admin-row{display:flex;align-items:center;gap:.7rem;background:#fff;border:1px solid var(--border);border-radius:12px;padding:.55rem .7rem;margin-bottom:.5rem}
 
       /* ---------- Área segura superior (iPhone): la cabecera grafito
          cubre la franja de la barra de estado y su fila interactiva
@@ -3491,7 +3507,7 @@
         if (id) return db.collection("temas").doc(String(id)).update(data);
         return db.collection("temas").add(data);
       }
-      function fsDeleteTopic(id){ if (!guardEdit()) return; if (!requireDb()) return; db.collection("temas").doc(String(id)).delete().then(function(){ toast("Tema eliminado"); closeModal(); }).catch(writeError); }
+      function fsDeleteTopic(id){ if (!guardEdit()) return; if (!requireDb()) return; db.collection("temas").doc(String(id)).delete().then(function(){ toast("Comunicado eliminado"); closeModal(); }).catch(writeError); }
       function fsTogglePin(id, pinned){ if (!guardEdit()) return; if (!requireDb()) return; db.collection("temas").doc(String(id)).update({ pinned: pinned }).catch(writeError); }
       function buildPhraseMapWith(updates){
         var map = {};
@@ -3569,7 +3585,7 @@
           { id:"semana", label:"Semana", ic:"calendar", count: weekActs().length },
           { id:"agenda", label:"Agenda", ic:"agenda", count: visibleActivities().filter(function(a){return a.date.indexOf(monthKey)===0;}).length },
           { id:"objetivos", label:"Objetivos", ic:"target", count: isAdmin() ? state.members.length : 1 },
-          { id:"temas", label:"Temas", ic:"bell", count: state.topics.length },
+          { id:"temas", label:"Comunicados", ic:"bell", count: state.topics.length },
           { id:"equipo", label:"Equipo", ic:"users", count: state.members.length },
           { id:"reporte", label:"Reporte", ic:"report", count: state.reportsResumen.length },
           { id:"guia", label:"Guía", ic:"book", count: 0 }
@@ -3584,7 +3600,7 @@
         if (view === "equipo" || view === "reporte" || view === "datos" || view === "objetivos" || view === "guia" || view === "buzon" || view === "contactos" || view === "organigrama" || view === "gastos" || view === "descargar" || (APP_MODE && (view === "hoy" || view === "panel" || view === "mas" || view === "perfil"))) { fab.classList.add("hidden"); }
         else {
           fab.classList.remove("hidden");
-          var label = view === "temas" ? "Nuevo tema" : "Nueva actividad";
+          var label = view === "temas" ? "Nuevo comunicado" : "Nueva actividad";
           fab.setAttribute("aria-label", label);
           fab.innerHTML = icon("plus",20,2.4) + '<span class="fab-label">' + label + '</span>';
         }
@@ -4003,7 +4019,7 @@
           var moToday = mondayOfISO(TODAY);
           var unmarkedMine = visibleActivities().filter(function(a){ return a.date >= moToday && actDayPassed(a) && !isClosedAct(a); });
           if (unmarkedMine.length > 0) {
-            h += '<div class="reminder-banner" role="note"><span class="rb-ico">' + icon("bell", 17) + '</span><div class="rb-body"><p class="rb-title">Recuerda marcar como completa tu actividad</p><p class="rb-text">Tienes ' + unmarkedMine.length + (unmarkedMine.length === 1 ? " actividad" : " actividades") + ' de esta semana sin marcar y ya puedes marcarlas (los días pasados y hoy desde las 18:00). En cada tarjeta elige <strong>Completado</strong> o <strong>No Completado</strong>; este aviso desaparece cuando todas queden marcadas.</p></div><span class="rb-count">' + unmarkedMine.length + ' sin marcar</span></div>';
+            h += '<div class="reminder-banner" role="note"><span class="rb-ico">' + icon("bell", 17) + '</span><div class="rb-body"><p class="rb-title">Recuerda marcar como completa tu actividad</p><p class="rb-text">Tienes ' + unmarkedMine.length + (unmarkedMine.length === 1 ? " actividad" : " actividades") + ' de esta semana sin marcar. En cada tarjeta elige <strong>Completado</strong> o <strong>No Completado</strong>.</p></div><span class="rb-count">' + unmarkedMine.length + ' sin marcar</span></div>';
           }
         }
         h += filterBarHTML(wa);
@@ -4031,7 +4047,7 @@
           h += "</div></section>";
         }
         if (visible.length === 0 && ov.length === 0) {
-          h += '<div class="empty"><span class="empty-ico">'+icon("calendar",30,1.9)+'</span><p class="t">Esta semana todavía no tiene actividades</p><p class="d">Pulsa «Nueva actividad» para agregar la primera: se guardará en Firestore y todo el equipo la verá al instante.</p></div>';
+          h += '<div class="empty"><span class="empty-ico">'+icon("calendar",30,1.9)+'</span><p class="t">Esta semana todavía no tiene actividades</p><p class="d">' + (isAdmin() ? "Pulsa «Nueva actividad» para agregar la primera." : "Sin actividades programadas para esta semana.") + '</p></div>';
         } else {
           DAYS.forEach(function(dayName, i){
             var dateISO = addDaysISO(mo, i);
@@ -4159,7 +4175,7 @@
         if (aviso.length > 0) {
           h += '<div class="reminder-banner" role="note"><span class="rb-ico">' + icon("bell", 17) + '</span><div class="rb-body"><p class="rb-title">' + (isAdmin() ? "Actividades de hoy sin cerrar" : "Recuerda marcar como completa tu actividad") + '</p><p class="rb-text">' + (isAdmin()
             ? "Quedan " + aviso.length + (aviso.length === 1 ? " actividad de hoy" : " actividades de hoy") + " sin marcar como Completada o No Completado."
-            : "Tienes " + aviso.length + (aviso.length === 1 ? " actividad" : " actividades") + " sin marcar y ya puedes marcarlas (los días pasados y hoy desde las 18:00). En cada tarjeta elige <strong>Completado</strong> o <strong>No Completado</strong>.") + '</p></div><span class="rb-count">' + aviso.length + " sin marcar</span></div>";
+            : "Tienes " + aviso.length + (aviso.length === 1 ? " actividad" : " actividades") + " sin marcar. En cada tarjeta elige <strong>Completado</strong> o <strong>No Completado</strong>.") + '</p></div><span class="rb-count">' + aviso.length + " sin marcar</span></div>";
         }
         h += '<div class="hoy-help">' + icon("clock", 15) + "<span>Se marca desde las 18:00 · La semana se cierra el domingo</span></div>";
         h += '<div class="quick-row"><button type="button" class="quick red" data-goto="reporte">' + icon("report", 20, 2) + '<span>Reportar novedad<small>Formulario corto con foto</small></span></button><button type="button" class="quick q-sky" data-goto="semana">' + icon("calendar", 20, 2) + '<span>' + (isAdmin() ? "Ver la semana" : "Ver mi semana") + "</span></button>"
@@ -4246,11 +4262,12 @@
         var bpb = document.getElementById("basePassBtn");
         if (bpb) bpb.addEventListener("click", openBasePassModal);
       }
-      /* ---------- view: Perfil (modo app, muestra aprobada) ----------
-         Cabecera con foto y datos del perfil personal, y menú por
-         grupos (Trabajo · Administración · Cuenta) que conserva el
-         acceso a Agenda, Objetivos, Temas, Equipo y —según el rol—
-         Panel, Repositorio y Datos del equipo. */
+      /* ---------- view: Perfil (modo app) ----------
+         Cabecera con foto y datos del perfil personal, Editar mi
+         perfil y la sección Cuenta (pregunta de recuperación, cambiar
+         contraseña, cerrar sesión). Las secciones de enlaces Trabajo
+         y Administración se quitaron en la etapa 2: duplicaban el
+         menú lateral. */
       function perfilMenuItem(id, ic, cls, label, sub, badge){
         return '<button type="button" class="menu-row" data-goto="' + id + '"><span class="ic ' + cls + '">' + icon(ic, 19, 2) + '</span><span class="mt"><span class="tt">' + label + '</span><span class="ds">' + sub + "</span></span>"
           + (badge ? '<span class="menu-badge">' + badge + "</span>" : '<span class="chev">' + icon("chevR", 18, 2.2) + "</span>") + "</button>";
@@ -4276,28 +4293,13 @@
           });
           h += "</div></div>";
         }
-        h += '<h3 class="app-sec-title">Trabajo</h3><div class="menu-group">'
-          + perfilMenuItem("agenda", "agenda", "", "Agenda", "Calendario mensual de la planificación", 0)
-          + perfilMenuItem("objetivos", "target", "green", "Objetivos", isAdmin() ? "Avance individual de todo el equipo" : "Tu avance de la semana", 0)
-          + perfilMenuItem("temas", "bell", "red", "Temas", "Temas y fijados de la semana", 0)
-          + perfilMenuItem("equipo", "users", "", "Equipo", "Las personas de Formación y Desarrollo", 0)
-          + perfilMenuItem("contactos", "phone", "mint", "Contactos", "Teléfonos de oficina, tiendas, zonales y administrativos", 0)
-          + perfilMenuItem("organigrama", "layers", "", "Organigrama", "Distritales, zonales y los 200 locales con su ficha", 0)
-          + perfilMenuItem("gastos", "wallet", "amber", "Gastos", isAdmin() ? "Movilidad del equipo y total global" : "Registra tu movilidad y alimentación", 0)
-          + ((window.__appInstalledNow && window.__appInstalledNow()) ? "" : perfilMenuItem("descargar", "download", "lav", "Descargar la app", "Instala la Oficina Virtual en tu celular", 0))
-          + "</div>";
-        if (isAdmin()) {
-          var pendN = state.reportsResumen.filter(function(r){ return (r.estado || "Recibido") === "Recibido"; }).length;
-          h += '<h3 class="app-sec-title">Administración</h3><div class="menu-group">'
-            + perfilMenuItem("panel", "chart", "red", "Panel", "Sin marcar, reportes abiertos y cumplimiento", pendN)
-            + perfilMenuItem("buzon", "inbox", "blue", "Buzón de planificación", "Descarga el borrador de la semana siguiente y súbelo editado: se carga solo", 0)
-            + '<button type="button" class="menu-row" data-goto="reporte" data-repo="1"><span class="ic blue">' + icon("report", 19, 2) + '</span><span class="mt"><span class="tt">Repositorio de novedades</span><span class="ds">Todos los reportes, filtros y PDF por fechas</span></span><span class="chev">' + icon("chevR", 18, 2.2) + "</span></button>"
-            + perfilMenuItem("datos", "idcard", "blue", "Datos del equipo", "Roles, postulación y datos personales", 0)
-            + "</div>";
-        }
+        /* Etapa 2: fuera las secciones de enlaces «Trabajo» y
+           «Administración» — duplicaban el menú lateral. Quedan la
+           tarjeta de datos, Editar mi perfil, Cuenta y Cerrar sesión,
+           con los iconos en los tonos pastel suaves de Inicio. */
         h += '<h3 class="app-sec-title">Cuenta</h3><div class="menu-group">'
           + '<button type="button" class="menu-row" id="perfilRecovery"><span class="ic lav">' + icon("unlock", 19, 2) + '</span><span class="mt"><span class="tt">Pregunta de recuperación</span><span class="ds">' + (recoveryState.has ? "Tu pregunta: " + esc(recoveryState.pregunta) : "Regístrala para recuperar tu contraseña tú mismo") + '</span></span><span class="chev">' + icon("chevR", 18, 2.2) + '</span></button>'
-          + '<button type="button" class="menu-row" id="perfilPass"><span class="ic">' + icon("key", 19, 2) + '</span><span class="mt"><span class="tt">Cambiar contraseña</span><span class="ds">Actualiza la contraseña de tu cuenta</span></span><span class="chev">' + icon("chevR", 18, 2.2) + '</span></button>'
+          + '<button type="button" class="menu-row" id="perfilPass"><span class="ic mint">' + icon("key", 19, 2) + '</span><span class="mt"><span class="tt">Cambiar contraseña</span><span class="ds">Actualiza la contraseña de tu cuenta</span></span><span class="chev">' + icon("chevR", 18, 2.2) + '</span></button>'
           + '<button type="button" class="menu-row" id="perfilLogout"><span class="ic red">' + icon("logout", 19, 2) + '</span><span class="mt"><span class="tt" style="color:var(--accent-ink)">Cerrar sesión</span><span class="ds">Salir de tu cuenta en este dispositivo</span></span></button></div>';
         h += '<div class="help-card"><h3>Cómo funciona el marcado</h3>'
           + '<div class="help-row">' + icon("clock", 16) + "<span><strong>Se marca desde las 18:00</strong> del día de la actividad. Antes, el estado se ve Pendiente o En curso de forma automática.</span></div>"
@@ -4328,7 +4330,7 @@
             + (rec.total ? '<span class="wa-love">' + icon("heart", 13, 2.2) + rec.total + "</span>" : "")
             + '<span class="wa-chev">' + icon("chevR", 17, 2.2) + "</span></button>";
         });
-        h += '</div><p class="app-note">En el perfil de cada persona ves qué le gusta y su signo si lo comparte, y puedes dejarle un mensaje de ánimo predeterminado.</p></section>';
+        h += '</div><p class="app-note">Toca a una persona para ver su perfil y dejarle un mensaje de ánimo.</p></section>';
         main.innerHTML = h;
         Array.prototype.forEach.call(main.querySelectorAll("[data-perfil-orden]"), function(btn){
           btn.addEventListener("click", function(){
@@ -4411,7 +4413,7 @@
           h += "</button>";
         });
         h += "</div></div>";
-        h += '<p class="cal-note">'+icon("users",14)+"Cada punto es una actividad y su color indica quién la hizo. Toca un día para ver su detalle y toca el estado para cambiarlo.</p>";
+        h += '<p class="cal-note">'+icon("users",14)+(isAdmin() ? "Cada punto es una actividad y su color indica quién la hizo. Toca un día para ver su detalle." : "Toca un día para ver el detalle de tus actividades.")+"</p>";
         var selActs = byDate[selectedDay] || [];
         var selDone = selActs.filter(function(a){return a.status==="completada";}).length;
         var selPct = selActs.length ? Math.round(selDone/selActs.length*100) : 0;
@@ -4422,7 +4424,7 @@
         h += '<div class="agenda-detail"><div class="agenda-detail-head"><div><h3>'+esc(fmtFull(selectedDay))+(selectedDay===TODAY?'<span class="today-badge">Hoy</span>':"")+(selHol?'<span class="holiday-badge">Feriado</span>':"")+'</h3><p>'+(selActs.length===0 ? "Sin actividades este día" : selActs.length+(selActs.length===1?" actividad":" actividades")+" · "+selDone+" completadas")+'</p>'+selProg+'</div><button type="button" class="btn-red" id="agendaAdd">'+icon("plus",15,2.5)+' Agregar este día</button></div>';
         if (selHol) h += '<div class="holiday-banner" role="note"><strong>Feriado</strong><span>'+esc(selHol.detail)+'</span></div>';
         if (selActs.length === 0) {
-          h += emptyHTML("agenda", "Nada registrado este día", "Este día no tiene actividades. Pulsa «Agregar este día» para crear la primera.", true);
+          h += emptyHTML("agenda", "Nada registrado este día", isAdmin() ? "Este día no tiene actividades. Pulsa «Agregar este día» para crear la primera." : "Sin actividades este día.", true);
         } else {
           selActs.forEach(function(a){
             var m = a.member_id != null ? memberByOrden(a.member_id) : undefined;
@@ -4537,20 +4539,19 @@
           var mineOrden = myMemberOrden();
           var me = mineOrden != null ? memberByOrden(mineOrden) : undefined;
           h += '<section aria-label="Mi objetivo semanal"><div class="sec-head"><h2>' + secBadge("target") + 'Mi objetivo semanal</h2></div>';
-          h += '<p style="margin:-.5rem 0 1.25rem;font-size:13.5px;font-weight:600;line-height:1.55;color:var(--dim)">Tu objetivo de la ' + esc(wl.toLowerCase()) + ' es cumplir tus propias actividades semanales. El avance se calcula solo con tus actividades: Completada suma; Pendiente, En curso y No Completado cuentan como por cumplir.</p>';
+          h += '<p style="margin:-.5rem 0 1.25rem;font-size:13.5px;font-weight:600;line-height:1.55;color:var(--dim)">Tu avance de la ' + esc(wl.toLowerCase()) + ' según tus actividades: Completada suma; las demás cuentan como por cumplir.</p>';
           if (!me) {
             h += emptyHTML("target", "Sin actividades esta semana", "No encontramos tu tarjeta en el equipo de esta semana.", true);
           } else {
             var st = weeklyStatsFor(me.orden, wa);
             h += '<div class="grid-2">' + individualObjectiveCardHTML(me, st, true) + '</div>';
-            if (st.total === 0) h += '<p style="margin-top:1rem;font-size:13.5px;font-weight:600;line-height:1.55;color:var(--dim)">Sin actividades esta semana: no tienes avance que cumplir en esta semana.</p>';
           }
           h += "</section>";
           main.innerHTML = h;
           return;
         }
         h += '<section aria-label="Objetivos individuales"><div class="sec-head"><h2>' + secBadge("target") + 'Objetivos individuales</h2></div>';
-        h += '<p style="margin:-.5rem 0 1.25rem;font-size:13.5px;font-weight:600;line-height:1.55;color:var(--dim)">Objetivo individual de la ' + esc(wl.toLowerCase()) + ': cada persona cumple con sus propias actividades semanales. Una tarjeta por persona, con su avance, cuántas lleva y cuántas le faltan.</p>';
+        h += '<p style="margin:-.5rem 0 1.25rem;font-size:13.5px;font-weight:600;line-height:1.55;color:var(--dim)">Una tarjeta por persona, con el avance de sus actividades de la ' + esc(wl.toLowerCase()) + '.</p>';
         if (!state.members.length) {
           h += emptyHTML("target", "Todavía no hay equipo cargado", "Cuando el equipo esté cargado, aquí verás una tarjeta individual por persona con su avance semanal.", false);
         } else {
@@ -4661,17 +4662,17 @@
         return g;
       }
       function renderTemas(main){
-        var h = '<section aria-label="Temas importantes"><div class="sec-head"><h2>' + secBadge("bell", true) + 'Temas importantes</h2><button type="button" class="btn-red" id="topicNew">' + icon("plus",15,2.5) + ' Nuevo tema</button></div>';
-        h += '<p style="margin:-.5rem 0 1.25rem;font-size:13.5px;font-weight:600;line-height:1.55;color:var(--dim)">Planificación general: aquí se ve toda la planificación y todos los temas completos, igual para todas las personas que ingresan. Esta vista no se filtra por persona.</p>';
+        var h = '<section aria-label="Comunicados"><div class="sec-head"><h2>' + secBadge("bell", true) + 'Comunicados</h2><button type="button" class="btn-red" id="topicNew">' + icon("plus",15,2.5) + ' Nuevo comunicado</button></div>';
+        h += '<p style="margin:-.5rem 0 1.25rem;font-size:13.5px;font-weight:600;line-height:1.55;color:var(--dim)">Acuerdos, avisos y pendientes clave del equipo.</p>';
         if (state.topics.length === 0) {
-          h += emptyHTML("bell", "No hay temas importantes por ahora", "Pulsa «Nuevo tema» para agregar acuerdos, avisos y pendientes clave. Se verán en vivo para todo el equipo.", false);
+          h += emptyHTML("bell", "No hay comunicados por ahora", isAdmin() ? "Pulsa «Nuevo comunicado» para publicar el primero." : "Cuando se publique un comunicado, aparecerá aquí.", false);
         } else {
           var sorted = state.topics.slice().sort(function(a,b){ return (b.pinned?1:0)-(a.pinned?1:0); });
           h += '<div class="grid-2">';
           sorted.forEach(function(t){
             var lines = t.detail ? splitTopicLines(t.detail) : [];
             var wide = (isAperturasTopic(t, lines) && lines.length > 1) || !!(t.detail && parseLocalesDetail(String(t.detail).trim()));
-            h += '<article class="card topic-card'+(t.pinned?" pinned":"")+(wide?" topic-card--wide":"")+'"><div style="display:flex;align-items:flex-start;justify-content:space-between;gap:.5rem"><h3>'+esc(t.title)+'</h3><span class="topic-actions"><button type="button" class="'+(t.pinned?"pin-on":"")+'" data-topic-pin="'+esc(t.id)+'" aria-label="'+(t.pinned?"Desfijar tema":"Fijar tema")+'" aria-pressed="'+t.pinned+'">'+icon("bookmark",15)+'</button><button type="button" data-topic-edit="'+esc(t.id)+'" aria-label="Editar tema">'+icon("pencil",15)+'</button></span></div>';
+            h += '<article class="card topic-card'+(t.pinned?" pinned":"")+(wide?" topic-card--wide":"")+'"><div style="display:flex;align-items:flex-start;justify-content:space-between;gap:.5rem"><h3>'+esc(t.title)+'</h3><span class="topic-actions"><button type="button" class="'+(t.pinned?"pin-on":"")+'" data-topic-pin="'+esc(t.id)+'" aria-label="'+(t.pinned?"Desfijar comunicado":"Fijar comunicado")+'" aria-pressed="'+t.pinned+'">'+icon("bookmark",15)+'</button><button type="button" data-topic-edit="'+esc(t.id)+'" aria-label="Editar comunicado">'+icon("pencil",15)+'</button></span></div>';
             if (t.detail) h += renderTopicDetail(t);
             if (t.pinned) h += '<span class="pinned-tag">'+icon("bookmark",11)+"Fijado</span>";
             h += "</article>";
@@ -4877,8 +4878,8 @@
           ? '<img id="pfPreviewImg" src="' + esc(perfilFotoDraft) + '" alt="Tu foto de perfil" style="width:76px;height:76px">'
           : (meM ? avatar(meM, 76) : avatar({ name: myCanonicalName(), color: "#0A0A0A" }, 76));
         var body = '<form class="form" id="perfilForm">'
-          + '<p class="form-note">Este es <strong>tu perfil personal</strong>: lo que pongas aquí se ve cuando alguien toca tu tarjeta en Equipo' + (isAdmin() ? ", y Anthony y Gio lo ven en Datos del equipo" : "") + '. No tiene nada que ver con tus datos administrativos.</p>'
-          + '<div><span style="display:block;margin-bottom:.375rem;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#52525b">Mi nombre</span><p class="input" style="margin:0;background:var(--surface-2);font-weight:700" aria-readonly="true">' + esc(myCanonicalName()) + '</p><p class="form-note" style="margin-top:.4rem">' + esc(meM ? (meM.role || "Equipo de Formación") : "Equipo de Formación") + ' · Tu nombre y tu rol vienen de Datos del equipo y no se editan aquí' + (isAdmin() ? ": si están mal, Anthony o Gio los corrigen ahí" : "") + '.</p></div>'
+          + '<p class="form-note">Este es <strong>tu perfil personal</strong>: lo que pongas aquí se ve cuando alguien toca tu tarjeta en Equipo' + (isAdmin() ? ", y Anthony y Gio lo ven en Datos del equipo" : "") + '.</p>'
+          + '<div><span style="display:block;margin-bottom:.375rem;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#52525b">Mi nombre</span><p class="input" style="margin:0;background:var(--surface-2);font-weight:700" aria-readonly="true">' + esc(myCanonicalName()) + '</p><p class="form-note" style="margin-top:.4rem">' + esc(meM ? (meM.role || "Equipo de Formación") : "Equipo de Formación") + ' · Tu nombre y tu rol no se editan aquí' + (isAdmin() ? ": si están mal, Anthony o Gio los corrigen en Datos del equipo" : "") + '.</p></div>'
           + '<div><span style="display:block;margin-bottom:.5rem;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#52525b">Tu foto</span><div class="perfil-photo-row"><span id="pfPreview">' + preview + '</span><label class="rep-photo-btn">' + icon("camera", 15) + 'Subir mi foto<input type="file" id="pfFoto" accept="image/*" class="hidden"></label></div><p class="form-note" style="margin-top:.5rem">La foto se comprime automáticamente para que pese poco.</p></div>'
           + '<div><label class="flabel" for="pfGustos">Qué me gusta</label><textarea class="input" id="pfGustos" placeholder="Ej.: El mar, la fotografía y el vóley.">' + esc(pf.gustos || "") + "</textarea></div>"
           + '<div><label class="flabel" for="pfSigno">Mi signo (opcional)</label><select class="input" id="pfSigno"><option value="">Prefiero no decirlo</option>' + SIGNOS.map(function(s){ return '<option value="' + esc(s) + '"' + (pf.signo === s ? " selected" : "") + ">" + esc(s) + "</option>"; }).join("") + '</select><p class="form-note" style="margin-top:.4rem">Solo si quieres compartirlo: tú lo eliges aquí y se verá en tu perfil de Equipo.</p></div>'
@@ -4951,7 +4952,7 @@
             console.error(err);
             var msg = String((err && (err.code || err.message)) || "");
             if (/exceed|maximum|too large|size/i.test(msg)) saveFail("La foto quedó demasiado pesada para guardarla. Elige otra o recórtala e inténtalo de nuevo.");
-            else if (/permission|denied|insufficient/i.test(msg)) saveFail("La base de datos no permitió guardar tu perfil (permiso denegado). Avísale a Anthony.");
+            else if (/permission|denied|insufficient/i.test(msg)) saveFail("La base de datos no permitió guardar tu perfil (permiso denegado). Avísale a un administrador.");
             else saveFail("No se pudo guardar tu perfil. Revisa tu conexión e inténtalo de nuevo.");
           });
         });
@@ -4961,7 +4962,7 @@
          administrativos de siempre. */
       function datosPerfilHTML(){
         var h = '<div class="sec-head" style="margin-top:2.25rem"><h2>' + secBadge("camera") + 'Perfil personal del equipo</h2></div>';
-        h += '<p style="margin:-.5rem 0 1.25rem;font-size:13.5px;font-weight:600;line-height:1.55;color:var(--dim)">La foto y los gustos que cada persona puso en su propio perfil desde «Mi perfil». Es información personal y amable, aparte de los datos administrativos de arriba.</p><div class="datos-grid">';
+        h += '<p style="margin:-.5rem 0 1.25rem;font-size:13.5px;font-weight:600;line-height:1.55;color:var(--dim)">La foto y los gustos que cada persona puso en su perfil personal.</p><div class="datos-grid">';
         state.members.forEach(function(m){
           var pf = perfilDeMember(m);
           h += '<article class="card datos-card"><div class="team-who">' + perfilAvatarHTML(m, 48) + "<div><h3>" + esc(m.name) + "</h3><p>" + esc(m.role || "Equipo de Formación") + "</p></div></div>"
@@ -5063,7 +5064,7 @@
         var aviso = unmarkedActionable();
         h += '<div class="hoy-progress"><div class="hoy-progress-top"><span>Tus actividades de hoy</span><strong>' + done + " de " + todayActs.length + '</strong></div><div class="hoy-bar"><div class="' + (pct === 100 && todayActs.length ? "full" : "") + '" style="width:' + pct + '%"></div></div><p class="hoy-progress-note">' + (todayActs.length ? "Progreso del día: " + pct + "% completado." : "Hoy no hay actividades programadas.") + "</p></div>";
         if (aviso.length > 0) {
-          h += '<div class="reminder-banner" role="note"><span class="rb-ico">' + icon("bell", 17) + '</span><div class="rb-body"><p class="rb-title">Recuerda marcar como completa tu actividad</p><p class="rb-text">Tienes ' + aviso.length + (aviso.length === 1 ? " actividad" : " actividades") + ' sin marcar y ya puedes marcarlas (los días pasados y hoy desde las 18:00). En cada tarjeta elige <strong>Completado</strong> o <strong>No Completado</strong>.</p></div><span class="rb-count">' + aviso.length + " sin marcar</span></div>";
+          h += '<div class="reminder-banner" role="note"><span class="rb-ico">' + icon("bell", 17) + '</span><div class="rb-body"><p class="rb-title">Recuerda marcar como completa tu actividad</p><p class="rb-text">Tienes ' + aviso.length + (aviso.length === 1 ? " actividad" : " actividades") + ' sin marcar. En cada tarjeta elige <strong>Completado</strong> o <strong>No Completado</strong>.</p></div><span class="rb-count">' + aviso.length + " sin marcar</span></div>";
         }
         h += '<div class="hoy-help">' + icon("clock", 15) + "<span>Se marca desde las 18:00 · La semana se cierra el domingo</span></div>";
         h += '<button type="button" class="btn-red hoy-report-btn" data-goto="reporte">' + icon("report", 16, 2.2) + "Reportar una novedad</button>";
@@ -5734,7 +5735,7 @@
         var maxLoad = 0;
         stats.forEach(function(x){ if (x.s.total > maxLoad) maxLoad = x.s.total; });
         var h = '<section aria-label="Panel"><div class="sec-head"><h2>' + secBadge("chart", true) + 'Panel</h2></div>';
-        h += '<p style="margin:-.5rem 0 1.25rem;font-size:13.5px;font-weight:600;line-height:1.55;color:var(--dim)">Centro de administración de la semana: qué está haciendo cada persona, si está completando o no, y dónde hay que intervenir.</p>';
+        h += '<p style="margin:-.5rem 0 1.25rem;font-size:13.5px;font-weight:600;line-height:1.55;color:var(--dim)">Qué está haciendo cada persona esta semana y dónde hay que intervenir.</p>';
         h += '<div class="kpi-grid four">'
           + '<div class="kpi"><p class="num">' + pct + '%</p><p class="lbl">Cumplimiento de la semana</p></div>'
           + '<div class="kpi"><p class="num' + (sinHoy.length ? " red" : "") + '">' + sinHoy.length + '</p><p class="lbl">Sin marcar hoy</p></div>'
@@ -5894,7 +5895,7 @@
         var items = visible.filter(function(a){ return /apertura|huella/i.test((a.title || "") + " " + (a.detail || "") + " " + (a.place || "")); });
         var cols = [["pendiente", "Pendiente"], ["en_curso", "En curso"], ["completada", "Completado"], ["no_completado", "No Completado"]];
         var h = '<section aria-label="Kanban de aperturas y huella"><div class="sec-head"><h2>' + secBadge("box", true) + 'Kanban · Aperturas y huella</h2>' + semToggleHTML() + "</div>";
-        h += '<p style="margin:-.5rem 0 1.25rem;font-size:13.5px;font-weight:600;line-height:1.55;color:var(--dim)">Solo las actividades de aperturas y de visitas por instalación de huella de esta semana, agrupadas por estado. El marcado se hace como siempre, desde las tarjetas del Calendario.</p>';
+        h += '<p style="margin:-.5rem 0 1.25rem;font-size:13.5px;font-weight:600;line-height:1.55;color:var(--dim)">Aperturas y visitas de huella de esta semana, agrupadas por estado.</p>';
         if (!items.length) {
           h += emptyHTML("box", "Sin aperturas ni visitas de huella", "Esta semana no hay actividades de aperturas ni de huella con los filtros actuales.", true);
         } else {
@@ -5921,20 +5922,24 @@
 
       /* ---------- Barra lateral y encabezado web ---------- */
       function webNavGroups(){
+        /* Grupo superior (etapa 2): Planificación, Mi planificación
+           —SOLO administradores— y Agenda, en ese orden. */
+        var planItems = [
+          { id: "hoy", label: "Hoy", ic: "sun" },
+          { id: "semana", label: "Semana", ic: "calendar" }
+        ];
+        if (isAdmin()) planItems.push({ id: "miplan", label: "Mi planificación", ic: "agenda" });
+        planItems.push({ id: "agenda", label: "Agenda", ic: "agenda" });
+        planItems.push({ id: "objetivos", label: "Objetivos", ic: "target" });
         var groups = [
-          { label: "Planificación", items: [
-            { id: "hoy", label: "Hoy", ic: "sun" },
-            { id: "semana", label: "Semana", ic: "calendar" },
-            { id: "agenda", label: "Agenda", ic: "agenda" },
-            { id: "objetivos", label: "Objetivos", ic: "target" }
-          ]},
+          { label: "Planificación", items: planItems },
           { label: "Trabajo", items: [
             { id: "reporte", label: "Reporte", ic: "report" },
             { id: "gastos", label: "Gastos", ic: "wallet" },
             { id: "contactos", label: "Contactos", ic: "phone" },
             { id: "organigrama", label: "Organigrama", ic: "layers" },
             { id: "guia", label: "Guía", ic: "book" },
-            { id: "temas", label: "Temas", ic: "bell" },
+            { id: "temas", label: "Comunicados", ic: "bell" },
             { id: "equipo", label: "Equipo", ic: "users" }
           ]},
         ];
@@ -5953,7 +5958,7 @@
       }
       function webViewTitle(){
         if (view === "reporte") return reportSubTab === "repositorio" ? "Repositorio de novedades" : "Reporte de novedades";
-        return { agenda: "Agenda", objetivos: "Objetivos", guia: "Guía para el Formador", temas: "Temas", equipo: "Equipo", panel: "Panel", buzon: "Buzón de planificación", datos: "Datos del equipo", mas: "Más", contactos: "Contactos", organigrama: "Organigrama", gastos: "Gastos de movilidad", descargar: "Descargar la app" }[view] || "";
+        return { agenda: "Agenda", objetivos: "Objetivos", guia: "Guía para el Formador", temas: "Comunicados", equipo: "Equipo", panel: "Panel", buzon: "Buzón de planificación", datos: "Datos del equipo", mas: "Más", contactos: "Contactos", organigrama: "Organigrama", gastos: "Gastos de movilidad", descargar: "Descargar la app" }[view] || "";
       }
       function webNotifications(){
         var list = [];
@@ -6000,6 +6005,8 @@
         for (var i = 0; i < navBtns.length; i++) navBtns[i].addEventListener("click", function(){
           var id = this.getAttribute("data-wnav");
           if (id === "repositorio") { reportSubTab = "repositorio"; view = "reporte"; }
+          else if (id === "miplan") { memberFilter = myMemberOrden(); view = "semana"; }
+          else if (id === "semana") { memberFilter = null; view = "semana"; }
           else { if (id === "reporte") reportSubTab = "novedades"; view = id; }
           webNotifOpen = false;
           window.scrollTo(0, 0);
@@ -6051,7 +6058,7 @@
         }
         var menu = $("wNuevoMenu");
         if (menu) {
-          menu.innerHTML = (isAdmin() ? '<button type="button" data-wnuevo="actividad">Nueva actividad</button><button type="button" data-wnuevo="tema">Nuevo tema</button>' : "") + '<button type="button" data-wnuevo="reporte">Nuevo reporte de novedad</button>';
+          menu.innerHTML = (isAdmin() ? '<button type="button" data-wnuevo="actividad">Nueva actividad</button><button type="button" data-wnuevo="tema">Nuevo comunicado</button>' : "") + '<button type="button" data-wnuevo="reporte">Nuevo reporte de novedad</button>';
           var mb = menu.querySelectorAll("[data-wnuevo]");
           for (var k = 0; k < mb.length; k++) mb[k].addEventListener("click", function(){
             var t = this.getAttribute("data-wnuevo");
@@ -6084,7 +6091,7 @@
         box.innerHTML = res.map(function(r, idx){
           if (r.kind === "act") return '<button type="button" class="wsearch-item" data-wsearch="' + idx + '">' + icon("calendar", 15, 2.2) + "<span><strong>" + esc(r.a.title) + "</strong><span>" + esc(fmtShort(r.a.date)) + (r.m ? " · " + esc(r.m.name) : "") + (r.a.place ? " · " + esc(r.a.place) : "") + "</span></span></button>";
           if (r.kind === "member") return '<button type="button" class="wsearch-item" data-wsearch="' + idx + '">' + icon("users", 15, 2.2) + "<span><strong>" + esc(r.m.name) + "</strong><span>Equipo · " + esc(r.m.role || "") + "</span></span></button>";
-          return '<button type="button" class="wsearch-item" data-wsearch="' + idx + '">' + icon("bell", 15, 2.2) + "<span><strong>" + esc(r.t.title) + "</strong><span>Tema importante</span></span></button>";
+          return '<button type="button" class="wsearch-item" data-wsearch="' + idx + '">' + icon("bell", 15, 2.2) + "<span><strong>" + esc(r.t.title) + "</strong><span>Comunicado</span></span></button>";
         }).join("");
         box.classList.remove("hidden");
         var items = box.querySelectorAll("[data-wsearch]");
@@ -6312,13 +6319,13 @@
         t = t || { title:"", detail:"", pinned:false };
         var pinned = !!t.pinned;
         var body = '<form class="form" id="topicForm">'
-          + '<div><label class="flabel" for="tTitle">Tema *</label><input class="input" id="tTitle" type="text" placeholder="Ej.: Revisión del jueves" value="' + esc(t.title) + '"></div>'
+          + '<div><label class="flabel" for="tTitle">Comunicado *</label><input class="input" id="tTitle" type="text" placeholder="Ej.: Revisión del jueves" value="' + esc(t.title) + '"></div>'
           + '<div><label class="flabel" for="tDetail">Detalle</label><textarea class="input" id="tDetail" placeholder="De qué trata, acuerdos o pendientes (opcional)">' + esc(t.detail) + '</textarea></div>'
           + '<div class="toggle-row"><span>Fijar arriba de la lista</span><button type="button" class="toggle-btn' + (pinned ? " on" : "") + '" id="tPin" aria-pressed="' + pinned + '">' + (pinned ? "Fijado" : "No fijado") + '</button></div>'
           + '<div class="form-error" id="formError"></div>'
-          + '<div class="form-actions"><button type="submit" class="btn-save" id="saveBtn">' + (isEdit ? "Guardar cambios" : "Agregar tema") + '</button></div></form>'
+          + '<div class="form-actions"><button type="submit" class="btn-save" id="saveBtn">' + (isEdit ? "Guardar cambios" : "Agregar comunicado") + '</button></div></form>'
           + (isEdit ? deleteBlockHTML() : "");
-        openModal(isEdit ? "Editar tema" : "Nuevo tema", body);
+        openModal(isEdit ? "Editar comunicado" : "Nuevo comunicado", body);
         if (isEdit) bindDelete(function(){ fsDeleteTopic(t.id); });
         $("tPin").addEventListener("click", function(){
           pinned = !pinned;
@@ -6329,10 +6336,10 @@
         $("topicForm").addEventListener("submit", function(ev){
           ev.preventDefault();
           var title = $("tTitle").value.trim();
-          if (!title) { formError("Escribe el título del tema."); return; }
+          if (!title) { formError("Escribe el título del comunicado."); return; }
           var data = { title:title, detail:$("tDetail").value.trim(), pinned:pinned };
           var btn = $("saveBtn"); btn.disabled = true; btn.textContent = "Guardando…";
-          fsSaveTopic(isEdit ? t.id : null, data).then(function(){ toast(isEdit ? "Tema actualizado" : "Tema agregado · visible para todo el equipo"); closeModal(); }).catch(function(err){ writeError(err); btn.disabled = false; btn.textContent = isEdit ? "Guardar cambios" : "Agregar tema"; });
+          fsSaveTopic(isEdit ? t.id : null, data).then(function(){ toast(isEdit ? "Comunicado actualizado" : "Comunicado agregado · visible para todo el equipo"); closeModal(); }).catch(function(err){ writeError(err); btn.disabled = false; btn.textContent = isEdit ? "Guardar cambios" : "Agregar comunicado"; });
         });
         setTimeout(function(){ var f = $("tTitle"); if (f) f.focus(); }, 50);
       }
@@ -6441,8 +6448,8 @@
         if (!pdfDesde) { pdfDesde = mondayOfISO(TODAY); pdfHasta = TODAY; }
         var filtered = repoFilteredReports();
         var anyFilter = !!(repoFilterDay || repoFilterReporter || repoFilterTipo || repoFilterGravedad.length);
-        var h = '<p style="margin:-.25rem 0 1.25rem;font-size:13.5px;font-weight:600;line-height:1.55;color:var(--dim)">Repositorio de <strong style="color:#000">todos los reportes</strong> del equipo. Filtra por día, por formador, por tipo de novedad y por gravedad —los filtros se combinan— y toca un reporte para ver su detalle completo con fotos y cambiar su estado.</p>';
-        h += '<div class="card" style="padding:1.25rem;margin-bottom:1.25rem"><div class="repo-filters">'
+        var h = '<p style="margin:-.25rem 0 1.25rem;font-size:13.5px;font-weight:600;line-height:1.55;color:var(--dim)">Todos los reportes del equipo. Toca uno para ver su detalle y cambiar su estado.</p>';
+        h += '<div class="repo-filters-box"><div class="repo-filters">'
           + '<div><label class="flabel" for="repoDay">Por día</label><div class="repo-day-row"><input class="input" id="repoDay" type="date" value="' + esc(repoFilterDay) + '"><button type="button" class="repo-all-btn' + (repoFilterDay ? "" : " on") + '" id="repoDayAll" aria-pressed="' + (!repoFilterDay) + '">Todos</button></div></div>'
           + '<div><label class="flabel" for="repoReporter">Por formador</label><select class="input" id="repoReporter"><option value=""' + (repoFilterReporter ? "" : " selected") + '>Todos</option>' + repoReporterNames().map(function(n){ return '<option value="' + esc(n) + '"' + (repoFilterReporter === n ? " selected" : "") + ">" + esc(n) + "</option>"; }).join("") + "</select></div>"
           + '<div><label class="flabel" for="repoTipo">Por novedad</label><select class="input" id="repoTipo"><option value=""' + (repoFilterTipo ? "" : " selected") + '>Todas</option>' + REPORT_TIPOS.map(function(t){ return '<option value="' + esc(t) + '"' + (repoFilterTipo === t ? " selected" : "") + ">" + esc(t) + "</option>"; }).join("") + "</select></div>"
@@ -6455,12 +6462,16 @@
           + '<label class="pdf-field"><span>Desde</span><input class="input" id="pdfDesde" type="date" value="' + esc(pdfDesde) + '" aria-label="Desde"></label>'
           + '<label class="pdf-field"><span>Hasta</span><input class="input" id="pdfHasta" type="date" value="' + esc(pdfHasta) + '" aria-label="Hasta"></label>'
           + '<button type="button" class="pdf-dl" id="pdfBtn">Descargar</button></div>';
-        h += '<p class="repo-count" role="status">' + (anyFilter ? "Mostrando <strong>" + filtered.length + "</strong> de " + state.reportsResumen.length + (state.reportsResumen.length === 1 ? " reporte" : " reportes") + " con los filtros activos." : "<strong>" + filtered.length + "</strong> " + (filtered.length === 1 ? "reporte" : "reportes") + " en el repositorio.") + "</p>";
+        var nPend = filtered.filter(function(r){ return (r.estado || "Recibido") === "Recibido"; }).length;
+        var nRev = filtered.filter(function(r){ return (r.estado || "Recibido") === "En revisión"; }).length;
+        var nCerr = filtered.filter(function(r){ return (r.estado || "Recibido") === "Cerrado"; }).length;
+        h += '<div class="rep-strip" role="status"><span class="rs-t">Repositorio</span><span><strong>' + filtered.length + "</strong>" + (anyFilter ? "de " + state.reportsResumen.length + " " : "") + (filtered.length === 1 ? "reporte" : "reportes") + '</span><span><strong>' + nPend + '</strong>Pendientes</span><span><strong>' + nRev + '</strong>En revisión</span><span><strong>' + nCerr + '</strong>Concluidos</span></div>';
         if (!state.reportsResumen.length) {
-          h += emptyHTML("report", "Todavía no hay reportes", "Cuando alguien registre una novedad, aparecerá aquí con su fecha, quién reportó, la actividad o local, el responsable, el tipo, la gravedad, el estado y un resumen breve.", true);
+          h += emptyHTML("report", "Todavía no hay reportes", "Cuando alguien registre una novedad, aparecerá aquí.", true);
         } else if (!filtered.length) {
-          h += emptyHTML("report", "Ningún reporte cumple esos filtros", "Prueba con otro día, otro formador, otro tipo de novedad u otra gravedad, o limpia los filtros para ver todo el repositorio.", true);
+          h += emptyHTML("report", "Ningún reporte cumple esos filtros", "Prueba con otros filtros o límpialos para ver todo.", true);
         } else {
+          h += '<div class="rep-list">';
           filtered.forEach(function(r){
             var lugar = reportLugar(r);
             var own = currentUser && r.reporter_uid === currentUser.uid;
@@ -6475,6 +6486,7 @@
               + "</span></span></button>"
               + '<button type="button" class="repo-del" data-report-delete="' + esc(r.id) + '" aria-label="Borrar el reporte de ' + esc(lugar) + '">' + icon("trash", 13, 2.4) + 'Borrar reporte</button></div>';
           });
+          h += "</div>";
         }
         return h;
       }
@@ -6513,8 +6525,8 @@
             return;
           }
         }
-        h += '<p style="margin:-.5rem 0 1.25rem;font-size:13.5px;font-weight:600;line-height:1.55;color:var(--dim)">Registra una novedad de una actividad de esta semana o de un local no planificado. Quien reporta eres tú: <strong style="color:#000">' + esc(currentProfile ? currentProfile.name : "") + "</strong>.</p>";
-        h += '<form class="card" id="reportForm" style="padding:1.25rem"><div class="form">';
+        h += '<p style="margin:-.5rem 0 1.25rem;font-size:13.5px;font-weight:600;line-height:1.55;color:var(--dim)">Registra una novedad de una actividad de esta semana o de un local no planificado.</p>';
+        h += '<form class="rep-form" id="reportForm"><div class="form">';
         h += '<div><span style="display:block;margin-bottom:.375rem;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#52525b">Actividad o local</span><div class="seg-row" role="group" aria-label="Modo del reporte"><button type="button" data-repmode="actividad" class="' + (reportMode === "actividad" ? "on" : "") + '">Actividad de la semana</button><button type="button" data-repmode="libre" class="' + (reportMode === "libre" ? "on" : "") + '">Local no planificado</button></div></div>';
         if (reportMode === "actividad") {
           if (!wa.length) {
@@ -6542,7 +6554,9 @@
           + '<div><label class="flabel" for="rGravedad">Gravedad</label><select class="input" id="rGravedad"><option>Baja</option><option selected>Media</option><option>Alta</option></select></div></div>';
         h += '<div><label class="flabel" for="rQuePaso">¿Qué pasó? *</label><textarea class="input" id="rQuePaso" placeholder="Describe la novedad con detalle"></textarea></div>';
         h += '<div><label class="flabel" for="rAccion">Acción tomada</label><textarea class="input" id="rAccion" placeholder="Qué se hizo en el momento (opcional)"></textarea></div>';
-        h += '<div><label class="flabel" for="rSeg">Seguimiento</label><select class="input" id="rSeg"><option>Resuelta en sitio</option><option>No requiere seguimiento</option><option>Lo sigue el responsable</option><option>Se escala a Gio o Anthony</option><option>Se escala al Adm. Zonal</option><option>Se escala al Distrital</option></select></div>';
+        /* La opción de escalación guarda el valor de siempre en la
+           base; su etiqueta visible no nombra a nadie. */
+        h += '<div><label class="flabel" for="rSeg">Seguimiento</label><select class="input" id="rSeg"><option>Resuelta en sitio</option><option>No requiere seguimiento</option><option>Lo sigue el responsable</option><option value="Se escala a Gio o Anthony">Se escala a la jefatura</option><option>Se escala al Adm. Zonal</option><option>Se escala al Distrital</option></select></div>';
         h += '<div><span style="display:block;margin-bottom:.375rem;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#52525b">Evidencia (máx. 3 fotos)</span><div class="rep-photo-row"><label class="rep-photo-btn">' + icon("camera", 15) + 'Tomar foto<input type="file" id="rTake" accept="image/*" capture="environment" class="hidden"></label><label class="rep-photo-btn alt">' + icon("image", 15) + 'Adjuntar foto<input type="file" id="rAttach" accept="image/*" multiple class="hidden"></label><span class="rep-photo-name" id="rPhotoInfo">Sin fotos</span></div></div>';
         h += '<div class="form-error" id="formError"></div>';
         h += '<div class="form-actions"><button type="submit" class="btn-save" id="rSaveBtn">Enviar reporte</button></div>';
@@ -6558,13 +6572,16 @@
         }
         h += '<div class="sec-head" style="margin-top:2rem"><h2>' + secBadge("clock") + 'Historial de reportes</h2></div>';
         if (!state.reportsResumen.length) {
-          h += emptyHTML("report", "Todavía no hay reportes", "Cuando alguien registre una novedad, aquí se verá el resumen breve: quién reportó, el local o la actividad y la novedad en corto. Tu propio reporte podrás abrirlo completo; el de otros compañeros, no.", true);
+          h += emptyHTML("report", "Todavía no hay reportes", "Cuando se registre una novedad, aquí verás su resumen. Tu propio reporte se abre completo.", true);
         } else {
+          var hAbiertos = state.reportsResumen.filter(function(r){ return (r.estado || "Recibido") !== "Cerrado"; }).length;
+          h += '<div class="rep-strip"><span class="rs-t">Historial</span><span><strong>' + state.reportsResumen.length + "</strong>" + (state.reportsResumen.length === 1 ? "reporte" : "reportes") + '</span><span><strong>' + hAbiertos + '</strong>abiertos</span><span><strong>' + (state.reportsResumen.length - hAbiertos) + '</strong>concluidos</span></div><div class="rep-list">';
           state.reportsResumen.forEach(function(r){
             var lugar = r.modo === "libre" ? (r.local_libre || "Local no planificado") : (r.actividad_titulo || "Actividad de la semana");
             var own = currentUser && r.reporter_uid === currentUser.uid;
             h += '<button type="button" class="hist-item" data-report-open="' + esc(r.id) + '"><span class="agenda-ico' + (r.gravedad === "Alta" ? " curso" : "") + '">' + icon("report", 17) + '</span><span class="hist-main"><span class="hist-title" style="display:block">' + esc(lugar) + '</span><p class="hist-brief">' + esc(r.resumen_breve || "") + '</p><span class="hist-meta">' + gravedadPillHTML(r.gravedad) + estadoPillHTML(r.estado) + '<span class="pill pill-meta">' + icon("users", 11) + esc(r.reporter_nombre || "") + '</span><span class="pill pill-meta">' + icon("calendar", 11) + esc(r.fecha || "") + "</span>" + (r.foto_count ? '<span class="pill pill-meta">' + icon("camera", 11) + r.foto_count + (r.foto_count === 1 ? " foto" : " fotos") + "</span>" : "") + (own ? '<span class="pill" style="background:#000;color:#fff">Tu reporte</span>' : "") + "</span></span></button>";
           });
+          h += "</div>";
         }
         h += "</section>";
         main.innerHTML = h;
@@ -6720,7 +6737,7 @@
           body += kv("Motivo de la visita imprevista", d.motivo_imprevisto);
           body += kv("¿Qué pasó?", d.que_paso);
           body += kv("Acción tomada", d.accion_tomada);
-          body += kv("Seguimiento", d.seguimiento);
+          body += kv("Seguimiento", (!isAdmin() && d.seguimiento === "Se escala a Gio o Anthony") ? "Se escala a la jefatura" : d.seguimiento);
           body += kv("Estado", estadoLabel(resumen.estado || d.estado || "Recibido"));
           body += kv("Concluido por", concluidoPorDe(resumen, d));
           /* Solo se renderizan fotos guardadas como data URL de imagen
@@ -6975,7 +6992,7 @@
       function renderDatos(main){
         if (!isAdmin()) { view = "semana"; renderSemana(main); return; }
         var h = '<section aria-label="Datos del equipo"><div class="sec-head"><h2>' + secBadge("idcard", true) + 'Datos del equipo</h2></div>';
-        h += '<p style="margin:-.5rem 0 1.25rem;font-size:13.5px;font-weight:600;line-height:1.55;color:var(--dim)">Información interna del equipo. Solo la ven Anthony y Gio con su acceso de administrador.</p>';
+        h += '<p style="margin:-.5rem 0 1.25rem;font-size:13.5px;font-weight:600;line-height:1.55;color:var(--dim)">Información interna del equipo, solo para administradores.</p>';
         h += '<div class="datos-grid">';
         state.members.forEach(function(m){
           var info = datosForMember(m);
@@ -7634,11 +7651,17 @@
          vacío hasta que el directorio se cargue en Firestore.
          Formatos (idénticos a los que consumen las vistas):
          local [cod, sucursal, distrital, zonal, telefono, direccion,
-         sector, fecha_apertura, lider, celular_lider];
-         zonal [nombre, n_locales, celular, nota_cruce];
-         distrital [nombre, n_locales, celular];
-         lider [nombre, celular, n_locales];
-         persona nueva [nombre, celular, numero_incompleto].
+         sector, fecha_apertura, lider, celular_lider, n_zona,
+         n_distrito];
+         zonal [nombre, n_locales, celular, nota_cruce, n_zona,
+         n_distrito, rol];
+         distrital [nombre, n_locales, celular, n_distrito, rol];
+         lider [nombre, celular, n_locales, rol];
+         persona [nombre, celular, numero_incompleto, rol].
+         Los campos de número y rol van AL FINAL de cada fila (etapa
+         2): las vistas los usan si están y no se rompen si faltan.
+         El arreglo «personas» trae SOLO el equipo administrativo de
+         la Región (Gerente Regional y Asistentes Administrativos).
          null = dato no registrado en la fuente.
          ============================================================ */
       var ORG_LOCALES = [];
@@ -7677,12 +7700,17 @@
         return String(full || "");
       }
       function gdnDrawerItems(){
+        /* Grupo superior (etapa 2): Planificación, Mi planificación
+           —SOLO administradores: para el equipo sería idéntica a
+           Planificación— y Agenda, que sube desde Trabajo. */
+        var topItems = [
+          { id: "hoy", label: "Inicio", ic: "home" },
+          { id: "semana", label: "Planificación", ic: "calendar" }
+        ];
+        if (isAdmin()) topItems.push({ id: "miplan", label: "Mi planificación", ic: "agenda" });
+        topItems.push({ id: "agenda", label: "Agenda", ic: "agenda" });
         var groups = [
-          { label: "", items: [
-            { id: "hoy", label: "Inicio", ic: "home" },
-            { id: "semana", label: "Planificación", ic: "calendar" },
-            { id: "miplan", label: "Mi planificación", ic: "agenda" }
-          ]},
+          { label: "", items: topItems },
           { label: "Trabajo", items: [
             { id: "gastos", label: "Gastos", ic: "wallet" },
             { id: "reporte", label: "Reporte", ic: "report" },
@@ -7690,9 +7718,8 @@
             { id: "contactos", label: "Contactos", ic: "phone" },
             { id: "organigrama", label: "Organigrama", ic: "layers" },
             { id: "equipo", label: "Equipo", ic: "users" },
-            { id: "temas", label: "Temas", ic: "bell" },
-            { id: "objetivos", label: "Objetivos", ic: "target" },
-            { id: "agenda", label: "Agenda", ic: "agenda" }
+            { id: "temas", label: "Comunicados", ic: "bell" },
+            { id: "objetivos", label: "Objetivos", ic: "target" }
           ]}
         ];
         if (isAdmin()) groups.push({ label: "Administración", items: [
@@ -8047,13 +8074,15 @@
       /* ============================================================
          ORGANIGRAMA + CONTACTOS alimentados de la misma base
          (ORG_LOCALES / ORG_ZONALES / ORG_DISTRITALES embebidos).
-         - Organigrama: Región → Distrital → Zonal → Locales,
-           desplegable, con conteos por nivel y buscador por código,
-           local, zonal o distrital. La ficha del local muestra
-           teléfono con llamada (si hay), dirección, sector, fecha
-           de apertura, líder con su celular y la cadena hacia
-           arriba navegable. Donde el archivo no trae número se lee
-           «Sin número registrado» y NO hay botón de llamada.
+         - Organigrama (etapa 2): Región 1 → Distrito 1–4 (con su
+           Jefe Distrital) → Zonas (con su Administrador Zonal y su
+           número) → Locales, desplegable, con conteos por nivel y
+           buscador. Bajo la Región va el bloque Administración
+           (arreglo personas, cada quien con su rol). TODA persona
+           muestra su ROL y en esta vista NO aparece ningún teléfono
+           ni botón de llamada, ni siquiera en la ficha del local
+           (el líder va solo por nombre): los teléfonos viven solo
+           en Contactos.
          - Contactos: «Tiendas» = los 200 locales; «Zonales» = los
            31 zonales (sin teléfono personal: al tocar uno se abre
            el Organigrama en su zona); «Administrativos» = los 6
@@ -8070,36 +8099,80 @@
       var orgOpenZonal = {};
       function orgHasCod(L){ return L[0] != null && String(L[0]).toUpperCase() !== "XXX"; }
       function orgTelHref(num){ return String(num || "").replace(/[^+\d]/g, ""); }
+      function orgDistRow(name){ for (var i = 0; i < ORG_DISTRITALES.length; i++) if (ORG_DISTRITALES[i][0] === name) return ORG_DISTRITALES[i]; return null; }
+      function orgZonalRow(name){ for (var i = 0; i < ORG_ZONALES.length; i++) if (ORG_ZONALES[i][0] === name) return ORG_ZONALES[i]; return null; }
+      function orgLiderRol(name){ for (var i = 0; i < ORG_LIDERES.length; i++) if (ORG_LIDERES[i][0] === name) return ORG_LIDERES[i][3] || ""; return ""; }
+      function orgNum(v){ return (v != null && v !== "" && !isNaN(Number(v))) ? Number(v) : null; }
+      /* Árbol Región → Distrito → Zona → Locales (etapa 2): cada
+         distrito y cada zona llevan su número y el rol de su jefe,
+         tomados de los campos extra al final de cada fila del
+         directorio; si un campo falta, se cae al orden y a los
+         rótulos de siempre sin romperse. */
       function orgTree(){
         var byDist = {}, order = [];
-        ORG_DISTRITALES.forEach(function(p){ var D = { name: p[0], total: 0, zonales: {}, zOrder: [], sinZonal: [] }; byDist[p[0]] = D; order.push(D); });
+        function mkDist(name){
+          var row = orgDistRow(name);
+          return { name: name, total: 0, zonales: {}, zOrder: [], sinZonal: [],
+            num: row ? orgNum(row[3]) : null,
+            rol: (row && row[4]) || "Jefe Distrital" };
+        }
+        ORG_DISTRITALES.forEach(function(p){ var D = mkDist(p[0]); byDist[p[0]] = D; order.push(D); });
         ORG_LOCALES.forEach(function(L, i){
           var D = byDist[L[2]];
-          if (!D) { D = { name: L[2], total: 0, zonales: {}, zOrder: [], sinZonal: [] }; byDist[L[2]] = D; order.push(D); }
+          if (!D) { D = mkDist(L[2]); byDist[L[2]] = D; order.push(D); }
+          if (D.num == null) D.num = orgNum(L[11]);
           D.total++;
           if (!L[3]) { D.sinZonal.push(i); return; }
-          if (!D.zonales[L[3]]) { D.zonales[L[3]] = { name: L[3], locales: [] }; D.zOrder.push(L[3]); }
-          D.zonales[L[3]].locales.push(i);
+          if (!D.zonales[L[3]]) {
+            var zr = orgZonalRow(L[3]);
+            D.zonales[L[3]] = { name: L[3], locales: [],
+              num: zr ? orgNum(zr[4]) : null,
+              rol: (zr && zr[6]) || "Administrador Zonal" };
+            D.zOrder.push(L[3]);
+          }
+          var Z = D.zonales[L[3]];
+          if (Z.num == null) Z.num = orgNum(L[10]);
+          Z.locales.push(i);
         });
-        return order.filter(function(D){ return D.total > 0; });
+        var res = order.filter(function(D){ return D.total > 0; });
+        res.sort(function(a, b){
+          if (a.num != null && b.num != null) return a.num - b.num;
+          if (a.num != null) return -1;
+          if (b.num != null) return 1;
+          return 0;
+        });
+        res.forEach(function(D){
+          D.zOrder.sort(function(a, b){
+            var za = D.zonales[a], zb = D.zonales[b];
+            if (za.num != null && zb.num != null) return za.num - zb.num;
+            if (za.num != null) return -1;
+            if (zb.num != null) return 1;
+            return 0;
+          });
+        });
+        return res;
       }
-      function orgLocalRowHTML(i, flat){
+      /* Fila de local. Con noTel (vista Organigrama) no sale ningún
+         teléfono ni botón de llamada: solo estructura y roles. Sin
+         noTel (Contactos) se mantiene el teléfono y la llamada. */
+      function orgLocalRowHTML(i, flat, noTel){
         var L = ORG_LOCALES[i];
         var tel = L[4];
         var sub = [];
         if (L[6]) sub.push(L[6]);
-        sub.push(L[8] || "Sin líder asignado");
+        if (L[8]) { var lr = orgLiderRol(L[8]); sub.push(L[8] + (lr ? " · " + lr : "")); }
+        else sub.push("Sin líder asignado");
         return '<div class="org-loc' + (flat ? " org-loc-flat" : "") + '"><button type="button" class="org-loc-main" data-org-loc="' + i + '" aria-label="Ver la ficha de ' + esc(L[1]) + '">'
           + '<span class="org-code"><small>LOCAL</small>' + (orgHasCod(L) ? esc(String(L[0])) : "S/C") + "</span>"
           + '<span class="org-loc-txt"><span class="org-loc-name">' + esc(L[1]) + '</span><span class="org-loc-sub">' + esc(sub.join(" · ")) + "</span></span>"
-          + (tel ? "" : '<span class="org-nophone">Sin número registrado</span>')
+          + (!noTel && !tel ? '<span class="org-nophone">Sin número registrado</span>' : "")
           + "</button>"
-          + (tel ? '<a class="ct-call org-call" href="tel:' + esc(orgTelHref(tel)) + '" aria-label="Llamar a ' + esc(L[1]) + '">' + icon("phone", 17, 2.2) + "</a>" : "")
+          + (!noTel && tel ? '<a class="ct-call org-call" href="tel:' + esc(orgTelHref(tel)) + '" aria-label="Llamar a ' + esc(L[1]) + '">' + icon("phone", 17, 2.2) + "</a>" : "")
           + "</div>";
       }
-      function bindOrgLocRows(root){
+      function bindOrgLocRows(root, fromOrg){
         var rows = root.querySelectorAll("[data-org-loc]");
-        for (var i = 0; i < rows.length; i++) rows[i].addEventListener("click", function(){ openLocalFicha(Number(this.getAttribute("data-org-loc"))); });
+        for (var i = 0; i < rows.length; i++) rows[i].addEventListener("click", function(){ openLocalFicha(Number(this.getAttribute("data-org-loc")), !!fromOrg); });
       }
       function orgZonalCel(name){ for (var i = 0; i < ORG_ZONALES.length; i++) if (ORG_ZONALES[i][0] === name) return ORG_ZONALES[i][2]; return ""; }
       function orgDistCel(name){ for (var i = 0; i < ORG_DISTRITALES.length; i++) if (ORG_DISTRITALES[i][0] === name) return ORG_DISTRITALES[i][2]; return ""; }
@@ -8124,22 +8197,35 @@
         if (o.navAttr) return '<div class="ct-row"><button type="button" class="ct-nav" ' + o.navAttr + '="' + esc(o.raw || o.name) + '">' + inner + "</button>" + call + "</div>";
         return '<div class="ct-row">' + inner + call + "</div>";
       }
-      function openLocalFicha(i){
+      /* Ficha del local. Abierta desde Organigrama (fromOrg) NO
+         muestra ningún teléfono ni botón de llamada —el líder va
+         solo por nombre, con su rol—; abierta desde Contactos
+         conserva teléfonos y llamadas como siempre. */
+      function openLocalFicha(i, fromOrg){
         var L = ORG_LOCALES[i];
         if (!L) return;
         function row(label, valHTML){ return '<div class="ficha-row"><p class="ficha-lbl">' + label + '</p><div class="ficha-val">' + valHTML + "</div></div>"; }
         function callBtn(num, who){ return '<a class="ct-call ficha-call" href="tel:' + esc(orgTelHref(num)) + '" aria-label="Llamar a ' + esc(who) + '">' + icon("phone", 16, 2.2) + "</a>"; }
+        var liderRol = L[8] ? orgLiderRol(L[8]) : "";
+        var zr = L[3] ? orgZonalRow(L[3]) : null;
+        var dr = orgDistRow(L[2]);
+        var zonaNum = orgNum(L[10]) != null ? orgNum(L[10]) : (zr ? orgNum(zr[4]) : null);
+        var distNum = orgNum(L[11]) != null ? orgNum(L[11]) : (dr ? orgNum(dr[3]) : null);
         var body = '<div class="ficha">'
           + '<p class="ficha-code"><span class="org-code"><small>LOCAL</small>' + (orgHasCod(L) ? esc(String(L[0])) : "S/C") + "</span>"
           + (orgHasCod(L) ? "" : '<span class="org-nophone">Sin código asignado</span>')
           + (L[6] ? '<span class="ct-cat">Sector ' + esc(L[6]) + "</span>" : "") + "</p>"
-          + row("Teléfono del local", L[4] ? "<span>" + esc(L[4]) + "</span>" + callBtn(L[4], L[1]) : '<span class="org-nophone">Sin número registrado</span>')
+          + (fromOrg ? "" : row("Teléfono del local", L[4] ? "<span>" + esc(L[4]) + "</span>" + callBtn(L[4], L[1]) : '<span class="org-nophone">Sin número registrado</span>'))
           + row("Dirección", esc(L[5] || "Sin dirección registrada"))
           + row("Fecha de apertura", L[7] ? esc(fmtFull(L[7])) : "Sin fecha registrada")
-          + row("Líder del local", esc(L[8] || "Sin líder asignado"))
-          + row("Celular del líder", L[9] ? "<span>" + esc(L[9]) + "</span>" + callBtn(L[9], L[8] || "el líder") : '<span class="org-nophone">Sin número registrado</span>')
-          + row("Zonal", L[3] ? '<button type="button" class="ficha-link" data-ficha-zonal="' + esc(L[3]) + '">' + esc(L[3]) + "</button>" + (orgZonalCel(L[3]) ? '<span class="ficha-cel">' + esc(orgZonalCel(L[3])) + "</span>" : "") : "Sin zonal asignado")
-          + row("Distrital", '<button type="button" class="ficha-link" data-ficha-dist="' + esc(L[2]) + '">' + esc(L[2]) + "</button>" + (orgDistCel(L[2]) ? '<span class="ficha-cel">' + esc(orgDistCel(L[2])) + "</span>" : ""))
+          + row("Líder del local", esc((L[8] || "Sin líder asignado") + (liderRol ? " · " + liderRol : "")))
+          + (fromOrg ? "" : row("Celular del líder", L[9] ? "<span>" + esc(L[9]) + "</span>" + callBtn(L[9], L[8] || "el líder") : '<span class="org-nophone">Sin número registrado</span>'))
+          + row("Zonal", L[3] ? '<button type="button" class="ficha-link" data-ficha-zonal="' + esc(L[3]) + '">' + esc(L[3]) + "</button>" + (fromOrg
+              ? '<span class="ficha-cel">' + esc(((zr && zr[6]) || "Administrador Zonal") + (zonaNum != null ? " · Zona " + zonaNum : "")) + "</span>"
+              : (orgZonalCel(L[3]) ? '<span class="ficha-cel">' + esc(orgZonalCel(L[3])) + "</span>" : "")) : "Sin zonal asignado")
+          + row("Distrital", '<button type="button" class="ficha-link" data-ficha-dist="' + esc(L[2]) + '">' + esc(L[2]) + "</button>" + (fromOrg
+              ? '<span class="ficha-cel">' + esc(((dr && dr[4]) || "Jefe Distrital") + (distNum != null ? " · Distrito " + distNum : "")) + "</span>"
+              : (orgDistCel(L[2]) ? '<span class="ficha-cel">' + esc(orgDistCel(L[2])) + "</span>" : "")))
           + "</div>";
         openModal(L[1], body);
         var zb = document.querySelector("[data-ficha-zonal]");
@@ -8175,7 +8261,7 @@
         h += '<div class="org-summary"><span><strong>' + ORG_LOCALES.length + "</strong> locales</span><span><strong>" + ORG_ZONALES.length + "</strong> zonales</span><span><strong>" + ORG_DISTRITALES.length + "</strong> distritales</span></div>";
         if (!ORG_LOCALES.length && !orgQuery) {
           h += state.orgLoaded
-            ? emptyHTML("layers", "El organigrama todavía no tiene datos", "El directorio se lee de la base de datos con tu sesión y aún no se ha cargado ahí. Cuando se cargue, esta vista se llena sola, sin actualizar la app.", true)
+            ? emptyHTML("layers", "El organigrama todavía no tiene datos", "Cuando se cargue el directorio, esta vista se llena sola.", true)
             : emptyHTML("layers", "Cargando el organigrama…", "Estamos trayendo el directorio desde la base de datos.", true);
         }
         h += '<div class="plan-search">' + icon("search", 17, 2.2) + '<input id="orgSearch" type="search" placeholder="Buscar por código, local, zonal o distrital" aria-label="Buscar en el organigrama" autocomplete="off" value="' + esc(orgQuery) + '"></div>';
@@ -8186,37 +8272,39 @@
             if (String(L[0]).indexOf(orgQuery.trim()) !== -1 || normName(L[1]).indexOf(q) !== -1 || normName(L[3] || "").indexOf(q) !== -1 || normName(L[2] || "").indexOf(q) !== -1 || normName(L[8] || "").indexOf(q) !== -1) res.push(i);
           });
           h += '<h3 class="app-sec-title">Resultados · ' + res.length + (res.length === 1 ? " local" : " locales") + "</h3>";
-          if (!res.length) h += emptyHTML("search", "Sin resultados", "Ningún local coincide con esa búsqueda. Prueba con el código, el nombre del local, el zonal o el distrital.", true);
-          res.forEach(function(i){ h += orgLocalRowHTML(i, true); });
+          if (!res.length) h += emptyHTML("search", "Sin resultados", "Ningún local coincide con esa búsqueda.", true);
+          res.forEach(function(i){ h += orgLocalRowHTML(i, true, true); });
         } else {
+          /* Región 1 y, bajo ella, el bloque Administración: el
+             arreglo personas trae solo el equipo administrativo, cada
+             quien con su rol. Sin teléfonos en toda la vista. */
+          h += '<div class="org-region"><span class="org-node-txt"><span class="org-node-name">Región 1</span><span class="org-node-sub">Estructura regional</span></span><span class="org-count">' + ORG_LOCALES.length + (ORG_LOCALES.length === 1 ? " local" : " locales") + "</span></div>";
+          if (ORG_PERSONAS_NUEVAS.length) {
+            h += '<h3 class="app-sec-title">Administración</h3>';
+            ORG_PERSONAS_NUEVAS.forEach(function(p){
+              var rol = p[3] || (p[0].indexOf("SOLORZANO") !== -1 ? "Gerente Regional" : "Equipo administrativo");
+              h += '<div class="org-admin-row">' + avatar({ name: p[0], color: "#1F1F23" }, 40) + '<div class="ct-main"><p class="ct-name">' + esc(p[0]) + '</p><p class="ct-sub">' + esc(rol) + "</p></div></div>";
+            });
+          }
           orgTree().forEach(function(D){
             var dOpen = !!orgOpenDist[D.name];
-            h += '<button type="button" class="org-node' + (dOpen ? " open" : "") + '" data-org-dist="' + esc(D.name) + '" data-org-drow="' + esc(D.name) + '" aria-expanded="' + dOpen + '"><span class="org-chev">' + icon("chevR", 17, 2.4) + '</span><span class="org-node-txt"><span class="org-node-name">' + esc(D.name) + '</span><span class="org-node-sub">Distrital' + (orgDistCel(D.name) ? " · " + esc(orgDistCel(D.name)) : "") + '</span></span><span class="org-count">' + D.total + (D.total === 1 ? " local" : " locales") + "</span></button>";
+            h += '<button type="button" class="org-node' + (dOpen ? " open" : "") + '" data-org-dist="' + esc(D.name) + '" data-org-drow="' + esc(D.name) + '" aria-expanded="' + dOpen + '"><span class="org-chev">' + icon("chevR", 17, 2.4) + '</span><span class="org-node-txt"><span class="org-node-name">' + esc(D.name) + '</span><span class="org-node-sub">' + esc(D.rol) + (D.num != null ? " · Distrito " + D.num : "") + '</span></span><span class="org-count">' + D.total + (D.total === 1 ? " local" : " locales") + "</span></button>";
             if (dOpen) {
               D.zOrder.forEach(function(zname){
                 var Z = D.zonales[zname];
                 var key = D.name + "|" + zname;
                 var zOpen = !!orgOpenZonal[key];
-                h += '<button type="button" class="org-node zonal' + (zOpen ? " open" : "") + '" data-org-zonal="' + esc(key) + '" data-org-zrow="' + esc(zname) + '" aria-expanded="' + zOpen + '"><span class="org-chev">' + icon("chevR", 16, 2.4) + '</span><span class="org-node-txt"><span class="org-node-name">' + esc(zname) + '</span><span class="org-node-sub">Zonal' + (orgZonalCel(zname) ? " · " + esc(orgZonalCel(zname)) : "") + '</span></span><span class="org-count">' + Z.locales.length + (Z.locales.length === 1 ? " local" : " locales") + "</span></button>";
-                if (zOpen) Z.locales.forEach(function(i){ h += orgLocalRowHTML(i, false); });
+                h += '<button type="button" class="org-node zonal' + (zOpen ? " open" : "") + '" data-org-zonal="' + esc(key) + '" data-org-zrow="' + esc(zname) + '" aria-expanded="' + zOpen + '"><span class="org-chev">' + icon("chevR", 16, 2.4) + '</span><span class="org-node-txt"><span class="org-node-name">' + esc(zname) + '</span><span class="org-node-sub">' + esc(Z.rol) + (Z.num != null ? " · Zona " + Z.num : "") + '</span></span><span class="org-count">' + Z.locales.length + (Z.locales.length === 1 ? " local" : " locales") + "</span></button>";
+                if (zOpen) Z.locales.forEach(function(i){ h += orgLocalRowHTML(i, false, true); });
               });
               if (D.sinZonal.length) {
                 var skey = D.name + "|__sinzonal";
                 var sOpen = !!orgOpenZonal[skey];
-                h += '<button type="button" class="org-node zonal' + (sOpen ? " open" : "") + '" data-org-zonal="' + esc(skey) + '" aria-expanded="' + sOpen + '"><span class="org-chev">' + icon("chevR", 16, 2.4) + '</span><span class="org-node-txt"><span class="org-node-name">Sin zonal asignado</span><span class="org-node-sub">Locales del distrital sin zonal en el archivo</span></span><span class="org-count">' + D.sinZonal.length + (D.sinZonal.length === 1 ? " local" : " locales") + "</span></button>";
-                if (sOpen) D.sinZonal.forEach(function(i){ h += orgLocalRowHTML(i, false); });
+                h += '<button type="button" class="org-node zonal' + (sOpen ? " open" : "") + '" data-org-zonal="' + esc(skey) + '" aria-expanded="' + sOpen + '"><span class="org-chev">' + icon("chevR", 16, 2.4) + '</span><span class="org-node-txt"><span class="org-node-name">Sin zonal asignado</span><span class="org-node-sub">Locales del distrito sin zonal</span></span><span class="org-count">' + D.sinZonal.length + (D.sinZonal.length === 1 ? " local" : " locales") + "</span></button>";
+                if (sOpen) D.sinZonal.forEach(function(i){ h += orgLocalRowHTML(i, false, true); });
               }
             }
           });
-        }
-        if (!q) {
-          h += '<h3 class="app-sec-title">Organigrama vigente · personas nuevas</h3>';
-          h += '<p class="app-note" style="text-align:left">Personas de la hoja «Organigrama 2026» (noviembre) que no figuran en los listados de locales de julio de 2026. Se muestran con su celular tal como viene en el archivo.</p>';
-          h += '<div class="ct-list">';
-          ORG_PERSONAS_NUEVAS.forEach(function(p){
-            h += orgPersonRowHTML({ name: p[0], color: "#1F1F23", sub: p[0].indexOf("SOLORZANO") !== -1 ? "Jefe de Región 1 · Organigrama vigente" : "Organigrama vigente · sin cruce con los listados", cel: p[1], incomplete: !!p[2] });
-          });
-          h += "</div>";
         }
         h += "</section>";
         main.innerHTML = h;
@@ -8227,7 +8315,7 @@
         for (var a = 0; a < ds.length; a++) ds[a].addEventListener("click", function(){ var n = this.getAttribute("data-org-dist"); keepScroll(function(){ orgOpenDist[n] = !orgOpenDist[n]; }); });
         var zs = main.querySelectorAll("[data-org-zonal]");
         for (var b = 0; b < zs.length; b++) zs[b].addEventListener("click", function(){ var k = this.getAttribute("data-org-zonal"); keepScroll(function(){ orgOpenZonal[k] = !orgOpenZonal[k]; }); });
-        bindOrgLocRows(main);
+        bindOrgLocRows(main, true);
       }
 
       /* ---------------- Contactos con la base real ---------------- */
@@ -8245,16 +8333,16 @@
         });
         h += "</div>";
         if (cat !== "Oficina" && !ORG_LOCALES.length && !q) {
-          h += '<div class="rules-note">' + (state.orgLoaded ? "El directorio de tiendas, zonales, líderes y administrativos se lee de la base de datos con tu sesión y todavía no tiene datos cargados: cuando se carguen, aparece aquí automáticamente." : "Cargando el directorio desde la base de datos…") + "</div>";
+          h += '<div class="rules-note">' + (state.orgLoaded ? "El directorio todavía no tiene datos cargados." : "Cargando el directorio…") + "</div>";
         }
         if (cat === "Oficina") {
-          if (state.contactosError) h += '<div class="rules-note">El directorio de Oficina todavía no responde desde la base de datos (falta publicar la regla de la colección «contactos» en Firestore). En cuanto esté publicada, funcionará automáticamente.</div>';
+          if (state.contactosError) h += '<div class="rules-note">El directorio de Oficina no respondió. La conexión se reintenta sola.</div>';
           var manual = (state.contactos || []).filter(function(c){
             if (!q) return true;
             return normName((c.nombre || "") + " " + (c.cargo || "") + " " + (c.local || "") + " " + (c.categoria || "")).indexOf(q) !== -1;
           });
           if (!manual.length) {
-            h += emptyHTML("phone", "Todavía no hay contactos de Oficina", isAdmin() ? "Este directorio lo pasa Anthony aparte y sigue vacío. Tiendas, Zonales y Administrativos ya están cargados desde el organigrama; un admin también puede agregar contactos de Oficina con el botón Agregar." : "Todavía no hay contactos de Oficina cargados. Tiendas, Zonales y Administrativos ya están cargados desde el organigrama.", false);
+            h += emptyHTML("phone", "Todavía no hay contactos de Oficina", isAdmin() ? "Directorio vacío: se carga aparte o con el botón Agregar." : "Todavía no hay contactos de Oficina cargados.", false);
           } else {
             h += '<div class="ct-list">';
             manual.forEach(function(c){
@@ -8297,7 +8385,7 @@
             h += orgPersonRowHTML({ name: z[0], color: "#B45309", sub: "Zonal · " + z[1] + (z[1] === 1 ? " local" : " locales") + " en su zona", cel: z[2], note: z[3], navAttr: "data-ct-zonal", chev: true });
           });
           h += "</div>";
-          h += '<p class="app-note">Los celulares son los del organigrama vigente (noviembre 2026). Al tocar un zonal se abren sus locales en el Organigrama.</p>';
+          h += '<p class="app-note">Al tocar un zonal se abren sus locales en el Organigrama.</p>';
         } else if (cat === "Líderes") {
           var lids = ORG_LIDERES.filter(function(l){
             if (!q) return true;
@@ -8317,7 +8405,7 @@
             h += orgPersonRowHTML({ name: l[0] === "---" ? "Sin nombre en el listado" : l[0], raw: l[0], color: "#2563EB", sub: sub, cel: l[1], navAttr: "data-ct-lider", chev: true });
           });
           h += "</div>";
-          h += '<p class="app-note">Al tocar un líder se abre su local; si lidera varios, se ven en el Organigrama. El celular es el del archivo: donde no viene, no hay botón de llamada.</p>';
+          h += '<p class="app-note">Al tocar un líder se abre su local; si lidera varios, se ven en el Organigrama.</p>';
         } else {
           var ds2 = ORG_DISTRITALES.filter(function(z){ return !q || normName(z[0]).indexOf(q) !== -1; });
           var kevin = null;
@@ -8328,9 +8416,9 @@
           ds2.forEach(function(z){
             h += orgPersonRowHTML({ name: z[0], color: "#1F1F23", sub: "Distrital · " + z[1] + (z[1] === 1 ? " local" : " locales") + " en su distrito", cel: z[2], navAttr: "data-ct-dist", chev: true });
           });
-          if (showKevin) h += orgPersonRowHTML({ name: kevin[0], color: "#1F1F23", sub: "Jefe de Región 1 · Organigrama vigente", cel: kevin[1], incomplete: !!kevin[2] });
+          if (showKevin) h += orgPersonRowHTML({ name: kevin[0], color: "#1F1F23", sub: kevin[3] || "Gerente Regional · Región 1", cel: kevin[1], incomplete: !!kevin[2] });
           h += "</div>";
-          h += '<p class="app-note">Los celulares son los del organigrama vigente (noviembre 2026). Al tocar un distrital se abre su rama del Organigrama.</p>';
+          h += '<p class="app-note">Al tocar un distrital se abre su rama del Organigrama.</p>';
         }
         h += "</section>";
         main.innerHTML = h;
