@@ -1418,6 +1418,13 @@
       body[data-view="hoy"] .phrase .btn-black{background:transparent;color:var(--dim);box-shadow:inset 0 0 0 1px var(--border);padding:.35rem .65rem;font-size:11px}
       body[data-view="hoy"] .phrase .btn-black:hover{transform:none;background:#fff;color:#000}
 
+      /* ---------- Inicio: el encabezado no muestra la semana ----------
+         En la vista Inicio la zona del título de la semana queda en
+         blanco, sin texto (se conservan el botón de menú y el punto de
+         conexión). En las demás vistas el título se muestra como siempre. */
+      body[data-view="hoy"] #weekTitle{visibility:hidden}
+      body[data-view="hoy"] .wtop-week-title{visibility:hidden}
+
       /* ---------- Inicio con color pastel (vivo pero formal) ---------- */
       .hoy-progress{background:#EAF6EF;border-color:#CBE7D6}
       html.app-mode .hoy-progress{background:#EAF6EF;border-color:#CBE7D6}
@@ -4147,7 +4154,7 @@
             : "Tienes " + aviso.length + (aviso.length === 1 ? " actividad" : " actividades") + " sin marcar y ya puedes marcarlas (los días pasados y hoy desde las 18:00). En cada tarjeta elige <strong>Completado</strong> o <strong>No Completado</strong>.") + '</p></div><span class="rb-count">' + aviso.length + " sin marcar</span></div>";
         }
         h += '<div class="hoy-help">' + icon("clock", 15) + "<span>Se marca desde las 18:00 · La semana se cierra el domingo</span></div>";
-        h += '<div class="quick-row"><button type="button" class="quick red" data-goto="reporte">' + icon("report", 20, 2) + '<span>Reportar novedad<small>Formulario corto con foto</small></span></button><button type="button" class="quick q-sky" data-goto="semana">' + icon("calendar", 20, 2) + '<span>' + (isAdmin() ? "Ver la semana" : "Ver mi semana") + "<small>" + esc(weekLabel(monday())) + "</small></span></button>"
+        h += '<div class="quick-row"><button type="button" class="quick red" data-goto="reporte">' + icon("report", 20, 2) + '<span>Reportar novedad<small>Formulario corto con foto</small></span></button><button type="button" class="quick q-sky" data-goto="semana">' + icon("calendar", 20, 2) + '<span>' + (isAdmin() ? "Ver la semana" : "Ver mi semana") + "</span></button>"
           + '<button type="button" class="quick q-mint" data-goto="contactos">' + icon("phone", 20, 2) + '<span>Contactos<small>Teléfonos de oficina y locales</small></span></button><button type="button" class="quick q-lav" data-goto="gastos">' + icon("wallet", 20, 2) + '<span>Gastos<small>' + (isAdmin() ? "Movilidad del equipo" : "Mi movilidad de la semana") + "</small></span></button></div>";
         /* Inicio recortado (pedido de Anthony): la pantalla principal
            termina en los cuatro accesos rápidos. Las actividades de
