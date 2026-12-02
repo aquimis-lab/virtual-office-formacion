@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light" />
-    <meta name="theme-color" content="#111111" />
+    <meta name="theme-color" content="#1F1F23" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -29,7 +29,7 @@
       function notify(){if(typeof window.__refreshInstallUI==="function"){try{window.__refreshInstallUI();}catch(e){}}}
       window.__notifyInstallChange=notify;
       window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__installPromptEvent=e;notify();});
-      window.addEventListener("appinstalled",function(){window.__installPromptEvent=null;window.__appInstalledFlag=true;notify();});
+      window.addEventListener("appinstalled",function(){window.__installPromptEvent=null;window.__appInstalledFlag=true;try{window.localStorage.setItem("ovAppInstalled","1");}catch(e){}document.documentElement.classList.add("app-installed");notify();});
       if("serviceWorker" in navigator){window.__swRegistrationTried=true;try{navigator.serviceWorker.register("sw.js").catch(function(){});}catch(e){}}
       if(navigator.getInstalledRelatedApps){navigator.getInstalledRelatedApps().then(function(apps){if(apps&&apps.length){window.__appInstalledFlag=true;notify();}}).catch(function(){});}
     })();</script>
@@ -37,7 +37,7 @@
        o vista previa con ?app=1 en la URL para validar la experiencia real de la app
        desde el navegador. Solo en ese modo se activa la experiencia nueva;
        sin él, en el navegador no cambia nada. */
-    (function(){function s(){try{var q=new URLSearchParams(window.location.search);if(q.get("app")==="1")return true;}catch(e){if(window.location.search&&window.location.search.indexOf("app=1")!==-1)return true;}return (window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches)||window.navigator.standalone===true;}window.__APP_MODE__=s();if(window.__APP_MODE__)document.documentElement.classList.add("app-mode");})();</script>
+    (function(){function s(){try{var q=new URLSearchParams(window.location.search);if(q.get("app")==="1")return true;}catch(e){if(window.location.search&&window.location.search.indexOf("app=1")!==-1)return true;}return (window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches)||window.navigator.standalone===true;}window.__APP_MODE__=s();if(window.__APP_MODE__)document.documentElement.classList.add("app-mode");function inst(){try{if(window.localStorage&&window.localStorage.getItem("ovAppInstalled")==="1")return true;}catch(e){}return (window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches)||window.navigator.standalone===true;}window.__isInstalledApp=function(){return inst();};window.__appInstalledNow=function(){return inst()||window.__APP_MODE__===true;};if(inst())document.documentElement.classList.add("app-installed");})();</script>
     <link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAAgrklEQVR4nO1de7AlRXn/vu7zuM/du+9HFlkCy1pECEskCqxolRpLQEUW0RiSlBhQBIKoVIxlRctS41sUFVNEK4gaLF8RRB4xERQEQSx5ZFGIQSLug1327t3d+zpnur/80TNz+sxM9/S8zr1L5vfH7rkzPV+/vv6ePT1IRFCjRhLYQjegxuJFzRw1jKiZo4YRNXPUMKJmjhpG1MxRw4iaOWoYUTNHDSNq5qhhRM0cNYyomaOGETVz1DCiZo4aRtTMUcOImjlqGFEzRw0jGgvdgGcLpCQiBCAAQEREQFzoNhUF1jvBikIIYCzOCiQEcr4gLSoLNXMUAkmJjAHA7K8f9576PRJ4UvJVK0f++HjOENTYHrYiZNBqJcKLiBheRG0QTSwbltEL2C8mtiFyN37FqeVSImOTt/3H1Mc/Rfc8ADMHEaQAEHy4ecJxY5dctOLNf8UAgAhi1dnbmaM90baVgUFLjsTqEDEcjpBRTCXjdFIv5mCF9MZLCZzv+MBHpt/3/hYQa45BgwMRAoKU1Jntwlzz3Deu//I1jbExgCh/pLYkvmBsjenH4cockGV963/GS8bpWDjGwis5oOyJHR/62KH3/t3w0EqJSEIgAAb1E2eMc296t3zlto3f+zrnDWCZHcPUpqbK14IohzlS2TxSsle9dd1EioUXTXLFEUXHTgjg/OA9P9u19aVDrSFJAGHDtEYRAms256Z3j33i6nXvvLRS+9RxVLOinDhHOHmJcxZeTJTwIfQriURQuYhWiWppHvg+ZrQBQgghBBFJKT1PSClTyRHA5Ic/2ZIdybjiDKQ+zlBXpCeG2PihT32hM3UAOYeBC+mCGEQQTJ8by7zap7ys1aBDSomInHPOOSIyxhoNzhiTUhobQwSMdXbs9H5yL2OjIIStzVJCs407npj+yT0AQCKN7RYZyvFWIuZkprtgsChNFeVuZIS9pJSMsX379n33u9+79977ntn7zMjI8KZjjznjjFeefPLzwaDySUpCnP/NEzi1H1otIEJ7ixhj2Jl/eDuc9QoVIXPpVxUrIQdKc2V1sZ94sbj1lMpkFkRcISEE5/zm79/ynve897dP/m+DNzjnRPD97996zRf++TVnn/mxj/3j0qVLVXkppfJGGWPIOQIMIUMQgIiSCAEgqlN0IwwJ5PSse/PAwJeJKMW+NqEc5lD6QjcY9R/FbV67f+v+uPpXSsk5/9Y3v3PxxZe2Wu1Vq1aRJCICBIaMiL7+tW/s2rn7a1//ysjIMGOMa4bk7PT0rj17n37o4dXIVbBcsUUii4RoTCwBFe+wtlPvoKONX/pQ9xEvi5zFQU31MhI7lpsVIg9GYmtqqT322GMvf/kZDDhvcBGzG9rt9q6duy96ywUf/8RH9u7d+9ivH//lgw8+/NAj2x/91a7f/3660zmi1f7SzsmJbqeDwXz3T3w4tYis05lZ/cNbxl96uvQ85NwSdIn3d2H1y0CZY6EQMh8iCiE5Z5deevlXv/qvq1as7Hqe+SnYtGnT9u3bp6YOTExMbNp09JaTTjxpy5bjnrv5iKM2zl76TnHD9TiyArtGCsAY6856x/7Rhl/cyYfaQIRJ0Q7VsMXGGVBunKNH1BywKhiiyAG9McoIPXTo0OkveunTT+9pNptGS4hhZ76zbt26c193zmmnvvD4E543MTGhF5j+5UM7XvCSIUDJGAgZn0ZCYI3G/Mye5dffsPz885TYAG0ETIogUsAFFVke5edWcvStClhq37lz1759k41Gw8KmDNn0zPTLXvaSd7/7XeqKCoRAkFUZPfGEpR/90IErLhlqLRPNBnki5HpEAMY5wuzM042/fOuy88/TI2Cp2jO3uV06SmMOvX2WFFrctHS3pHS2KyJ+PM+TJBmmxHgYsmee2ed5gqRsNBsqIuL3ApE8b/XbL4aud/Dv39PoHMTmGLIGIgARCgmdg3MgWxddvuFzHwcpLYnZqkPgRVBtEMwi7jCAI6nQ1wh/gHkE7deXLl0yNNSWUloqR0Qg2LBhQ6PBGWcRgoiInIOUq6+8bNUdt+MZr/Law935Q525/WL+YJdxOv0lK2+68ch/uoo1GgCILEqhj1TSOKSGjOMoXV+X5srGL6q2mnRqfLgTC+vUEh/JCink+vXrTzj+hLvuuntkdIgMEU4iQoannPoCIyG110uIJVtPGb/523O/+e3cf/1K7D/QGB9tbT5m+LjNCEBCAGJohEYEnh62MfVlAANiQYX7OeLz7ahBTFoj0ZRxHxEV+EKOP7j51kcffdTzPIYNCQm+Bud8dnZ68+Zjtm49jYiYJaHKueKA4aM3Dh+9sa+tUjpm2lw4YwCsEEfluZW4/WHXJqn2RPyui+BVnLF///63XXzZmWedvXbduhe/+PS9e59pNpuRuW80GiSp0/He//5/GBkZUfkXC2XkHBkDKUkI8gQJoYyMRM7I7eQnDktxSzYFVCVkDLkfzEEkJOV5HhHdc8+9xx9/Urs59r73fWBubu7QoUPbtr1hydiq9euO2njksX941HOP2rj5yOdsWrl8/drVR1z3L9cTkXqwdET6UlZPS8dhyRx2OvpdKaVKx19zzRdbzdGTtvzp3Xf9NCzjed5nP/P5k08+df26jSuWr1u18g+O2njsOa8975577qU0zsg9c/GOlMscJbJUhSGpRMom0zVHasAeaoMg5EVE73jHlVdd9emLLnzLJz750fHxcc/zeBCPAoC5udlfPfrYnj17W63mkUc+Z+NRG8NnUzuYSfFnHWo78cTaqdQIU7XxSuq3Ru2jmY8zFE21XMI4hJRSCNlsNqanpy9404U33njT1Vd/5m8uvAAC4yN8VkrJ+40DtWhSOcPeeIv75o6scxxZG8VRprcSn/sBBMsVZ6i5nJmZPXjwwMjIyPj4OGNs795nXnv2OY899t///sPbtm491fME530pVhXXCqWousLMMYncyCRjUldRIv1c7UpBya5sXFTotyK6I2sEDJJGQXHG448/ftWnr77//gcOHTrYaref//w/2bbtnA9/+CO7du2+6+47N206xvO8RiO5s5licYlwnBv3pZKDP3Lo5XSaZZHLQceUvI6TMg2T4owf/ejOC9504eTk1NjoKOMoJM3Pz3e73U3HHH3b7TevWLHcwhkFQf0J99S8kssoxXMLji3RKTg+ZUe1LzVZ1kq8A4mFMdhGlGh8IeLOnTvfdvFls7Nzq1at8DwBAJzD8NCQ53nz8/MHDhxYtmwiqwHhApMgLG5U5TMdqtDgledW1A+LZ2GCPvSJqUspJCJ++ctf2bFj1/j4eLfb8zyVqHjiiSc///lrlMNSsP2m5pn+LAWZml2F2VGV5IgERnM0PWKvxG+pnMX9993fbrfiu7mklGNjo7944BdSCp73hZHUKQ+5NnW5F588XWFFlFdFBmlpkgP7Eb9r+mEiYqIAPQEOADA3N5+cfCdgjM3Pd5SuqdppijfS/VZWUP9e7uq6VqZa0X3C8IqlsCNZkzchJQHA2rVrPCESCiBIScuXL1PbvQaQpiorhONY0QDYvRzmsJjKEamb1doyFQvl+atefUa324krDt7gszMzr3jFnyFiXOmUCJOoi5RxvJhaEcR0SqT2EpdB+XtII9ZGSvVJ3qxLtBECQSWEPP/8v7755lvWrV0ngzcZGWN79ux53vOOu+WWm0bHRxGKRjLKgiUOZEHiejON86JjDii2+9ykPsOFYuEPRJzcN3nJJX/7gx/cjgiccylJCO+kk0689tovHrPpaJcsyYIg3i9drCaOZ7h4ckTJcmAhg2C9RqQpUbs6V3dvuunm2269fXJycnx8/NTTTnn961/XbrcHY23kgClWljgIkcWTGmorC4uCOfymZImYRao2WKyDlhmOFpWpmCkGCEkM4RKQLYhFxBwRREYhtbyyOsPxqiJ/Zkfpij+iROKUKzI1ejRLnNREczI3IrpGph6bsWhg52ZEzCTPLHbY4cQccbhb46ZUBWTfU3NYIGunTLaIo2eXD4uCOfymJG+QAUTodDo///kD09MzEBxxEQyu8mdVxNS/SZA87kFctceCRAQEaqtkWD/2Un2MBSEESUQk/dAk+NFZvXehFlPbjhiy4MVqRAQiQkBFZNWqVSedtAVi/GGZZn3lJDJE1uiRI8q0ORJt70SpYGxNPwUpCRGe+t1TF1xw4YMPPkIgA+ZAP3RBIMi/iIAEwHwCDAGkuoUAhIAEhADIVEv8S1K1iIj6SzJACQAcOSADkJIkyaBmACACRkB+RYqDVRWK3cB/+x4Bw7pRvWaHyM4668yrP3fV8PBQpMcuBqkLymKRSl6H1JEa9rHwDZFkjF977ZfuuvunR2w4whNd8NcjIqAafyIClADoT5i6ToyACCT6B8UiAAEx9Qv61yQEggCAABiABGDqT0RFShAAhtFkUhQUs7BeN5GAEBVfIBEQSAyP7AjqRIb8hhu+eeZZrzznnLMjexbtA1uiPeeI8rOyiaLP3is9uB5nst27d4+OjgghlU3KWQPRPzEF/LHjAACouESJBUI1nUiBxuHBPKFfFQD0bRVF/ygW4gSEYTIPAYHry9sXHtAXsA90Uq8MEoZyDADUbnIAwgZrtZt7nt6bOiyRARkwZ0DVKXt7fxzWhG8FBOIBAGhq/5SQUmlwJQx6FHwRok2lzy7M/00hL/i2g1YvxY1/Xwj4QkVdZ0QmvymwerTDfsLZbbXao6MjSn8RyWar0eugVmMkSKor5cFzSZlngkF/EqiMPgQWZkCJJFx40ZvXrltLUgopgAiQhZUGvObPkpqIMK+C4FuaRISMMYZEQCq3G1i2QIRMvTjNCICkVOSIJCILNZBvm/R3OWAu38SFwLIBIOT8wV8+dOsttw0NDyt+TTUKdJ5wcW2qUDqV2xwW6H0O+xYfCMTeUBLAJZe+dcOGDQVbO3h8+1vf/bfv3DgyOqqMFdM0WvwsSEszQdksUpXNAQ4NNQnSeMGANAOS+/dPrV27VsrQXohXgYbrya0IG24t40ItuZiyOg8dmkYGABIIgVCP6ZmmPN80l+jNVnWyjwsLGzyU6Ej5TmTgUHDOG41GwbzJIANriMg5Z5z5Pi5gJICQiTMia6mC9vZQSV4qX7tDwahTAlBmgTIyCSHh9K2BtbAImPKGQsPWWtjSNgwAMa5yDCa5o7SdYLo7Wl77+tkFgSHDdGPOgW7GFzOL9Cg0U9G3lAmIIcvZi8hQm26VgkEcjF+cvB8C9QNV6VWEtq3pbqpOCf0avwUOKXh734WUBESAQAwxj1JDDVmfzYfF9QFAa7ep77+qaonVWpq1GAT+VfA0O3R/ZDBqcXHtnzN0mJChHkNwpGBJa9kR4Qbqh4W+3VZQBVWYziLVdHdPd/Ujpobd6S0Fi4s5Yn1DgCA5BgAqCJ3mHkdUcjijZWm9yAq2tj8REnoZRCN0toB+5ouzaUVYLGrFMKwEAP77jNmXRNZlRM7ZY3vEyWrTECAgw/iLWPF4T9zeDH/H71ZhiCwuyZEIznlgkzqNQe5hwv5vP+SGhdEBQOWBWYFPekWESnX26WJhDsuU6LdcmmuSvYl2vsWM0FGCTdoLcKiQTUp/HYk7Zl7yYbEwhw3aMFGSrk6dYIv7F78V/9PRNTBX4bfc/5OQJIrYllhTaMvSsPBHRfbH4mIOkwrv/Q7TorG7ptCQiax7k0odegImVHrYUqPpVqbAXXEsFoMUNHEa9yQh+NaNXXxa7MRMsjc0S8NHUofeRjxUKHo+xYGO43xbVkVBLCLJYRpfvcvx7ieaEfka0CeinJ1Gx5AlQ6ZtOCnNiqzUoV0UzKHr9fioMc70lTYA/969iixzTIEpikRYVicqDaUPmjkSzT0IZLgt6heOJkXLuAyQ4yBmtTCcCvvN978R6D/oQNyxzYeZK+ueH4oE/pLLyJ6PgpisR+zVVTd8TpRV4J+CT9D6H692TR8uIEpmjsgkxbMD8R+pQ+BvmgrJxJocCWvqDmEmtkhl6DhNF0lDfkmlWIjC/LL9KfPp1QPDgD5Xnhh7gAy97YsJmmpRPyKx50z8kW/0Xd0K8N+UAICAxbOpsEotjDgWcoNxHLH+q5UKiJpwNo9nRGi5z7TJFk4km5W4AkNEQAJEpV16AdNk5ObvErHA3kqa5FRKOloklawu7R2Dm6b5TpyYTEkv9CM0TFcnQSLRKXyyUMbHonBl7WDQc2XzeRNFopwlTIySeSDBtzd8GZj6XD6zKV8bE3EYMEcsLOrkuDq6Sy5IDYKlPO4TkYASQIKuVUpqQ0Uo/6sJFjmcN0VEmvbNuZKU8IgH5h1jJGTe6mG3V/Ri1DsrIpQcGSL6ltaGA1suDw0ot+KuO1P0N2Q7FsdONh6RUz90VoiPe6LnnAoiAmD+EQ+97HKaG6xxXqqb7cim7ig/zhG/WJidURvEzA3OUXskkmFirEyaC5EjsEp1Q4maVGEQkqNgeBsRtaizdDHlstZuf7ZggEE9yRkPZAaCnzByaoCduSt1dwdhkBbKdwPospeI7BuMS0E8PQuF5V/wOgLqySFTt0P3yn3oinhkJpR8MH7idbvBkclKxYHY7RhsJtXt6NxLk8L/KfRT0MwY2oMLnVspU61kHT5HoS19Ix9AGXILMWTFhTbqfej9TI/JulCOiLqyVEzJasWYWY1d1xNymfZPsLxvmbqjXP7DyE8/YOpXlZtsoh4pN/9S/sk+pls6TD5kDAgAQojILtJCDXVAQT0SI6f+Qf8PQu21vTxV6FsUTA52KRhE4k03muxEiEg/1USdsNZ3zokEITwhhDrus1iTBwR17raUKjYqEVESCc8TQggh9GFz/NxYPBFo+rMgBr3BODWSow+Q+j08NNRzGQDGxsY557k/2zZ4qKaOjY8G4oIAYGRk1LEXFme16iT+IJgj7IOlJ6rMvn377r//5+obsEREUvJGY8fOna1mU40RQ/zRf97xPxufIyWp84UBAPyUPgH4R9WqALUkQkDyjwcllRclXaBropiC3TjqLsPgAFFSR84hEBDIwGEikiCJGg0e6CAl9igMjYVEpZScs4ceerjZaikzodVqPfzII3fe+eNu12MMGaIkajabp5zywkzfv606lT+gA25SeVwdnHXHHT8+84zXjI2PKK2h5q/dbqvvtKm5m52dlcI/dtIPkCFDQAmCfOufAVBwkjASSdSONw7PjcTgDOKggcH5taQMhIA5FBXfavYTrEQEgETAGEOmX6Yg+RMcZQygOLLZbA0NtUPLrDPf8byukBIBGcdOp7tm9eqf3ffTpUuXRsaq0jCXHQPNraRi5coVy1csa7fbUopgenrxBjXzo6Oj/m+Nq9E/ELIIo/dTjF5PvMv8c22199mixXop+p5zQUStdqs91FYFGLK5ufnVa9aMjIwkVL9AO31g8aTsOedSys2bj33u5s2T+yYbjUZ40jkiMg3+A/1TEBxuXwSmx9Xcon6BiEgSgAAUwTnXBiLBhUgv9LAH53xy3+Tpp29tNpue5y0gN0QwCLXiaDcpzXLfffef97o3Tk3tHxoeAqXx1W0M0tw2UlFHN+hdaGDYGunXEy+nzIfwruwdPaW0WlLNriCCgwcPnnbqKTd842sTExOlJ8+KoHLmyGRRqwMkt29/9DNXffbxx38jicJ4ORFJqQ6o1+Jn2gHl/hFsFJgb1DucGIH5L40gITIEpuKu/icNSErSphsJkYWvmQSM4fMlkdRsCUZE4dFvCICMoc/PirJqCSh62rn54Yk0NNQeetHpWy+//LIlS5Ystm8Vlvbp0LK+pCQlNZsNAPA8T1PSqpJweVK4yaHvTwpMQ+WrhO9d+16J1NdlaMYo+zK4HiZT+voH0KurlyAJ/JQAflU9Awn7hV3oR2lVt1otRUckfjo5F8r6hNmgj+OscRihqLeiDIVbb73thhu+MT42LqT69jOqk2WD1abCDMgYAy1ggAAEKNX59hAchoQgBQkpEJEz/7xOZQBKklJIZL1Ame/J+stRq5AgOJQ+vIaMcT94gaF/qtQEEpEkAX6QGyH41lNwFj76/mggu3T7Vwvh9IQXqSP31e6vnlOsHGBC9Z4CIgB4npBScMaVvmTIiCj42FTohyNJCk7slRB47wAkfXHIEMATAgFmZmbefsXlW7acWFxJFWUONUbbtz963XXXr1q12vO6vXEIEEQN/JgEEYXRpPCbSH3mHKG6GIyUf1Wn3C/MHYVfYApEXZ2eQtGK9EyOAsCgeYE5CxAqO0RUn28KVWHwCEDfFQBigEphUVJne9qNMb7vmX3bzt22ZcuJxXVCOXGO4eGh5cuXL1s24XmevWSmHOyzHgmcWgycc0Rst1qlUCuHOYSQQSJJlEKwRm5IKcraLLeIHKcaiw01czz7UFoYrbSD8RdNWO//Oxj6n0ctgVQpVIjKtatq5AdiKR8dAShNcpRCpUYZkDLwjgujJMnhHGqoUTVkeS+wlGSQlifKahREiTNRTpxDGUGRdHMd7BoM+nwBBM55kVP3dZQVBBPdbtfzPOGJcOdUamB/Ue1dWJxIfDklAhV4VMFWIvK8rvmb2dlQDnO0Wq2lS5YuXTrheZ7X7UopEbHb7UpzKxGh0+l4niiRPTLsHdH35oS5FYdHiSBSg57rSdzxQ9S/JzXeAGNd1Gq1Go2GhT8440PtNgAwzjjjyJjwRPxjLvlQTqZjZmbm4IGDjHMphOd5jLFOt/vnb/iL3z755NDQUHyrByIIT65fv27ZsgnPE+Bv1vAzUH6WsbdDFzDUpME2HlAJTO2tFgx3/PS/JkNEjDFVWD0MKj9MSKAMe//jxQQySOSSSoz5WzfCDTy9pKiKJQSjh0oKMtUJtaVDbe0BPybF/JxZsLMDe9uIevvmIdyqDAAEjLMdO3ZNTe3nnMVniXO+f3L/2We/+oMf/IAkwRjnjAEyIcSyZRNDQ0MF5xTKkhwjIyPxzbGcG1meMT41feDKK9+57dxzhBBxBWR/iUEv02MODCc0trT7qBnXbFwqmCsP3zBTv03U9F1CRppBmb4fQkjO+RVXvOu6676ybNmyxKSVlHJ0dHTd+nX2RudGOcwRrtHwRcK5uXmX99vUj0yWR6RwjLFipKLEjXXlOEbE8oi2US2FpvlHb19Z8pMM1X45tavG2Mq8KIc5Iu8sIWKjwRuNhikljX78v5w+OKz4wxX2zZcMWYM3Ajex/CGoKvHmG8/BdqzoXUQG/sGcJdS16Dkjt2FnPx9PVpy2qIo5JEnLKxiSpCQQJXlcWeE+VWWFavIv6zQbqNINNFW98Ua9LXbJ40skLY5uzkqth8kHJiSF/5rmTOeJUt5GNDWsDF1QodisUK2AZs8nlnB0xy3LlwJYrkRupVKuKLCrvwsZYU2dXyNI5Z5KX3Op7l3ZIEZgsbedgk7RRYxJJ6vER1a/Ytm4SrG3lk0vMRdf6Hr79es2smmMWmmGoirmCANZlt3hpsyyfaYt6yzSAAvBCHHdzwodcnuT3BHhMBOTGVgkhR0rTXhW+ZZ9GPEzIlmqR+RtEaQu9/hdnVF0OrnbENo6dkMn+VmWku+u9BCbKlVWgZl1STi5EAEHsZH4O7FM7lbF5ZAjKbT7shWnvhfuu7KUbItE4mmmzqcWiF/XH3ER7PksxES4CKFEuUIyhYcqZY4KJUeatkwZZ/vastyyOKihyk/1gGwtc2iD4yOhbDOZWVLLPiah2vBf1TaH9b5Dds2CiPFvsiXzEXdBKRFru+VrP3O16g0xC2tzWHJgCVahfjeeUHD0YkIKqQprARF2zW6QUsUnwS/2l5qSNbFmIaofOdaQS3g0BywmhTvj6r8TvpXaTzdL67KhMrUSzJqlgH2wIpMXOoRxu3Jga92looKNiT6udidVVp0dZTJHnxcQzKC1eGb6+p9VjIt7myIR2NTyqcZQIhFhfyua0uRKMZRJOowAupQFcn1pL2JMuAcJykVB8zmVeLLPIq0bEtw+e54bpTFH6CUGg5hmBCBlYnq7iRovbLdCCnqh+R7PIeooOKMMMdEypbI2mieiOqGUGjg3OvCmadBz7o6wBLvClequICxCy933znRLbY1Gw0tjCFhp5q3COEf6eFHyTFj8iBxpl0RlnxottROMN6Aiw9Df4w5EQEmnIyNjFeZWyv+urGtRhMQTt1xCny5hLt270fnD5ASBg81oqd3OZJnsXJ2OJP8Y5wT+Vi9iFD21zIaSmUMbX0zf24kAxXR5YhQk0p7ID0iayBwKqwrEOyIFSbJ8WQZN0rcULFwQLIuhHVH2EWGQFSZmKqIairQnRIK3Yh4jUtZolSGehcvKhgGRLFMS1/ShlwT9M5RoZtolTRXGbybEKXDGTOFz9M9IPiwlh10yqDhHeoo8pQ7n9KkueFKfKh6JzydFkgznvlFK8M+rlBwLmVvJOoIuFp9jkiWRV/K5Qqbr7rwYaZj+p/9qLiCqA56DHxDshynrEJ9EVKdW7LYSAUj/dS5z7yJeRukGo65lEvS9NW2bmtkp0QoxcTwRBeeJV4IFc2XV4eBg4I3EcLJ9uLNGPkJqWYNadrPGvcGLH5UapE6uLGqWqR6fiF+EwsMd92BNJmpxzaLfdQ/exEwKG+M66tDcKPlz5brvQGDNNRvCIJFxtCzuHDDFVEwhMneyRSJg8UhdSvlQ2hJWapGWaZBGxgiBATGr5RG9VWQpOD4YGgqJXkAOXnTxfeISy5L0iVyzVFe1zqrwjTdKjXMZZrM6VW2yM4qPuCWCkmjqRlgzXj78lygcySDJEjylPtuSo7WOKNmV1QYCGQIwAmaw+bM4CGUhNdyeFblJUd/2Bht9tWOOqI8zAMJ0fr76nVDd65AAACSN+w0kge+txBZxRMg7orihaqcQyc6AG2fETexUIsGV4DqFMQ3FDf6RJ1JCpbuLoQrm6PXW/5IqJh0hgQDJH6mr1PxWMMn5VHUWidPH7dD4FRPNRAXXr2sAABgyxpBx9XVjkFKqT2sDEefIin5nOQVVaXci+t3vnup2O+h/aZHAP49PVYtSyrVr14yPj1dR+7MGe/bsmZqa4pyHsRXtJgohliwZX7NmTUW1H95RmhqVosIgWOqXZquO4TwLEA8TR1DpGNaSo4YRi/2NtxoLiJo5ahhRM0cNI2rmqGFEzRw1jKiZo4YRNXPUMKJmjhpG1MxRw4iaOWoYUTNHDSNq5qhhRM0cNYyomaOGETVz1DCiZo4aRvwfrJhId7NRgOAAAAAASUVORK5CYII=" />
     <link rel="icon" type="image/png" sizes="48x48" href="data:image/png;base64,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" />
     <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAADxElEQVR4nL1Uz29UVRT+zr133rwZKTipElyACgs2YpMOpU5oXLAypiQG4o+dYWX4A0hIMFPtCsKGBZsmJBqXuHGBjSsUsBCLJmXTKYmOYtKGwaShdIaZ9+Pe4+J2Xt/cef1l1JO85L133znfOd/3vUPMjP8yxD/MY+Y4htZbfkg7mkBrTSSEoO2n7GwCKeVa9TB8euVq65tvAWDzFrkvTFZorY0x39/84Y9ffwuCcOnCZB2oI9/+ZY6ZOdbp9HQ14YBldhCGoRBievq7EyfeOX36o7tzc+09uyWUHNwn9uwGM2M9kaiHQJV+SM7sjcUTQuTz+dXV1Xr99717X97/2qtvHy2LYyPtyjH1yr7codfZGAjBzE7ptVJO1/aRiOyARLS8vHzv3k8F3x8uDzebzVKptGvXC8YYIUR66qS6i+SwnyYxCIIoiiaqkwBu3bqTfBZFURzFYacThWEYhlaeJMvRwAVIh33ZaDS+/OKrfi9kJvYfZVNkjJFS1uv1qalr+Xy+WCisPHumtVlzJAEMEBFBCHH27CcHDuw3xlhmNhPZgfnxzsz8fO3MmY/DIPA8D0RgoJtutJFKTk1dm52dtQBKqUS5bADXpkRjxyunTr2X2YSNB3MPEsxMl2dPkESz1dJax3EspUx7F4DWWinVarVS/WTYdAsAIpJSWkkcAABSShICcFXckKL0QWIzY0xiNgDMIELiHGZm4/K+xQTJv+b7vuflhBCel7ETpZQAcrmcX/Dtj9nfpQtgjEl6f/y48XDh4eLiYq22EMexUrILD1shjo1SYmlpqVZbGB0dLZVe1Frb6ms/ucXLlB7AzMzdS5cuF4vFhHqyNgVAYGYC2ZtOu1OtXhguD2fWoS6zTEQTE5/Pz9d83wfgeZ4lmroiEhHAYAKlBgEEEQhhGAHodDpHjrxRrX6aqNIDUKmM3b//8+DgS+328ziONzBeT3D3UipXLBaePPlrbOz47ds3E4B1DZj55MnxKIobjcbhw0MDAwP2o1Svqbqpl8wgopWVp48e/TkyUh4ff7eH9mQrxXHMzOfOnSfybtyY7t+Lm2w6Zr5+/WtAfTYxmZSy0eM/Y0wUhURkjAagtXZqJQ2l+9NaAzCGAQrC0FoxiR4AIcTWrPfLkMITgtIedQFSsQ6TCbmRufvDBRBCKqWcnbEJUtKNEJTL5YSQzpm7Kpqrq2HYCoLOTrvudIIoet5sNjcEsNx98OH7Bw8dHBp6E9uThIikFABGjpYvXrxcqbyFba6KfytcDYwx1sU7LWTt73gU/8MEfwNAwksihkUEDgAAAABJRU5ErkJggg==" />
@@ -1533,6 +1533,42 @@
       .ficha-val{margin-top:.2rem;font-size:14.5px;font-weight:600;line-height:1.5;color:rgba(10,10,10,.88);display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
       .ficha-call{width:2.4rem;height:2.4rem}
       .ficha-link{font-weight:800;color:var(--accent-ink);text-decoration:underline;text-underline-offset:3px;text-align:left;padding:0;min-height:0}
+
+      /* ---------- Área segura superior (iPhone): la cabecera grafito
+         cubre la franja de la barra de estado y su fila interactiva
+         queda completa debajo de la hora y los iconos del teléfono.
+         Mismo respeto en el ingreso, el menú lateral y la descarga. */
+      html.app-mode .hero-outer{padding-top:calc(.3rem + env(safe-area-inset-top))}
+      .login-gate{padding-top:calc(1.25rem + env(safe-area-inset-top))}
+      .gdn-drawer-head{padding-top:calc(1.05rem + env(safe-area-inset-top))}
+      .dl-overlay{padding-top:calc(1.25rem + env(safe-area-inset-top))}
+      .dl-close{top:calc(.9rem + env(safe-area-inset-top))}
+
+      /* ---------- App ya instalada: no se ofrece descargarla ---------- */
+      html.app-installed .login-download,
+      html.app-mode .login-download{display:none}
+
+      /* ---------- Recuperación de contraseña (ingreso) ---------- */
+      .login-forgot-btn{display:block;margin:.9rem auto 0;font-size:14px;font-weight:800;color:var(--accent-ink);text-decoration:underline;text-underline-offset:3px;min-height:2rem;background:none;border:0;cursor:pointer;font-family:inherit}
+      .recovery-box{margin-top:.4rem}
+      .recovery-title{font-family:var(--font-display);font-size:19px;font-weight:900;margin:0 0 .25rem;color:#0A0A0A}
+      .recovery-sub{font-size:13.5px;font-weight:600;color:var(--dim);margin:0 0 .9rem;line-height:1.5}
+      .recovery-q{font-family:var(--font-display);font-size:16.5px;font-weight:800;color:#0A0A0A;background:var(--surface-2);border:1px solid var(--border);border-radius:14px;padding:.8rem .95rem;margin:0 0 .9rem;line-height:1.4}
+      .recovery-msg{font-size:14px;font-weight:600;line-height:1.55;color:#3F3F46;background:var(--surface-2);border:1px solid var(--border);border-radius:14px;padding:.85rem .95rem;margin:0 0 .9rem}
+      .recovery-box .btn-save{width:100%;margin-top:.9rem}
+      .recovery-box .form-error{margin-top:.7rem}
+
+      /* ---------- Pantalla obligatoria tras el ingreso (pregunta de
+         recuperación y cambio de contraseña temporal): bloquea el
+         tablero hasta completarla, sin botón de cierre. ---------- */
+      .setup-overlay{position:fixed;inset:0;z-index:130;background:#F4F4F5;overflow-y:auto;display:flex;align-items:flex-start;justify-content:center;padding:calc(1.25rem + env(safe-area-inset-top)) .9rem 2.25rem}
+      .setup-card{width:100%;max-width:26rem;background:#fff;color:var(--ink);border-radius:26px;box-shadow:0 22px 44px -22px rgba(0,0,0,.35);padding:1.6rem 1.4rem;margin:auto 0}
+      .setup-card h2{font-family:var(--font-display);font-size:21px;font-weight:900;margin:0 0 .35rem;line-height:1.15}
+      .setup-card .setup-sub{font-size:13.5px;font-weight:600;color:var(--dim);line-height:1.55;margin:0 0 1rem}
+      .setup-card .form-error{margin-top:.7rem}
+      .setup-card .btn-save{width:100%;background:var(--graphite);border-radius:999px;margin-top:1rem}
+      .setup-card .btn-save:hover{background:#000}
+      .setup-skip{display:block;margin:.8rem auto 0;font-size:13px;font-weight:700;color:var(--dim);text-decoration:underline;text-underline-offset:3px;background:none;border:0;cursor:pointer;font-family:inherit;min-height:2rem}
     </style>
   </head>
   <body class="locked noauth">
@@ -1549,6 +1585,30 @@
           <div class="form-error" id="loginError" role="alert"></div>
           <button type="submit" class="btn-save" id="loginBtn">Ingresar</button>
         </form>
+        <button type="button" class="login-forgot-btn" id="forgotBtn">¿Olvidaste tu contraseña?</button>
+        <div class="recovery-box hidden" id="recoveryBox">
+          <h2 class="recovery-title">Recupera tu contraseña</h2>
+          <p class="recovery-sub">Escribe tu usuario y responde tu pregunta de recuperación: así eliges una contraseña nueva tú mismo y entras enseguida.</p>
+          <div id="recStepUser">
+            <div><label class="flabel" for="recUser">Tu usuario</label><div class="login-field"><span class="lf-ico" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg></span><input class="input" id="recUser" type="text" autocomplete="username" placeholder="nombre.apellido" /></div></div>
+            <div class="form-error" id="recError1" role="alert"></div>
+            <button type="button" class="btn-save" id="recContinueBtn">Continuar</button>
+            <button type="button" class="login-forgot-btn" id="recCancelBtn">Volver al ingreso</button>
+          </div>
+          <div id="recStepAnswer" class="hidden">
+            <p class="recovery-q" id="recQuestion"></p>
+            <div><label class="flabel" for="recAnswer">Tu respuesta</label><input class="input" id="recAnswer" type="text" autocomplete="off" placeholder="La respuesta que registraste" /></div>
+            <div style="margin-top:.8rem"><label class="flabel" for="recNewPass">Contraseña nueva</label><input class="input" id="recNewPass" type="password" autocomplete="new-password" placeholder="Al menos 6 caracteres" /></div>
+            <div style="margin-top:.8rem"><label class="flabel" for="recNewPass2">Repite la contraseña nueva</label><input class="input" id="recNewPass2" type="password" autocomplete="new-password" placeholder="La misma contraseña" /></div>
+            <div class="form-error" id="recError2" role="alert"></div>
+            <button type="button" class="btn-save" id="recResetBtn">Cambiar contraseña e ingresar</button>
+            <button type="button" class="login-forgot-btn" id="recBackBtn">Volver</button>
+          </div>
+          <div id="recStepMsg" class="hidden">
+            <p class="recovery-msg" id="recMsg"></p>
+            <button type="button" class="btn-save" id="recMsgBtn">Volver al ingreso</button>
+          </div>
+        </div>
         <div class="login-download">
           <button type="button" class="install-btn install-btn-login" id="installBtnLogin"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg><span class="install-btn-label">Descargar app</span></button>
           <p class="login-download-note">Instala la Oficina Virtual en tu celular o computadora y entra con un solo toque, sin abrir el navegador.</p>
@@ -1567,7 +1627,7 @@
             <button type="button" class="install-reload-btn" data-install-reload><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>Recargar</button>
           </div>
         </div>
-        <p class="login-note">Puedes escribir solo tu usuario (nombre.apellido) o el correo completo. ¿Olvidaste tu contraseña? Pídele a Anthony que te asigne una nueva; una vez dentro, podrás cambiarla tú mismo.</p>
+        <p class="login-note" id="loginNote">Puedes escribir solo tu usuario (nombre.apellido) o el correo completo.</p>
       </div>
     </div>
     <div id="boardApp" class="hidden">
@@ -1709,6 +1769,10 @@
         </div>
       </div>
     </div>
+    <!-- Pantalla obligatoria tras el ingreso: registro de la pregunta
+         de recuperación y, si la cuenta trae contraseña temporal,
+         cambio obligatorio de contraseña. Sin cierre hasta terminar. -->
+    <div class="setup-overlay hidden" id="setupOverlay"><div class="setup-card" id="setupCard"></div></div>
     <div id="modalRoot"></div>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
     <script>
@@ -2099,7 +2163,7 @@
       function canEdit(){ return isAdmin(); }
       function guardEdit(){
         if (canEdit()) return true;
-        toast("Tu cuenta es de solo lectura: solo Anthony y Gio pueden editar el tablero.", true);
+        toast("Tu cuenta es de solo lectura: no puedes editar el tablero.", true);
         return false;
       }
       function normName(v){ return String(v || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim(); }
@@ -2193,6 +2257,11 @@
         var email = normalizeLoginEmail($("loginUser").value);
         var pass = $("loginPass").value;
         if (!email || !pass) { setGateError("Escribe tu usuario y tu contraseña."); return; }
+        /* Se guarda solo en memoria y solo durante esta sesión: sirve
+           para sellar la bóveda de recuperación (ver más abajo) sin
+           volver a pedir la contraseña tras el ingreso. Nunca se
+           escribe en Firestore ni en el disco. */
+        pendingLoginPass = pass;
         var btn = $("loginBtn");
         btn.disabled = true; btn.textContent = "Ingresando…";
         setGateError("");
@@ -2200,6 +2269,7 @@
           btn.disabled = false; btn.textContent = "Ingresar";
         }).catch(function(err){
           console.error(err);
+          pendingLoginPass = "";
           btn.disabled = false; btn.textContent = "Ingresar";
           if (err && (err.code === "auth/invalid-credential" || err.code === "auth/wrong-password" || err.code === "auth/user-not-found")) setGateError("Usuario o contraseña incorrectos. Revisa los datos e inténtalo de nuevo.");
           else if (err && err.code === "auth/too-many-requests") setGateError("Demasiados intentos seguidos. Espera unos minutos e inténtalo de nuevo.");
@@ -2210,6 +2280,11 @@
       function signOutSession(silent){
         var done = function(){
           currentUser = null; currentProfile = null;
+          pendingLoginPass = "";
+          accessCheckedFor = null;
+          recoveryState = { known: false, has: false, pregunta: "" };
+          baseTempPass = null;
+          basePassLoadTried = false;
           updateLockUI(); showGate();
           if (!silent) toast("Sesión cerrada.");
         };
@@ -2223,13 +2298,19 @@
           return;
         }
         var profile = PROFILES_BY_UID[user.uid];
-        if (!profile) {
+        if (profile) { proceedWithProfile(user, profile); return; }
+        /* El usuario fantasma no está en la lista fija: su uid vive en
+           config/fantasma (lo siembra la app con sesión de admin). Si
+           el uid coincide, entra como miembro normal de prueba. */
+        resolveGhostProfile(user).then(function(gp){
+          if (gp) { proceedWithProfile(user, gp); return; }
           currentUser = null; currentProfile = null;
           updateLockUI(); showGate();
           setGateError("Acceso no autorizado: esta cuenta no está en la lista del equipo de Formación. La sesión se cerró.");
           if (auth) auth.signOut().catch(function(err){ console.error(err); });
-          return;
-        }
+        });
+      }
+      function proceedWithProfile(user, profile){
         currentUser = user;
         currentProfile = profile;
         hideGate();
@@ -2237,6 +2318,9 @@
         initBoardData();
         render();
         toast("Hola, " + profile.name.split(" ")[0] + (isAdmin() ? " · acceso total" : " · ves solo tu planificación"));
+        postLoginAccessCheck();
+        seedGhostIfAdmin();
+        loadBaseTempPass();
       }
       function initAuth(){
         if (!auth) return;
@@ -2251,19 +2335,30 @@
           + '<div><label class="flabel" for="pCurrent">Contraseña actual *</label><input class="input" id="pCurrent" type="password" autocomplete="current-password"></div>'
           + '<div><label class="flabel" for="pNew">Contraseña nueva *</label><input class="input" id="pNew" type="password" autocomplete="new-password"></div>'
           + '<div><label class="flabel" for="pNew2">Repite la contraseña nueva *</label><input class="input" id="pNew2" type="password" autocomplete="new-password"></div>'
+          + (recoveryState.has ? '<div><label class="flabel" for="pRecAnswer">Tu respuesta de recuperación *</label><input class="input" id="pRecAnswer" type="text" autocomplete="off"><p class="form-note" style="margin-top:.35rem">La respuesta a tu pregunta de recuperación («' + esc(recoveryState.pregunta) + '»): se usa para que puedas seguir recuperando tu contraseña con la clave nueva.</p></div>' : '')
           + '<div class="form-error" id="formError"></div>'
           + '<div class="form-actions"><button type="submit" class="btn-save" id="passSaveBtn">Cambiar contraseña</button></div></form>';
         openModal("Cambiar contraseña", body);
         $("passForm").addEventListener("submit", function(ev){
           ev.preventDefault();
           var cur = $("pCurrent").value, nw = $("pNew").value, nw2 = $("pNew2").value;
+          var recAns = recoveryState.has && $("pRecAnswer") ? $("pRecAnswer").value : "";
           if (!cur) { formError("Escribe tu contraseña actual."); return; }
           if (!nw || nw.length < 6) { formError("La contraseña nueva debe tener al menos 6 caracteres."); return; }
           if (nw !== nw2) { formError("La contraseña nueva no coincide en los dos campos."); return; }
+          if (recoveryState.has && !normAnswerValue(recAns)) { formError("Escribe tu respuesta de recuperación para mantenerla activa con la contraseña nueva."); return; }
           var btn = $("passSaveBtn"); btn.disabled = true; btn.textContent = "Guardando…";
           var cred = firebase.auth.EmailAuthProvider.credential(currentUser.email, cur);
           currentUser.reauthenticateWithCredential(cred).then(function(){
             return currentUser.updatePassword(nw);
+          }).then(function(){
+            pendingLoginPass = nw;
+            if (recoveryState.has) {
+              /* La bóveda de recuperación sellaba la contraseña
+                 anterior: se vuelve a sellar con la nueva y la misma
+                 respuesta, para que la recuperación siga funcionando. */
+              return saveRecoveryDoc(currentUser.uid, recoveryState.pregunta, normAnswerValue(recAns), nw).catch(function(e){ console.error(e); });
+            }
           }).then(function(){
             toast("Contraseña actualizada. Úsala la próxima vez que ingreses.");
             closeModal();
@@ -2277,6 +2372,577 @@
           });
         });
         setTimeout(function(){ var f = $("pCurrent"); if (f) f.focus(); }, 50);
+      }
+
+      /* ===== Recuperación de contraseña con pregunta de recuperación =====
+         Cada usuario registra UNA pregunta con su respuesta. La
+         respuesta NUNCA se guarda ni se muestra: se usa como llave
+         para sellar (AES-GCM + PBKDF2, WebCrypto) una copia cifrada
+         de la contraseña en recuperacion/{uid}; solo quien conoce la
+         respuesta puede abrirla. Al recuperar: se abre la bóveda con
+         la respuesta escrita, se entra con la contraseña recuperada
+         y se fija la nueva. La comparación de la respuesta no
+         distingue mayúsculas ni espacios sobrantes (se normaliza
+         antes de derivar la llave). La colección recuperacion no se
+         escucha en el tablero: ningún otro usuario ve la pregunta
+         ni, por supuesto, la respuesta de nadie.
+         Marca de contraseña temporal (colección accesos/{uid}):
+         si clave_temporal está activa, tras ingresar la app obliga
+         a registrar la pregunta y a crear una contraseña nueva
+         propia antes de mostrar cualquier vista. */
+      var RECOVERY_QUESTIONS = [
+        "¿Cuál es tu apodo?",
+        "¿Cuál es el nombre de tu mascota?",
+        "¿Cuáles son los últimos 5 números de tu cédula?"
+      ];
+      var GHOST_EMAIL = "usuario.fantasma@formacion.ec";
+      var GHOST_NAME = "Usuario Fantasma";
+      var pendingLoginPass = "";
+      var recoveryState = { known: false, has: false, pregunta: "" };
+      var accessCheckedFor = null;
+      var tempFlow = null;
+      var ghostSeedTried = false;
+
+      function normAnswerValue(v){ return String(v || "").toLowerCase().replace(/\s+/g, " ").trim(); }
+      function b64FromBytes(bytes){ var s = ""; for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]); return btoa(s); }
+      function bytesFromB64(b64){ var s = atob(b64); var out = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) out[i] = s.charCodeAt(i); return out; }
+      function deriveRecoveryKey(uid, answerNorm){
+        var enc = new TextEncoder();
+        return crypto.subtle.importKey("raw", enc.encode(answerNorm), "PBKDF2", false, ["deriveKey"]).then(function(base){
+          return crypto.subtle.deriveKey({ name: "PBKDF2", salt: enc.encode("ov-recuperacion::" + uid), iterations: 120000, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+        });
+      }
+      function encryptRecoveryVault(uid, answerNorm, password){
+        var iv = crypto.getRandomValues(new Uint8Array(12));
+        return deriveRecoveryKey(uid, answerNorm).then(function(key){
+          return crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, key, new TextEncoder().encode(password));
+        }).then(function(ct){
+          return b64FromBytes(iv) + "." + b64FromBytes(new Uint8Array(ct));
+        });
+      }
+      function decryptRecoveryVault(uid, answerNorm, vault){
+        var parts = String(vault || "").split(".");
+        if (parts.length !== 2 || !(window.crypto && crypto.subtle)) return Promise.resolve(null);
+        return deriveRecoveryKey(uid, answerNorm).then(function(key){
+          return crypto.subtle.decrypt({ name: "AES-GCM", iv: bytesFromB64(parts[0]) }, key, bytesFromB64(parts[1]));
+        }).then(function(pt){ return new TextDecoder().decode(pt); }).catch(function(){ return null; });
+      }
+      function saveRecoveryDoc(uid, pregunta, answerNorm, password){
+        return encryptRecoveryVault(uid, answerNorm, password).then(function(vault){
+          var fdb = db || firebase.firestore();
+          return fdb.collection("recuperacion").doc(uid).set({
+            pregunta: pregunta, vault: vault,
+            email: currentUser ? currentUser.email : "",
+            updated_at: new Date().toISOString()
+          }, { merge: true }).then(function(){
+            recoveryState = { known: true, has: true, pregunta: pregunta };
+          });
+        });
+      }
+      function clearTempFlag(uid){
+        var fdb = db || firebase.firestore();
+        return fdb.collection("accesos").doc(uid).set({ clave_temporal: false, updated_at: new Date().toISOString() }, { merge: true }).catch(function(e){ console.error(e); });
+      }
+
+      /* ---------- Pantalla obligatoria tras el ingreso ---------- */
+      function setupError(msg){
+        var e = $("suError");
+        if (e) { e.textContent = msg || ""; e.classList.toggle("show", !!msg); }
+      }
+      function closeSetupOverlay(){
+        var ov = $("setupOverlay");
+        if (ov) ov.classList.add("hidden");
+        tempFlow = null;
+      }
+      function recoveryQuestionOptions(selected){
+        return RECOVERY_QUESTIONS.map(function(q){
+          return '<option value="' + esc(q) + '"' + (q === selected ? " selected" : "") + ">" + esc(q) + "</option>";
+        }).join("");
+      }
+      /* Paso de la pregunta: sirve para el registro obligatorio al
+         primer ingreso (isTemp=false) y como primer paso del flujo
+         de contraseña temporal (isTemp=true). */
+      function showSetupQuestionStep(isTemp){
+        var card = $("setupCard"), ov = $("setupOverlay");
+        if (!card || !ov) return;
+        var needPassField = !isTemp && !pendingLoginPass;
+        card.innerHTML = "<h2>" + (isTemp ? "Primero, tu pregunta de recuperación" : "Registra tu pregunta de recuperación") + "</h2>"
+          + '<p class="setup-sub">' + (isTemp
+            ? "Tu cuenta trae una contraseña temporal. Registra (o confirma) tu pregunta de recuperación; en el siguiente paso crearás tu contraseña nueva propia."
+            : "Elige una pregunta y escribe tu respuesta. Si un día olvidas tu contraseña, respondiendo esta pregunta podrás crear una nueva tú mismo y entrar enseguida.") + "</p>"
+          + '<form class="form" id="suForm">'
+          + '<div><label class="flabel" for="suPregunta">Tu pregunta</label><select class="input" id="suPregunta">' + recoveryQuestionOptions(recoveryState.pregunta || "") + "</select></div>"
+          + '<div><label class="flabel" for="suRespuesta">Tu respuesta</label><input class="input" id="suRespuesta" type="text" autocomplete="off" placeholder="Escríbela como la recordarás siempre"></div>'
+          + (needPassField ? '<div><label class="flabel" for="suPassActual">Tu contraseña actual</label><input class="input" id="suPassActual" type="password" autocomplete="current-password" placeholder="Para confirmar que eres tú"></div>' : "")
+          + '<div class="form-error" id="suError" role="alert"></div>'
+          + '<div class="form-actions"><button type="submit" class="btn-save" id="suBtn">' + (isTemp ? "Continuar" : "Guardar y entrar") + "</button></div></form>"
+          + (isTemp ? "" : '<button type="button" class="setup-skip hidden" id="suSkip">Continuar por ahora y registrarla luego</button>');
+        ov.classList.remove("hidden");
+        var skip = $("suSkip");
+        if (skip) skip.addEventListener("click", closeSetupOverlay);
+        $("suForm").addEventListener("submit", function(ev){
+          ev.preventDefault();
+          var pregunta = $("suPregunta").value;
+          var answerNorm = normAnswerValue($("suRespuesta").value);
+          if (!answerNorm) { setupError("Escribe tu respuesta: sin respuesta no hay forma de recuperar tu contraseña."); return; }
+          var btn = $("suBtn"); btn.disabled = true; btn.textContent = "Guardando…";
+          setupError("");
+          if (isTemp) {
+            tempFlow = { pregunta: pregunta, answerNorm: answerNorm };
+            showSetupPasswordStep();
+            return;
+          }
+          var passForVault = pendingLoginPass;
+          var verify = Promise.resolve();
+          if (needPassField) {
+            passForVault = $("suPassActual").value;
+            if (!passForVault) { btn.disabled = false; btn.textContent = "Guardar y entrar"; setupError("Escribe tu contraseña actual para confirmar que eres tú."); return; }
+            var cred = firebase.auth.EmailAuthProvider.credential(currentUser.email, passForVault);
+            verify = currentUser.reauthenticateWithCredential(cred);
+          }
+          verify.then(function(){
+            return saveRecoveryDoc(currentUser.uid, pregunta, answerNorm, passForVault);
+          }).then(function(){
+            closeSetupOverlay();
+            toast("Pregunta de recuperación guardada. Ya puedes entrar.");
+          }).catch(function(err){
+            console.error(err);
+            btn.disabled = false; btn.textContent = "Guardar y entrar";
+            if (err && (err.code === "auth/wrong-password" || err.code === "auth/invalid-credential")) {
+              setupError("Tu contraseña actual no es correcta. Revísala e inténtalo de nuevo.");
+            } else {
+              setupError("No se pudo guardar tu pregunta todavía. Revisa tu conexión e inténtalo de nuevo.");
+              var sk = $("suSkip"); if (sk) sk.classList.remove("hidden");
+            }
+          });
+        });
+        setTimeout(function(){ var f = $("suRespuesta"); if (f) f.focus(); }, 60);
+      }
+      /* Segundo paso del flujo temporal: contraseña nueva propia.
+         Al guardar: se cambia la contraseña, la bóveda se sella con
+         la clave nueva y la marca temporal se apaga. */
+      function showSetupPasswordStep(){
+        var card = $("setupCard"), ov = $("setupOverlay");
+        if (!card || !ov || !tempFlow) return;
+        var needCurField = !pendingLoginPass;
+        card.innerHTML = "<h2>Crea tu contraseña nueva</h2>"
+          + '<p class="setup-sub">No puedes quedarte con la contraseña temporal: escribe una contraseña nueva, solo tuya, de al menos 6 caracteres. Con ella entrarás de ahora en adelante.</p>'
+          + '<form class="form" id="suPassForm">'
+          + (needCurField ? '<div><label class="flabel" for="suCurPass">Contraseña actual (la temporal)</label><input class="input" id="suCurPass" type="password" autocomplete="current-password"></div>' : "")
+          + '<div><label class="flabel" for="suNewPass">Contraseña nueva</label><input class="input" id="suNewPass" type="password" autocomplete="new-password" placeholder="Al menos 6 caracteres"></div>'
+          + '<div><label class="flabel" for="suNewPass2">Repite la contraseña nueva</label><input class="input" id="suNewPass2" type="password" autocomplete="new-password"></div>'
+          + '<div class="form-error" id="suError" role="alert"></div>'
+          + '<div class="form-actions"><button type="submit" class="btn-save" id="suPassBtn">Guardar y entrar</button></div></form>';
+        ov.classList.remove("hidden");
+        $("suPassForm").addEventListener("submit", function(ev){
+          ev.preventDefault();
+          var cur = pendingLoginPass || ($("suCurPass") ? $("suCurPass").value : "");
+          var nw = $("suNewPass").value, nw2 = $("suNewPass2").value;
+          if (!cur) { setupError("Escribe tu contraseña actual (la temporal)."); return; }
+          if (!nw || nw.length < 6) { setupError("La contraseña nueva debe tener al menos 6 caracteres."); return; }
+          if (nw !== nw2) { setupError("La contraseña nueva no coincide en los dos campos."); return; }
+          if (nw === cur) { setupError("La contraseña nueva debe ser distinta de la temporal."); return; }
+          var btn = $("suPassBtn"); btn.disabled = true; btn.textContent = "Guardando…";
+          setupError("");
+          var cred = firebase.auth.EmailAuthProvider.credential(currentUser.email, cur);
+          currentUser.reauthenticateWithCredential(cred).then(function(){
+            return currentUser.updatePassword(nw);
+          }).then(function(){
+            pendingLoginPass = nw;
+            return saveRecoveryDoc(currentUser.uid, tempFlow.pregunta, tempFlow.answerNorm, nw);
+          }).then(function(){
+            return clearTempFlag(currentUser.uid);
+          }).then(function(){
+            closeSetupOverlay();
+            toast("Listo: tu contraseña nueva quedó guardada. Bienvenido.");
+            render();
+          }).catch(function(err){
+            console.error(err);
+            btn.disabled = false; btn.textContent = "Guardar y entrar";
+            if (err && (err.code === "auth/wrong-password" || err.code === "auth/invalid-credential")) setupError("La contraseña actual no es correcta. Revísala e inténtalo de nuevo.");
+            else if (err && err.code === "auth/weak-password") setupError("La contraseña nueva es muy débil. Usa una más segura.");
+            else setupError("No se pudo completar el cambio. Revisa tu conexión e inténtalo de nuevo.");
+          });
+        });
+        setTimeout(function(){ var f = $("suNewPass"); if (f) f.focus(); }, 60);
+      }
+      function startTempPasswordFlow(){
+        tempFlow = null;
+        showSetupQuestionStep(true);
+      }
+      /* Tras cada ingreso: si la cuenta trae contraseña temporal, el
+         flujo obligatorio manda; si no, se pide registrar la pregunta
+         cuando aún no existe. Si las colecciones nuevas no responden
+         (reglas sin publicar), no se bloquea a nadie. */
+      function postLoginAccessCheck(){
+        if (!currentUser || !currentProfile) return;
+        var uid = currentUser.uid;
+        if (accessCheckedFor === uid) return;
+        accessCheckedFor = uid;
+        if (!db) { try { db = firebase.firestore(); } catch(e) { return; } }
+        var recP = db.collection("recuperacion").doc(uid).get().then(function(d){
+          return { ok: true, data: d.exists ? d.data() : null };
+        }, function(e){ console.error(e); return { ok: false, data: null }; });
+        var accP = db.collection("accesos").doc(uid).get().then(function(d){
+          return d.exists ? d.data() : null;
+        }, function(e){ console.error(e); return null; });
+        Promise.all([recP, accP]).then(function(res){
+          if (!currentUser || currentUser.uid !== uid) return;
+          var rec = res[0];
+          var has = !!(rec.data && rec.data.pregunta && rec.data.vault);
+          recoveryState = { known: rec.ok, has: has, pregunta: has ? rec.data.pregunta : "" };
+          var temp = !!(res[1] && res[1].clave_temporal === true);
+          if (temp) { startTempPasswordFlow(); return; }
+          if (rec.ok && !has) showSetupQuestionStep(false);
+          else if (has && view === "perfil") render();
+        });
+      }
+      /* Cambio de la pregunta desde Mi perfil (modal normal, con
+         confirmación de la contraseña actual). */
+      function openRecoverySetupModal(){
+        if (!currentUser || !currentProfile) return;
+        var cur = recoveryState.pregunta || "";
+        var body = '<form class="form" id="recSetupForm">'
+          + '<p class="form-note">' + (cur
+            ? "Tu pregunta actual es «<strong>" + esc(cur) + "</strong>». Puedes cambiar la pregunta o solo la respuesta; para confirmar el cambio escribe tu contraseña actual."
+            : "Todavía no registraste tu pregunta de recuperación. Elige una pregunta y escribe tu respuesta: si un día olvidas tu contraseña, podrás crear una nueva tú mismo respondiéndola.") + "</p>"
+          + '<div><label class="flabel" for="rsPregunta">Tu pregunta</label><select class="input" id="rsPregunta">' + recoveryQuestionOptions(cur) + "</select></div>"
+          + '<div><label class="flabel" for="rsRespuesta">Tu respuesta</label><input class="input" id="rsRespuesta" type="text" autocomplete="off" placeholder="Escríbela como la recordarás siempre"></div>'
+          + '<div><label class="flabel" for="rsPass">Tu contraseña actual</label><input class="input" id="rsPass" type="password" autocomplete="current-password"></div>'
+          + '<div class="form-error" id="formError"></div>'
+          + '<div class="form-actions"><button type="submit" class="btn-save" id="rsSaveBtn">Guardar pregunta</button></div></form>';
+        openModal("Pregunta de recuperación", body);
+        $("recSetupForm").addEventListener("submit", function(ev){
+          ev.preventDefault();
+          var pregunta = $("rsPregunta").value;
+          var answerNorm = normAnswerValue($("rsRespuesta").value);
+          var pass = $("rsPass").value;
+          if (!answerNorm) { formError("Escribe tu respuesta."); return; }
+          if (!pass) { formError("Escribe tu contraseña actual para confirmar el cambio."); return; }
+          var btn = $("rsSaveBtn"); btn.disabled = true; btn.textContent = "Guardando…";
+          var cred = firebase.auth.EmailAuthProvider.credential(currentUser.email, pass);
+          currentUser.reauthenticateWithCredential(cred).then(function(){
+            return saveRecoveryDoc(currentUser.uid, pregunta, answerNorm, pass);
+          }).then(function(){
+            toast("Pregunta de recuperación guardada.");
+            closeModal();
+          }).catch(function(err){
+            console.error(err);
+            btn.disabled = false; btn.textContent = "Guardar pregunta";
+            if (err && (err.code === "auth/wrong-password" || err.code === "auth/invalid-credential")) formError("Tu contraseña actual no es correcta.");
+            else formError("No se pudo guardar tu pregunta. Inténtalo de nuevo en un momento.");
+          });
+        });
+        setTimeout(function(){ var f = $("rsRespuesta"); if (f) f.focus(); }, 50);
+      }
+
+      /* ---------- Recuperación desde la pantalla de ingreso ---------- */
+      var recTarget = null;
+      function recSetError(id, msg){
+        var e = $(id);
+        if (e) { e.textContent = msg || ""; e.classList.toggle("show", !!msg); }
+      }
+      function recShowStep(step){
+        var u = $("recStepUser"), a = $("recStepAnswer"), m = $("recStepMsg");
+        if (u) u.classList.toggle("hidden", step !== "user");
+        if (a) a.classList.toggle("hidden", step !== "answer");
+        if (m) m.classList.toggle("hidden", step !== "msg");
+      }
+      function recShowMsg(txt){
+        var m = $("recMsg");
+        if (m) m.textContent = txt;
+        recShowStep("msg");
+      }
+      function openRecoveryGate(){
+        var f = $("loginForm"), fb = $("forgotBtn"), ln = $("loginNote"), box = $("recoveryBox");
+        if (f) f.classList.add("hidden");
+        if (fb) fb.classList.add("hidden");
+        if (ln) ln.classList.add("hidden");
+        if (box) box.classList.remove("hidden");
+        var u = $("loginUser"), r = $("recUser");
+        if (u && r && u.value) r.value = u.value;
+        recSetError("recError1", ""); recSetError("recError2", "");
+        recShowStep("user");
+        setTimeout(function(){ var x = $("recUser"); if (x) x.focus(); }, 60);
+      }
+      function closeRecoveryGate(){
+        var f = $("loginForm"), fb = $("forgotBtn"), ln = $("loginNote"), box = $("recoveryBox");
+        if (f) f.classList.remove("hidden");
+        if (fb) fb.classList.remove("hidden");
+        if (ln) ln.classList.remove("hidden");
+        if (box) box.classList.add("hidden");
+        recTarget = null;
+      }
+      function recLookup(){
+        recSetError("recError1", "");
+        if (!auth) { recShowMsg("El acceso todavía se está conectando. Espera un momento, vuelve al ingreso e inténtalo de nuevo."); return; }
+        var email = normalizeLoginEmail($("recUser").value);
+        if (!email) { recSetError("recError1", "Escribe tu usuario."); return; }
+        var btn = $("recContinueBtn"); btn.disabled = true; btn.textContent = "Buscando…";
+        var fdb = db;
+        try { if (!fdb) fdb = firebase.firestore(); } catch(e) { fdb = null; }
+        if (!fdb) { btn.disabled = false; btn.textContent = "Continuar"; recShowMsg("Ahora mismo no se puede verificar tu pregunta de recuperación. Inténtalo de nuevo en un momento; si sigue fallando, por esta vez un administrador debe ayudarte a entrar."); return; }
+        var uidP;
+        var prof = null;
+        PROFILES.forEach(function(p){ if (p.email === email) prof = p; });
+        if (prof) uidP = Promise.resolve(prof.uid);
+        else if (email === GHOST_EMAIL) uidP = fdb.collection("config").doc("fantasma").get().then(function(d){ return d.exists && d.data() && d.data().uid ? d.data().uid : null; }).catch(function(){ return null; });
+        else uidP = Promise.resolve(null);
+        uidP.then(function(uid){
+          if (!uid) { btn.disabled = false; btn.textContent = "Continuar"; recSetError("recError1", "No encontramos ese usuario. Revisa que sea tu usuario (nombre.apellido) o tu correo completo."); return null; }
+          return fdb.collection("recuperacion").doc(uid).get().then(function(d){
+            btn.disabled = false; btn.textContent = "Continuar";
+            var data = d.exists ? d.data() : null;
+            if (!data || !data.pregunta || !data.vault) {
+              recShowMsg("Este usuario todavía no registró su pregunta de recuperación, así que por esta vez un administrador debe ayudarte a entrar. Apenas entres, la app te pedirá registrar tu pregunta para que la próxima vez puedas recuperar tu contraseña tú mismo.");
+              return;
+            }
+            recTarget = { uid: uid, email: email, pregunta: data.pregunta, vault: data.vault };
+            var q = $("recQuestion"); if (q) q.textContent = data.pregunta;
+            recShowStep("answer");
+            setTimeout(function(){ var x = $("recAnswer"); if (x) x.focus(); }, 60);
+          });
+        }).catch(function(err){
+          console.error(err);
+          btn.disabled = false; btn.textContent = "Continuar";
+          recShowMsg("No se pudo verificar tu pregunta de recuperación. Revisa tu conexión e inténtalo de nuevo; si sigue fallando, por esta vez un administrador debe ayudarte a entrar.");
+        });
+      }
+      function recDoReset(){
+        if (!recTarget || !auth) return;
+        recSetError("recError2", "");
+        var ans = normAnswerValue($("recAnswer").value);
+        var nw = $("recNewPass").value, nw2 = $("recNewPass2").value;
+        if (!ans) { recSetError("recError2", "Escribe tu respuesta."); return; }
+        if (!nw || nw.length < 6) { recSetError("recError2", "La contraseña nueva debe tener al menos 6 caracteres."); return; }
+        if (nw !== nw2) { recSetError("recError2", "La contraseña nueva no coincide en los dos campos."); return; }
+        if (!(window.crypto && crypto.subtle)) { recSetError("recError2", "Este navegador no permite completar la recuperación de forma segura. Prueba desde Chrome o Safari actualizado."); return; }
+        var btn = $("recResetBtn"); btn.disabled = true; btn.textContent = "Verificando…";
+        decryptRecoveryVault(recTarget.uid, ans, recTarget.vault).then(function(oldPass){
+          if (oldPass == null) {
+            btn.disabled = false; btn.textContent = "Cambiar contraseña e ingresar";
+            recSetError("recError2", "La respuesta no coincide con la que registraste. Revísala e inténtalo de nuevo.");
+            return;
+          }
+          auth.signInWithEmailAndPassword(recTarget.email, oldPass).then(function(){
+            var u = auth.currentUser;
+            if (!u) throw new Error("sin-sesion");
+            return u.updatePassword(nw).then(function(){
+              pendingLoginPass = nw;
+              return saveRecoveryDoc(recTarget.uid, recTarget.pregunta, ans, nw).catch(function(e){ console.error(e); });
+            });
+          }).then(function(){
+            closeRecoveryGate();
+            toast("Contraseña nueva guardada. Ya estás dentro.");
+          }).catch(function(err){
+            console.error(err);
+            btn.disabled = false; btn.textContent = "Cambiar contraseña e ingresar";
+            if (err && err.code === "auth/too-many-requests") recSetError("recError2", "Demasiados intentos seguidos. Espera unos minutos e inténtalo de nuevo.");
+            else recSetError("recError2", "Tu respuesta fue correcta, pero el cambio no se pudo completar: es posible que tu contraseña haya cambiado por otra vía. Por esta vez, un administrador debe ayudarte a entrar.");
+          });
+        });
+      }
+      (function(){
+        var fb = $("forgotBtn"); if (fb) fb.addEventListener("click", openRecoveryGate);
+        var cc = $("recCancelBtn"); if (cc) cc.addEventListener("click", closeRecoveryGate);
+        var cb = $("recContinueBtn"); if (cb) cb.addEventListener("click", recLookup);
+        var bb = $("recBackBtn"); if (bb) bb.addEventListener("click", function(){ recShowStep("user"); });
+        var rb = $("recResetBtn"); if (rb) rb.addEventListener("click", recDoReset);
+        var mb = $("recMsgBtn"); if (mb) mb.addEventListener("click", closeRecoveryGate);
+        var ru = $("recUser"); if (ru) ru.addEventListener("keydown", function(e){ if (e.key === "Enter") { e.preventDefault(); recLookup(); } });
+      })();
+
+      /* ---------- Usuario fantasma (prueba, miembro normal) ----------
+         No está en PROFILES ni en la colección equipo: por eso no
+         aparece en Equipo, Reporte por persona, Planificación,
+         Gastos ni selectores, y no cuenta en ningún total. Su uid se
+         guarda en config/fantasma. La cuenta de acceso se siembra
+         sola la primera vez que un administrador entra a la app
+         (app secundaria de Firebase Auth, sin tocar la sesión del
+         admin); si la cuenta ya existía, se recupera su uid
+         ingresando con la contraseña inicial. */
+      function ghostProfile(uid){
+        return { uid: uid, email: GHOST_EMAIL, name: GHOST_NAME, role: "equipo", ghost: true };
+      }
+      function resolveGhostProfile(user){
+        return new Promise(function(resolve){
+          if (!user || user.email !== GHOST_EMAIL) { resolve(null); return; }
+          var fdb = db;
+          try { if (!fdb) fdb = firebase.firestore(); } catch(e) { resolve(null); return; }
+          fdb.collection("config").doc("fantasma").get().then(function(d){
+            var data = d.exists ? d.data() : null;
+            resolve(data && data.uid === user.uid ? ghostProfile(user.uid) : null);
+          }).catch(function(err){ console.error(err); resolve(null); });
+        });
+      }
+      function seedGhostIfAdmin(){
+        if (!isAdmin() || !db || ghostSeedTried) return;
+        ghostSeedTried = true;
+        db.collection("config").doc("fantasma").get().then(function(d){
+          if (d.exists && d.data() && d.data().uid) return;
+          /* La contraseña inicial del fantasma NO vive en el código
+             de la página: la escribe el administrador en este
+             momento (es la que él definió para el fantasma) y solo
+             se usa para crear la cuenta; no se guarda en la app. */
+          var ov = $("setupOverlay");
+          if (ov && !ov.classList.contains("hidden")) return;
+          openGhostSeedModal();
+        }).catch(function(err){ console.error(err); });
+      }
+      function createGhostAccount(pass){
+        var secApp = null;
+        var apps = firebase.apps || [];
+        for (var i = 0; i < apps.length; i++) if (apps[i].name === "ghostSeed") secApp = apps[i];
+        if (!secApp) secApp = firebase.initializeApp(firebaseConfig, "ghostSeed");
+        var sa = secApp.auth();
+        var cleanup = function(uid){
+          return sa.signOut().catch(function(){}).then(function(){ return secApp.delete().catch(function(){}); }).then(function(){ return uid; });
+        };
+        var fail = function(err){
+          return cleanup(null).then(function(){ throw err; });
+        };
+        return sa.createUserWithEmailAndPassword(GHOST_EMAIL, pass).then(function(cred){
+          return cleanup(cred.user ? cred.user.uid : null);
+        }).catch(function(err){
+          if (err && err.code === "auth/email-already-in-use") {
+            /* La cuenta ya existía (creada antes): se vincula su uid
+               ingresando con la contraseña que escribió el admin. */
+            return sa.signInWithEmailAndPassword(GHOST_EMAIL, pass).then(function(cred){
+              return cleanup(cred.user ? cred.user.uid : null);
+            }, fail);
+          }
+          return fail(err);
+        });
+      }
+      function openGhostSeedModal(){
+        var body = '<form class="form" id="ghostSeedForm">'
+          + '<p class="form-note">Todavía no existe el <strong>usuario fantasma</strong> (' + esc(GHOST_EMAIL) + '), el usuario de prueba con rol de miembro normal. Escribe la contraseña inicial que tendrá: es la que tú definiste para él; no se guarda en ningún lugar de la app, solo se usa ahora para crear su cuenta.</p>'
+          + '<div><label class="flabel" for="gsPass1">Contraseña inicial del fantasma *</label><input class="input" id="gsPass1" type="password" autocomplete="new-password"></div>'
+          + '<div><label class="flabel" for="gsPass2">Repite la contraseña *</label><input class="input" id="gsPass2" type="password" autocomplete="new-password"></div>'
+          + '<div class="form-error" id="formError"></div>'
+          + '<div class="form-actions"><button type="submit" class="btn-save" id="gsSeedBtn">Crear usuario fantasma</button></div></form>';
+        openModal("Crear usuario fantasma", body);
+        $("ghostSeedForm").addEventListener("submit", function(ev){
+          ev.preventDefault();
+          var p1 = $("gsPass1").value, p2 = $("gsPass2").value;
+          if (!p1 || p1.length < 6) { formError("La contraseña inicial debe tener al menos 6 caracteres."); return; }
+          if (p1 !== p2) { formError("La contraseña no coincide en los dos campos."); return; }
+          var btn = $("gsSeedBtn"); btn.disabled = true; btn.textContent = "Creando…";
+          createGhostAccount(p1).then(function(uid){
+            if (!uid) throw new Error("sin-uid");
+            return db.collection("config").doc("fantasma").set({ uid: uid, email: GHOST_EMAIL, ghost: true, updated_at: new Date().toISOString() }, { merge: true });
+          }).then(function(){
+            closeModal();
+            toast("Usuario fantasma creado: ya puedes entrar como «usuario.fantasma» para ver la app como tu equipo.");
+          }).catch(function(err){
+            console.error(err);
+            btn.disabled = false; btn.textContent = "Crear usuario fantasma";
+            if (err && (err.code === "auth/wrong-password" || err.code === "auth/invalid-credential")) formError("Esa cuenta ya existía y su contraseña actual es otra. Escribe su contraseña actual para vincularla.");
+            else if (err && err.code === "auth/weak-password") formError("Esa contraseña es muy débil. Usa una más segura.");
+            else formError("No se pudo crear el usuario fantasma. Revisa tu conexión e inténtalo de nuevo.");
+          });
+        });
+        setTimeout(function(){ var f = $("gsPass1"); if (f) f.focus(); }, 50);
+      }
+
+      /* ---------- Contraseña base del restablecimiento ----------
+         Vive en admin_config/claves (Firestore), NUNCA en el código
+         de la página: la define el administrador desde el Panel y
+         solo los administradores la ven. */
+      var baseTempPass = null;
+      var basePassLoadTried = false;
+      function loadBaseTempPass(){
+        if (!isAdmin() || !db || basePassLoadTried) return;
+        basePassLoadTried = true;
+        db.collection("admin_config").doc("claves").get().then(function(d){
+          if (d.exists && d.data() && d.data().base) {
+            baseTempPass = String(d.data().base);
+            if (view === "panel") render();
+          }
+        }).catch(function(e){ console.error(e); });
+      }
+      function openBasePassModal(){
+        if (!isAdmin()) return;
+        var body = '<form class="form" id="basePassForm">'
+          + '<p class="form-note">La contraseña base es la que el equipo usará para ingresar tras el restablecimiento, antes de crear la suya propia. Se guarda en la base de datos de la app, no en el código de la página, y solo la ven los administradores.</p>'
+          + '<div><label class="flabel" for="bpValue">Contraseña base *</label><input class="input" id="bpValue" type="text" autocomplete="off" value="' + esc(baseTempPass || "") + '"></div>'
+          + '<div class="form-error" id="formError"></div>'
+          + '<div class="form-actions"><button type="submit" class="btn-save" id="bpSaveBtn">Guardar contraseña base</button></div></form>';
+        openModal("Contraseña base del equipo", body);
+        $("basePassForm").addEventListener("submit", function(ev){
+          ev.preventDefault();
+          var v = $("bpValue").value.trim();
+          if (!v || v.length < 6) { formError("Escribe una contraseña base de al menos 6 caracteres."); return; }
+          if (!requireDb()) return;
+          var btn = $("bpSaveBtn"); btn.disabled = true; btn.textContent = "Guardando…";
+          db.collection("admin_config").doc("claves").set({ base: v, updated_at: new Date().toISOString(), updated_by: currentUser ? currentUser.uid : "" }, { merge: true }).then(function(){
+            baseTempPass = v;
+            closeModal();
+            toast("Contraseña base guardada.");
+            if (view === "panel") render();
+          }).catch(function(err){
+            console.error(err);
+            btn.disabled = false; btn.textContent = "Guardar contraseña base";
+            formError("No se pudo guardar. Revisa la conexión e inténtalo de nuevo.");
+          });
+        });
+        setTimeout(function(){ var f = $("bpValue"); if (f) f.focus(); }, 50);
+      }
+
+      /* ---------- Panel: restablecer contraseñas del equipo ----------
+         Marca a todos los miembros normales (administradores y
+         usuario fantasma fuera) con contraseña temporal en
+         accesos/{uid}: en su próximo ingreso la app los obliga a
+         registrar su pregunta y a crear su contraseña nueva propia.
+         Para que no se ejecute por error, exige TRES avisos en
+         secuencia dentro de la app: Sí → Ejecutar → Sí. Cancelar en
+         cualquiera de los tres no cambia nada. */
+      function openResetPasswordsConfirm(){
+        if (!isAdmin()) return;
+        var targets = PROFILES.filter(function(p){ return p.role !== "admin" && p.email !== GHOST_EMAIL; });
+        /* Aviso 1 de 3 */
+        var body1 = '<p class="form-note" style="font-size:15px;color:#0A0A0A"><strong>¿Estás seguro de querer restablecer las contraseñas del equipo?</strong></p>'
+          + '<p class="form-note">Aviso 1 de 3. Si respondes No, no se hace ningún cambio.</p>'
+          + '<div class="form-actions"><button type="button" class="btn-save" id="rpYes1">Sí</button><button type="button" class="btn-black" id="rpNo1">No</button></div>';
+        openModal("Restablecer contraseñas del equipo", body1);
+        $("rpNo1").addEventListener("click", closeModal);
+        $("rpYes1").addEventListener("click", function(){
+          /* Aviso 2 de 3 */
+          var baseTxt = baseTempPass
+            ? "Esto pondrá la contraseña base " + esc(baseTempPass) + " a todos los miembros del equipo y cada uno deberá cambiarla al ingresar."
+            : "Esto marcará a todos los miembros del equipo con la contraseña temporal y cada uno deberá registrar su pregunta de recuperación y cambiar su contraseña al ingresar.";
+          var body2 = '<p class="form-note" style="font-size:15px;color:#0A0A0A"><strong>' + baseTxt + '</strong></p>'
+            + '<p class="form-note">El contenido y los datos NO se tocan: solo cambian las contraseñas. Se marcarán ' + targets.length + ' cuentas; los administradores y el usuario fantasma quedan fuera. Aviso 2 de 3: si cancelas, no pasa nada.</p>'
+            + '<div class="form-actions"><button type="button" class="btn-save" id="rpGo2">Ejecutar</button><button type="button" class="btn-black" id="rpCancel2">Cancelar</button></div>';
+          openModal("Restablecer contraseñas del equipo", body2);
+          $("rpCancel2").addEventListener("click", closeModal);
+          $("rpGo2").addEventListener("click", function(){
+            /* Aviso 3 de 3 */
+            var body3 = '<p class="form-note" style="font-size:15px;color:#0A0A0A"><strong>¿Realmente vas a ejecutar el restablecimiento?</strong></p>'
+              + '<p class="form-note">Aviso 3 de 3. Solo si respondes Sí se aplica el cambio; con No se cancela sin tocar nada.</p>'
+              + '<div class="form-error" id="formError"></div>'
+              + '<div class="form-actions"><button type="button" class="btn-save" id="rpYes3">Sí</button><button type="button" class="btn-black" id="rpNo3">No</button></div>';
+            openModal("Restablecer contraseñas del equipo", body3);
+            $("rpNo3").addEventListener("click", closeModal);
+            $("rpYes3").addEventListener("click", function(){
+              var btn = this; btn.disabled = true; btn.textContent = "Aplicando…";
+              if (!requireDb()) { btn.disabled = false; btn.textContent = "Sí"; return; }
+              var batch = db.batch();
+              var now = new Date().toISOString();
+              targets.forEach(function(p){
+                batch.set(db.collection("accesos").doc(p.uid), { clave_temporal: true, updated_at: now }, { merge: true });
+              });
+              batch.commit().then(function(){
+                closeModal();
+                toast("Listo: " + targets.length + " cuentas quedaron marcadas con contraseña temporal.");
+              }).catch(function(err){
+                console.error(err);
+                btn.disabled = false; btn.textContent = "Sí";
+                formError("No se pudo aplicar el restablecimiento. Revisa la conexión e inténtalo de nuevo.");
+              });
+            });
+          });
+        });
       }
 
       function setLiveStatus(status){
@@ -2573,7 +3239,7 @@
       }
       function openNoCompModal(a){
         var body = '<form class="form" id="ncForm">'
-          + '<p class="form-note">Vas a marcar <strong>' + esc(a.title) + '</strong> como <strong>No Completado</strong>. Una actividad no completada es por una novedad: explica por qué no se cumplió. Ese texto queda guardado en la actividad y lo ven tú, Anthony y Gio.</p>'
+          + '<p class="form-note">Vas a marcar <strong>' + esc(a.title) + '</strong> como <strong>No Completado</strong>. Una actividad no completada es por una novedad: explica por qué no se cumplió. Ese texto queda guardado en la actividad' + (isAdmin() ? " y lo ven tú, Anthony y Gio" : "") + '.</p>'
           + '<div><label class="flabel" for="ncMotivo">¿Por qué no se cumplió? (novedad) *</label><textarea class="input" id="ncMotivo" placeholder="Ej.: El local estaba cerrado por inventario y no se pudo hacer la visita">' + esc(a.no_completado_motivo || "") + '</textarea></div>'
           + '<div class="form-error" id="formError"></div>'
           + '<div class="form-actions"><button type="submit" class="btn-save" id="ncSaveBtn">Guardar No Completado</button></div></form>';
@@ -3325,6 +3991,7 @@
       /* ---------- view: Panel (solo admin, modo app) ---------- */
       function renderPanel(main){
         if (!isAdmin()) { view = "hoy"; renderHoy(main); return; }
+        loadBaseTempPass();
         var todayAll = state.activities.filter(function(a){ return a.date === TODAY; });
         var sinMarcarHoy = todayAll.filter(function(a){ return !isClosedAct(a); });
         var abiertos = state.reportsResumen.filter(function(r){ return (r.estado || "Recibido") !== "Cerrado"; });
@@ -3381,11 +4048,20 @@
             h += '<div class="panel-row"><span class="pr-main">' + esc(mo.texto) + '</span><span class="panel-count dark">' + mo.n + (mo.n === 1 ? " vez" : " veces") + "</span></div>";
           });
         }
+        /* Restablecer contraseñas del equipo (solo admins) */
+        h += '<div class="sec-head" style="margin-top:1.75rem"><h2>' + secBadge("key", true) + "Contraseñas del equipo</h2></div>"
+          + '<div class="card" style="padding:1rem 1.1rem"><p style="font-size:13.5px;font-weight:600;line-height:1.55;color:var(--dim);margin:0 0 .6rem">Marca a todos los miembros con contraseña temporal: en su próximo ingreso deberán registrar su pregunta de recuperación y crear una contraseña nueva propia antes de entrar. Los administradores y el usuario fantasma quedan fuera.</p>'
+          + '<p style="font-size:13.5px;font-weight:600;margin:0 0 .8rem">Contraseña base para comunicar al equipo: ' + (baseTempPass ? '<strong>' + esc(baseTempPass) + '</strong>' : '<strong>todavía no definida</strong>') + '</p>'
+          + '<div style="display:flex;gap:.5rem;flex-wrap:wrap"><button type="button" class="btn-red" id="resetPassBtn">Restablecer contraseñas del equipo</button><button type="button" class="btn-black" id="basePassBtn">' + (baseTempPass ? "Cambiar contraseña base" : "Definir contraseña base") + '</button></div></div>';
         h += "</section>";
         main.innerHTML = h;
         bindGoto(main);
         var opens = main.querySelectorAll("[data-panel-report]");
         for (var i = 0; i < opens.length; i++) opens[i].addEventListener("click", function(){ handleReportOpen(this.getAttribute("data-panel-report")); });
+        var rpb = document.getElementById("resetPassBtn");
+        if (rpb) rpb.addEventListener("click", openResetPasswordsConfirm);
+        var bpb = document.getElementById("basePassBtn");
+        if (bpb) bpb.addEventListener("click", openBasePassModal);
       }
       /* ---------- view: Perfil (modo app, muestra aprobada) ----------
          Cabecera con foto y datos del perfil personal, y menú por
@@ -3425,7 +4101,7 @@
           + perfilMenuItem("contactos", "phone", "mint", "Contactos", "Teléfonos de oficina, tiendas, zonales y administrativos", 0)
           + perfilMenuItem("organigrama", "layers", "", "Organigrama", "Distritales, zonales y los 200 locales con su ficha", 0)
           + perfilMenuItem("gastos", "wallet", "amber", "Gastos", isAdmin() ? "Movilidad del equipo y total global" : "Registra tu movilidad y alimentación", 0)
-          + perfilMenuItem("descargar", "download", "lav", "Descargar la app", "Instala la Oficina Virtual en tu celular", 0)
+          + ((window.__appInstalledNow && window.__appInstalledNow()) ? "" : perfilMenuItem("descargar", "download", "lav", "Descargar la app", "Instala la Oficina Virtual en tu celular", 0))
           + "</div>";
         if (isAdmin()) {
           var pendN = state.reportsResumen.filter(function(r){ return (r.estado || "Recibido") === "Recibido"; }).length;
@@ -3437,6 +4113,7 @@
             + "</div>";
         }
         h += '<h3 class="app-sec-title">Cuenta</h3><div class="menu-group">'
+          + '<button type="button" class="menu-row" id="perfilRecovery"><span class="ic lav">' + icon("unlock", 19, 2) + '</span><span class="mt"><span class="tt">Pregunta de recuperación</span><span class="ds">' + (recoveryState.has ? "Tu pregunta: " + esc(recoveryState.pregunta) : "Regístrala para recuperar tu contraseña tú mismo") + '</span></span><span class="chev">' + icon("chevR", 18, 2.2) + '</span></button>'
           + '<button type="button" class="menu-row" id="perfilPass"><span class="ic">' + icon("key", 19, 2) + '</span><span class="mt"><span class="tt">Cambiar contraseña</span><span class="ds">Actualiza la contraseña de tu cuenta</span></span><span class="chev">' + icon("chevR", 18, 2.2) + '</span></button>'
           + '<button type="button" class="menu-row" id="perfilLogout"><span class="ic red">' + icon("logout", 19, 2) + '</span><span class="mt"><span class="tt" style="color:var(--accent-ink)">Cerrar sesión</span><span class="ds">Salir de tu cuenta en este dispositivo</span></span></button></div>';
         h += '<div class="help-card"><h3>Cómo funciona el marcado</h3>'
@@ -3447,6 +4124,7 @@
         main.innerHTML = h;
         bindGoto(main);
         $("perfilEditBtn").addEventListener("click", openPerfilModal);
+        var prBtn = $("perfilRecovery"); if (prBtn) prBtn.addEventListener("click", openRecoverySetupModal);
         $("perfilPass").addEventListener("click", function(){ openChangePasswordModal(); });
         $("perfilLogout").addEventListener("click", function(){ signOutSession(false); });
       }
@@ -3678,7 +4356,7 @@
           h += '<section aria-label="Mi objetivo semanal"><div class="sec-head"><h2>' + secBadge("target") + 'Mi objetivo semanal</h2></div>';
           h += '<p style="margin:-.5rem 0 1.25rem;font-size:13.5px;font-weight:600;line-height:1.55;color:var(--dim)">Tu objetivo de la ' + esc(wl.toLowerCase()) + ' es cumplir tus propias actividades semanales. El avance se calcula solo con tus actividades: Completada suma; Pendiente, En curso y No Completado cuentan como por cumplir.</p>';
           if (!me) {
-            h += emptyHTML("target", "Sin actividades esta semana", "No encontramos tu tarjeta en el equipo de esta semana. Si crees que es un error, avísale a Anthony o a Gio.", true);
+            h += emptyHTML("target", "Sin actividades esta semana", "No encontramos tu tarjeta en el equipo de esta semana.", true);
           } else {
             var st = weeklyStatsFor(me.orden, wa);
             h += '<div class="grid-2">' + individualObjectiveCardHTML(me, st, true) + '</div>';
@@ -4016,8 +4694,8 @@
           ? '<img id="pfPreviewImg" src="' + esc(perfilFotoDraft) + '" alt="Tu foto de perfil" style="width:76px;height:76px">'
           : (meM ? avatar(meM, 76) : avatar({ name: myCanonicalName(), color: "#0A0A0A" }, 76));
         var body = '<form class="form" id="perfilForm">'
-          + '<p class="form-note">Este es <strong>tu perfil personal</strong>: lo que pongas aquí se ve cuando alguien toca tu tarjeta en Equipo, y Anthony y Gio lo ven en Datos del equipo. No tiene nada que ver con tus datos administrativos.</p>'
-          + '<div><span style="display:block;margin-bottom:.375rem;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#52525b">Mi nombre</span><p class="input" style="margin:0;background:var(--surface-2);font-weight:700" aria-readonly="true">' + esc(myCanonicalName()) + '</p><p class="form-note" style="margin-top:.4rem">' + esc(meM ? (meM.role || "Equipo de Formación") : "Equipo de Formación") + ' · Tu nombre y tu rol vienen de Datos del equipo y no se editan aquí: si están mal, Anthony o Gio los corrigen ahí.</p></div>'
+          + '<p class="form-note">Este es <strong>tu perfil personal</strong>: lo que pongas aquí se ve cuando alguien toca tu tarjeta en Equipo' + (isAdmin() ? ", y Anthony y Gio lo ven en Datos del equipo" : "") + '. No tiene nada que ver con tus datos administrativos.</p>'
+          + '<div><span style="display:block;margin-bottom:.375rem;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#52525b">Mi nombre</span><p class="input" style="margin:0;background:var(--surface-2);font-weight:700" aria-readonly="true">' + esc(myCanonicalName()) + '</p><p class="form-note" style="margin-top:.4rem">' + esc(meM ? (meM.role || "Equipo de Formación") : "Equipo de Formación") + ' · Tu nombre y tu rol vienen de Datos del equipo y no se editan aquí' + (isAdmin() ? ": si están mal, Anthony o Gio los corrigen ahí" : "") + '.</p></div>'
           + '<div><span style="display:block;margin-bottom:.5rem;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#52525b">Tu foto</span><div class="perfil-photo-row"><span id="pfPreview">' + preview + '</span><label class="rep-photo-btn">' + icon("camera", 15) + 'Subir mi foto<input type="file" id="pfFoto" accept="image/*" class="hidden"></label></div><p class="form-note" style="margin-top:.5rem">La foto se comprime automáticamente para que pese poco.</p></div>'
           + '<div><label class="flabel" for="pfGustos">Qué me gusta</label><textarea class="input" id="pfGustos" placeholder="Ej.: El mar, la fotografía y el vóley.">' + esc(pf.gustos || "") + "</textarea></div>"
           + '<div><label class="flabel" for="pfSigno">Mi signo (opcional)</label><select class="input" id="pfSigno"><option value="">Prefiero no decirlo</option>' + SIGNOS.map(function(s){ return '<option value="' + esc(s) + '"' + (pf.signo === s ? " selected" : "") + ">" + esc(s) + "</option>"; }).join("") + '</select><p class="form-note" style="margin-top:.4rem">Solo si quieres compartirlo: tú lo eliges aquí y se verá en tu perfil de Equipo.</p></div>'
@@ -4829,6 +5507,7 @@
       }
       function renderPanelWeb(main){
         if (!isAdmin()) { view = "hoy"; renderHoyWeb(main); return; }
+        loadBaseTempPass();
         var wa = weekActs();
         var total = wa.length;
         var done = wa.filter(function(a){ return a.status === "completada"; }).length;
@@ -4897,10 +5576,19 @@
         });
         h += "</tbody></table></div>";
         h += '<p style="margin-top:.75rem;font-size:12.5px;font-weight:600;color:var(--dim)">Cumplimiento y completadas se calculan con las actividades de la semana que muestra el tablero; los reportes se cuentan de todo el historial cargado, por la persona que reportó.</p>';
+        /* Restablecer contraseñas del equipo (solo admins) */
+        h += '<div class="sec-head" style="margin-top:2rem"><h2>' + secBadge("key", true) + "Contraseñas del equipo</h2></div>"
+          + '<div class="card" style="padding:1rem 1.1rem"><p style="font-size:13.5px;font-weight:600;line-height:1.55;color:var(--dim);margin:0 0 .6rem">Marca a todos los miembros con contraseña temporal: en su próximo ingreso deberán registrar su pregunta de recuperación y crear una contraseña nueva propia antes de entrar. Los administradores y el usuario fantasma quedan fuera.</p>'
+          + '<p style="font-size:13.5px;font-weight:600;margin:0 0 .8rem">Contraseña base para comunicar al equipo: ' + (baseTempPass ? '<strong>' + esc(baseTempPass) + '</strong>' : '<strong>todavía no definida</strong>') + '</p>'
+          + '<div style="display:flex;gap:.5rem;flex-wrap:wrap"><button type="button" class="btn-red" id="resetPassBtn">Restablecer contraseñas del equipo</button><button type="button" class="btn-black" id="basePassBtn">' + (baseTempPass ? "Cambiar contraseña base" : "Definir contraseña base") + '</button></div></div>';
         h += "</section>";
         main.innerHTML = h;
         var opens = main.querySelectorAll("[data-panel-report]");
         for (var i = 0; i < opens.length; i++) opens[i].addEventListener("click", function(){ handleReportOpen(this.getAttribute("data-panel-report")); });
+        var rpb2 = document.getElementById("resetPassBtn");
+        if (rpb2) rpb2.addEventListener("click", openResetPasswordsConfirm);
+        var bpb2 = document.getElementById("basePassBtn");
+        if (bpb2) bpb2.addEventListener("click", openBasePassModal);
       }
 
       /* ---------- Semana web: Tabla y Kanban ---------- */
@@ -5034,10 +5722,12 @@
             { id: "temas", label: "Temas", ic: "bell" },
             { id: "equipo", label: "Equipo", ic: "users" }
           ]},
-          { label: "App", items: [
-            { id: "descargar", label: "Descargar la app", ic: "download" }
-          ]}
         ];
+        /* Si la app ya está instalada en este equipo, el grupo «App»
+           con la descarga no se muestra. */
+        if (!(window.__appInstalledNow && window.__appInstalledNow())) groups.push({ label: "App", items: [
+          { id: "descargar", label: "Descargar la app", ic: "download" }
+        ]});
         if (isAdmin()) groups.push({ label: "Administración", items: [
           { id: "panel", label: "Panel", ic: "chart" },
           { id: "buzon", label: "Buzón", ic: "inbox" },
@@ -5779,7 +6469,7 @@
         if (!r) return;
         var own = currentUser && r.reporter_uid === currentUser.uid;
         if (!isAdmin() && !own) {
-          openModal("Detalle no disponible", '<p class="form-note">Este reporte es de otro compañero. Solo puedes abrir <strong>tus propios reportes</strong> completos; el detalle de los demás lo revisan Anthony y Gio.</p>');
+          openModal("Detalle no disponible", '<p class="form-note">Este reporte es de otro compañero. Solo puedes abrir <strong>tus propios reportes</strong> completos.</p>');
           return;
         }
         openReportDetail(id, r);
@@ -5819,7 +6509,7 @@
             body += '<form class="form" id="repEstadoForm" style="margin-top:1rem"><div><label class="flabel" for="repEstado">Cambiar estado</label><select class="input" id="repEstado">' + [["Recibido", "Pendiente"], ["En revisión", "En revisión"], ["Cerrado", "Concluido"]].map(function(par){ return '<option value="' + par[0] + '"' + ((resumen.estado || "Recibido") === par[0] ? " selected" : "") + ">" + par[1] + "</option>"; }).join("") + '</select></div><div class="form-actions"><button type="submit" class="btn-save" id="repEstadoBtn">Guardar estado</button></div></form>';
             body += '<p class="form-note" style="margin-top:1rem">Si este reporte está mal o sobra, puedes borrarlo: se elimina con su detalle y sus fotos, y desaparece del historial para todos.</p>' + deleteBlockHTML().replace("Eliminar", "Borrar reporte").replace("Sí, eliminar", "Sí, borrar");
           } else {
-            body += '<p class="form-note" style="margin-top:1rem">Es tu reporte: puedes verlo completo con sus fotos, pero no editarlo. Solo Anthony y Gio pueden cambiar su estado.</p>';
+            body += '<p class="form-note" style="margin-top:1rem">Es tu reporte: puedes verlo completo con sus fotos, pero no editarlo ni cambiar su estado.</p>';
           }
           openModal("Detalle del reporte", body);
           if (isAdmin()) {
@@ -6789,10 +7479,11 @@
           { id: "repositorio", label: "Repositorio de novedades", ic: "box" },
           { id: "datos", label: "Datos del equipo", ic: "idcard" }
         ]});
-        groups.push({ label: "App", items: [
-          { id: "descargar", label: "Descargar la app", ic: "download" },
-          { id: "perfil", label: "Mi perfil", ic: "user" }
-        ]});
+        var appItems = [];
+        /* Si la app ya está instalada en este equipo, no se ofrece descargarla. */
+        if (!(window.__appInstalledNow && window.__appInstalledNow())) appItems.push({ id: "descargar", label: "Descargar la app", ic: "download" });
+        appItems.push({ id: "perfil", label: "Mi perfil", ic: "user" });
+        groups.push({ label: "App", items: appItems });
         return groups;
       }
       function renderDrawer(){
@@ -6918,7 +7609,7 @@
         h += "</div>";
         if (state.contactosError) h += '<div class="rules-note">El directorio todavía no responde desde la base de datos (falta publicar la regla de la colección «contactos» en Firestore). En cuanto esté publicada, los contactos aparecerán aquí automáticamente.</div>';
         if (!all.length) {
-          h += emptyHTML("phone", "Todavía no hay contactos", "El directorio arranca vacío: cuando Anthony pase los teléfonos de oficina, tiendas, zonales y administrativos, aparecerán aquí con su botón de llamada.", false);
+          h += emptyHTML("phone", "Todavía no hay contactos", isAdmin() ? "El directorio arranca vacío: cuando Anthony pase los teléfonos de oficina, tiendas, zonales y administrativos, aparecerán aquí con su botón de llamada." : "El directorio todavía no tiene contactos cargados: cuando estén los teléfonos de oficina, tiendas, zonales y administrativos, aparecerán aquí con su botón de llamada.", false);
         } else if (!list.length) {
           h += emptyHTML("search", "Sin resultados", "Ningún contacto coincide con esa búsqueda o categoría. Prueba con otro nombre, local o área.", true);
         } else {
@@ -6949,7 +7640,7 @@
         for (var j = 0; j < eds.length; j++) eds[j].addEventListener("click", function(){ openContactoModal(this.getAttribute("data-ct-edit")); });
       }
       function openContactoModal(id){
-        if (!isAdmin()) { toast("Solo Anthony y Gio pueden editar el directorio de contactos.", true); return; }
+        if (!isAdmin()) { toast("Tu cuenta es de solo lectura: no puedes editar el directorio de contactos.", true); return; }
         var c = id ? contactoById(id) : null;
         var catOpts = CONTACT_CATS.map(function(cat){ return '<option value="' + esc(cat) + '"' + (c && c.categoria === cat ? " selected" : "") + ">" + esc(cat) + "</option>"; }).join("");
         var body = '<form class="form" id="ctForm">'
@@ -6990,7 +7681,13 @@
       function renderGastos(main){
         if (!currentProfile) { main.innerHTML = ""; return; }
         var mine = myMemberOrden();
-        var all = state.gastos || [];
+        /* El usuario fantasma solo ve sus propios gastos de prueba
+           (marcados con su uid) y los suyos no aparecen en las
+           listas ni en los totales de nadie más. */
+        var all = (state.gastos || []).filter(function(g){
+          if (currentProfile.ghost) return g.ghost_uid === (currentUser ? currentUser.uid : "__sin-sesion__");
+          return !g.ghost_uid;
+        });
         var admin = isAdmin();
         var visible = admin ? all.slice() : all.filter(function(g){ return g.member_id === mine; });
         var totalGlobal = all.reduce(function(s, g){ return s + (Number(g.monto) || 0); }, 0);
@@ -7075,6 +7772,7 @@
             memberId = Number(mvSel);
           }
           var data = { member_id: memberId, concepto: concepto, monto: monto, fecha: fecha, categoria: document.getElementById("gsCat").value, updated_at: new Date().toISOString() };
+          if (currentProfile && currentProfile.ghost) data.ghost_uid = currentUser ? currentUser.uid : "";
           if (!g) { data.created_by = currentUser ? currentUser.uid : ""; data.created_at = data.updated_at; }
           var btn = document.getElementById("gsSaveBtn"); btn.disabled = true; btn.textContent = "Guardando…";
           var req = g ? db.collection("gastos").doc(String(g.id)).update(data) : db.collection("gastos").add(data);
@@ -7312,7 +8010,7 @@
             return normName((c.nombre || "") + " " + (c.cargo || "") + " " + (c.local || "") + " " + (c.categoria || "")).indexOf(q) !== -1;
           });
           if (!manual.length) {
-            h += emptyHTML("phone", "Todavía no hay contactos de Oficina", "Este directorio lo pasa Anthony aparte y sigue vacío. Tiendas, Zonales y Administrativos ya están cargados desde el organigrama; un admin también puede agregar contactos de Oficina con el botón Agregar.", false);
+            h += emptyHTML("phone", "Todavía no hay contactos de Oficina", isAdmin() ? "Este directorio lo pasa Anthony aparte y sigue vacío. Tiendas, Zonales y Administrativos ya están cargados desde el organigrama; un admin también puede agregar contactos de Oficina con el botón Agregar." : "Todavía no hay contactos de Oficina cargados. Tiendas, Zonales y Administrativos ya están cargados desde el organigrama.", false);
           } else {
             h += '<div class="ct-list">';
             manual.forEach(function(c){
