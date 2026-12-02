@@ -1,27 +1,15 @@
 {
-  "name": "Virtual Office",
-  "short_name": "Office V",
+  "name": "Oficina Virtual Formación",
+  "short_name": "Oficina Virtual",
+  "description": "Oficina Virtual de Formación — planificación, contactos y organigrama del equipo.",
   "start_url": ".",
   "scope": ".",
   "display": "standalone",
-  "background_color": "#111111",
-  "theme_color": "#111111",
+  "background_color": "#F4F4F5",
+  "theme_color": "#1F1F23",
   "icons": [
-    {
-      "src": "icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png"
-    },
-    {
-      "src": "icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png"
-    },
-    {
-      "src": "icon-maskable-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
-    }
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }
