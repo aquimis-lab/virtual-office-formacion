@@ -829,9 +829,9 @@
       html.app-mode .app-nav-btn{min-height:3.05rem;border-radius:12px;font-size:10.5px;font-weight:700;color:#6e6e78;gap:1px;padding:.3rem .15rem}
       html.app-mode .app-nav-btn.active{background:var(--accent-soft);color:var(--accent-ink)}
       html.app-mode .app-nav-badge{top:1px;right:calc(50% - 20px);min-width:17px;height:17px;padding:0 4px;font-size:10px;box-shadow:0 0 0 2px #fff}
-      html.app-mode main{padding-top:.85rem;padding-bottom:calc(5.2rem + env(safe-area-inset-bottom))}
-      html.app-mode .fab{bottom:calc(4.6rem + env(safe-area-inset-bottom))}
-      html.app-mode .toast{bottom:calc(5.1rem + env(safe-area-inset-bottom))}
+      html.app-mode main{padding-top:.85rem;padding-bottom:calc(4.5rem + env(safe-area-inset-bottom))}
+      html.app-mode .fab{bottom:calc(1.1rem + env(safe-area-inset-bottom))}
+      html.app-mode .toast{bottom:calc(4.9rem + env(safe-area-inset-bottom))}
       /* Tipografía pequeña y superficies ligeras */
       html.app-mode .sec-head{margin-bottom:.9rem}
       html.app-mode .sec-head h2{font-size:16.5px;font-weight:800;gap:.55rem}
@@ -1364,7 +1364,20 @@
       html.app-mode .hero-nav button{background:rgba(255,255,255,.13);color:#fff}
       html.app-mode .hero-nav button:hover{background:var(--accent);color:#fff}
       html.app-mode .hero h1{color:#fff}
-      html.app-mode .drawer-btn{display:flex;width:2.3rem;height:2.3rem;align-items:center;justify-content:center;border-radius:50%;background:rgba(255,255,255,.13);color:#fff;flex-shrink:0}
+      html.app-mode .drawer-btn{display:flex;width:2rem;height:2rem;align-items:center;justify-content:center;border-radius:50%;background:rgba(255,255,255,.13);color:#fff;flex-shrink:0}
+      /* Franja superior fina (corrección de Anthony, 2026-12-01): una sola
+         fila — botón de menú, flechas ‹ › de semana, título de la vista,
+         «Formación» y la píldora «En vivo» pequeña a la derecha. Sin el
+         bloque grafito grueso de antes; el contenido gana ese espacio. */
+      html.app-mode .hero-outer{padding:.3rem .55rem}
+      html.app-mode .hero-inner{padding:0}
+      html.app-mode .hero-top{flex-direction:row;flex-wrap:nowrap;align-items:center;justify-content:flex-start;gap:.4rem}
+      html.app-mode .hero-nav{flex-wrap:nowrap;gap:.25rem}
+      html.app-mode .hero-nav button{width:1.9rem;height:1.9rem}
+      html.app-mode .hero-nav .hoy-btn{width:auto;height:auto;padding:.35rem .6rem;font-size:.72rem;margin-left:0}
+      html.app-mode .hero h1{flex:1 1 auto;min-width:0;margin:0;font-size:14.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      html.app-mode .hero-badge{flex-shrink:0;margin:0;font-size:9px;letter-spacing:.07em;padding:.26rem .5rem;white-space:nowrap}
+      html.app-mode .hero .live-pill{flex-shrink:0;font-size:9.5px;padding:.26rem .5rem;gap:.35rem;white-space:nowrap}
 
       /* ---------- Menú lateral (drawer) estilo GDN ---------- */
       .gdn-backdrop{position:fixed;inset:0;background:rgba(10,10,12,.52);z-index:80}
@@ -1598,10 +1611,6 @@
         <div class="hero-inner">
           <div class="hero-top">
             <button type="button" class="drawer-btn" id="drawerBtn" aria-label="Abrir el menú principal"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg></button>
-            <div class="hero-title-group">
-              <p class="hero-badge"><span class="dot" aria-hidden="true"></span>Formación y Desarrollo</p>
-              <span class="live-pill connecting is-hidden" id="livePill"><span class="ldot" aria-hidden="true"></span><span id="liveText">Conectando en vivo…</span></span>
-            </div>
             <div class="hero-nav">
               <button type="button" id="weekPrev" aria-label="Semana anterior"></button>
               <button type="button" id="weekNext" aria-label="Semana siguiente"></button>
@@ -1625,8 +1634,10 @@
                 </div>
               </div>
             </div>
+            <h1 id="weekTitle">Semana</h1>
+            <p class="hero-badge"><span class="dot" aria-hidden="true"></span>Formación</p>
+            <span class="live-pill connecting is-hidden" id="livePill"><span class="ldot" aria-hidden="true"></span><span id="liveText">Conectando en vivo…</span></span>
           </div>
-          <h1 id="weekTitle">Semana</h1>
           <div class="hero-stats">
             <div class="ring" role="img" id="ringWrap">
               <svg viewBox="0 0 84 84" aria-hidden="true">
@@ -1659,7 +1670,6 @@
     <main class="wrap" id="main"></main>
 
     <button type="button" class="fab" id="fab"></button>
-    <nav class="app-nav" id="appNav" aria-label="Navegación principal de la app"></nav>
     </div>
     <!-- Menú lateral estilo GDN (modo app): cabecera grafito con
          foto/nombre/cargo, secciones y Cerrar sesión en rojo. El
