@@ -2422,7 +2422,7 @@
           teardownLive(); /* ninguna escucha de esta sesión sobrevive al cierre: el próximo ingreso las crea de cero */
           pendingLoginPass = "";
           accessCheckedFor = null;
-          recoveryState = { known: false, has: false, pregunta: "" };
+          recoveryState = { known: false, has: false, pregunta: "", vault: "" };
           baseTempPass = null;
           basePassLoadTried = false;
           updateLockUI(); showGate();
@@ -2542,7 +2542,7 @@
       var GHOST_EMAIL = "usuario.fantasma@formacion.ec";
       var GHOST_NAME = "Usuario Fantasma";
       var pendingLoginPass = "";
-      var recoveryState = { known: false, has: false, pregunta: "" };
+      var recoveryState = { known: false, has: false, pregunta: "", vault: "" };
       var accessCheckedFor = null;
       var tempFlow = null;
       var ghostSeedTried = false;
@@ -2579,7 +2579,7 @@
             email: currentUser ? currentUser.email : "",
             updated_at: new Date().toISOString()
           }, { merge: true }).then(function(){
-            recoveryState = { known: true, has: true, pregunta: pregunta };
+            recoveryState = { known: true, has: true, pregunta: pregunta, vault: vault };
           });
         });
       }
@@ -2694,7 +2694,7 @@
           + '<p class="setup-sub">No puedes quedarte con la contraseña temporal: escribe una contraseña nueva, solo tuya, de al menos 6 caracteres. Con ella entrarás de ahora en adelante.</p>'
           + '<form class="form" id="suPassForm">'
           + '<input type="text" name="username" autocomplete="username" value="' + esc(currentUser.email || "") + '" readonly tabindex="-1" aria-hidden="true" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none">'
-          + (needCurField ? '<div><label class="flabel" for="suCurPass">Contraseña actual (la temporal)</label><input class="input" id="suCurPass" type="password" name="current-password" autocomplete="current-password"></div>' : "")
+          + (needCurField ? '<div><label class="flabel" for="suCurPass">Contraseña actual (la temporal)</label><input class="input" id="suCurPass" type="password" name="current-password" autocomplete="current-password"><p class="form-note" style="margin-top:.35rem">Si en un intento anterior ya creaste tu contraseña nueva, esa ya es tu contraseña actual: escríbela a ella aquí.</p></div>' : "")
           + '<div><label class="flabel" for="suNewPass">Contraseña nueva</label><input class="input" id="suNewPass" type="password" name="new-password" autocomplete="new-password" placeholder="Al menos 6 caracteres"></div>'
           + '<div><label class="flabel" for="suNewPass2">Repite la contraseña nueva</label><input class="input" id="suNewPass2" type="password" name="new-password-repeat" autocomplete="new-password"></div>'
           + '<div class="form-error" id="suError" role="alert"></div>'
@@ -2711,14 +2711,24 @@
              acaba de ingresar, esa clave ES su actual, la haya
              tecleado de nuevo o no). Si un intento anterior ya le
              cambió la contraseña, la ya aplicada también cuenta: la
-             temporal dejó de ser su contraseña en ese momento. */
+             temporal dejó de ser su contraseña en ese momento.
+             Última candidata: la contraseña sellada en su propia
+             bóveda de recuperación. Quien ya completó el cambio en
+             un intento anterior pero quedó con la marca temporal
+             encendida tiene en la bóveda su contraseña ACTUAL (la
+             bóveda solo sella claves propias, nunca la temporal), y
+             acaba de escribir su respuesta en el paso anterior de
+             este mismo flujo: con ella la app puede abrir la bóveda
+             y reautenticar sin que la persona tenga que adivinar
+             qué escribir como «actual». Sin esto, ese caso moría
+             aquí: escribía la temporal, ya inválida, y cada error
+             caía en el mensaje genérico de conexión. */
           var candidates = [];
           [typedCur, pendingLoginPass, changedPass].forEach(function(c){ if (c && candidates.indexOf(c) === -1) candidates.push(c); });
-          if (!candidates.length) { setupError("Escribe tu contraseña actual (la temporal)."); return; }
-          if (!changedPass && candidates.length === 1 && nw === candidates[0]) { setupError("La contraseña nueva debe ser distinta de la temporal."); return; }
           var btn = $("suPassBtn"); btn.disabled = true; btn.textContent = "Guardando…";
           setupError("");
           var vaultFailed = false, flagFailed = false;
+          var vaultPass = "";
           var reauth = function(list){
             var c = list[0];
             var cred = firebase.auth.EmailAuthProvider.credential(currentUser.email, c);
@@ -2727,44 +2737,72 @@
               throw err;
             });
           };
-          var chain;
-          if (changedPass && nw === changedPass) {
-            /* Reintento tras un fallo posterior al cambio: la
-               contraseña ya ES esta; no se vuelve a cambiar ni a
-               reautenticar, solo se completa lo que faltó. */
-            chain = Promise.resolve();
-          } else {
-            chain = reauth(changedPass ? [changedPass] : candidates).then(function(curOk){
-              if (nw === curOk) throw { code: "app/same-as-current" };
-              return currentUser.updatePassword(nw).then(function(){
-                changedPass = nw;
-                pendingLoginPass = nw;
-              });
-            });
+          var prep = Promise.resolve();
+          if (!changedPass && recoveryState.vault && tempFlow && tempFlow.answerNorm) {
+            prep = decryptRecoveryVault(currentUser.uid, tempFlow.answerNorm, recoveryState.vault).then(function(p){
+              if (p) {
+                vaultPass = p;
+                if (candidates.indexOf(p) === -1) candidates.push(p);
+              }
+            }).catch(function(e){ console.error(e); });
           }
-          chain.then(function(){
-            return saveRecoveryDoc(currentUser.uid, tempFlow.pregunta, tempFlow.answerNorm, nw).catch(function(e){ console.error(e); vaultFailed = true; });
-          }).then(function(){
-            return clearTempFlag(currentUser.uid).catch(function(e){
-              console.error(e);
-              /* Un reintento con una pausa corta: en el celular la
-                 conexión suele recuperarse sola en segundos. */
-              return new Promise(function(res){ setTimeout(res, 1500); }).then(function(){
-                return clearTempFlag(currentUser.uid);
-              }).catch(function(e2){ console.error(e2); flagFailed = true; });
+          prep.then(function(){
+            if (!candidates.length) throw { code: "app/no-current" };
+            if (!changedPass && candidates.length === 1 && nw === candidates[0] && candidates[0] !== vaultPass) throw { code: "app/same-as-current" };
+            var chain;
+            if (changedPass && nw === changedPass) {
+              /* Reintento tras un fallo posterior al cambio: la
+                 contraseña ya ES esta; no se vuelve a cambiar ni a
+                 reautenticar, solo se completa lo que faltó. */
+              chain = Promise.resolve();
+            } else {
+              chain = reauth(changedPass ? [changedPass] : candidates).then(function(curOk){
+                if (nw === curOk) {
+                  if (vaultPass && curOk === vaultPass) {
+                    /* La «nueva» que escribió ES la contraseña que
+                       ya quedó aplicada en el intento anterior (la
+                       de su bóveda): no hay nada que cambiar, solo
+                       falta sellar y apagar la marca. */
+                    changedPass = nw;
+                    pendingLoginPass = nw;
+                    return;
+                  }
+                  throw { code: "app/same-as-current" };
+                }
+                return currentUser.updatePassword(nw).then(function(){
+                  changedPass = nw;
+                  pendingLoginPass = nw;
+                });
+              });
+            }
+            return chain.then(function(){
+              return saveRecoveryDoc(currentUser.uid, tempFlow.pregunta, tempFlow.answerNorm, nw).catch(function(e){ console.error(e); vaultFailed = true; });
+            }).then(function(){
+              return clearTempFlag(currentUser.uid).catch(function(e){
+                console.error(e);
+                /* Un reintento con una pausa corta: en el celular la
+                   conexión suele recuperarse sola en segundos. */
+                return new Promise(function(res){ setTimeout(res, 1500); }).then(function(){
+                  return clearTempFlag(currentUser.uid);
+                }).catch(function(e2){ console.error(e2); flagFailed = true; });
+              });
+            }).then(function(){
+              closeSetupOverlay();
+              if (flagFailed) toast("Tu contraseña nueva quedó guardada. Si al ingresar te vuelve a pedir crearla, escribe como actual tu contraseña nueva, no la temporal.", true);
+              else if (vaultFailed) toast("Listo: tu contraseña nueva quedó guardada. Tu pregunta de recuperación no se actualizó; regístrala de nuevo desde tu perfil.", true);
+              else toast("Listo: tu contraseña nueva quedó guardada. Bienvenido.");
+              render();
             });
-          }).then(function(){
-            closeSetupOverlay();
-            if (flagFailed) toast("Tu contraseña nueva quedó guardada. Si al ingresar te vuelve a pedir crearla, escribe como actual tu contraseña nueva, no la temporal.", true);
-            else if (vaultFailed) toast("Listo: tu contraseña nueva quedó guardada. Tu pregunta de recuperación no se actualizó; regístrala de nuevo desde tu perfil.", true);
-            else toast("Listo: tu contraseña nueva quedó guardada. Bienvenido.");
-            render();
           }).catch(function(err){
             console.error(err);
             btn.disabled = false; btn.textContent = "Guardar y entrar";
-            if (err && err.code === "app/same-as-current") setupError("La contraseña nueva debe ser distinta de la temporal.");
+            if (err && err.code === "app/no-current") setupError("Escribe tu contraseña actual (la temporal).");
+            else if (err && err.code === "app/same-as-current") setupError("La contraseña nueva debe ser distinta de la temporal.");
             else if (err && (err.code === "auth/wrong-password" || err.code === "auth/invalid-credential")) setupError("La contraseña actual no es correcta. Si ya creaste tu contraseña nueva en un intento anterior, escríbela a ella como actual.");
             else if (err && err.code === "auth/weak-password") setupError("La contraseña nueva es muy débil. Usa una más segura.");
+            else if (err && err.code === "auth/too-many-requests") setupError("Demasiados intentos seguidos: el sistema de acceso se protege y se bloquea por unos minutos. Espera un momento sin tocar el botón y luego inténtalo de nuevo.");
+            else if (err && err.code === "auth/network-request-failed") setupError("No se pudo completar el cambio por la conexión. Revisa tu internet e inténtalo de nuevo.");
+            else if (err && (err.code === "auth/requires-recent-login" || err.code === "auth/user-token-expired" || err.code === "auth/invalid-user-token")) setupError("Tu sesión lleva mucho tiempo abierta y este cambio pide un ingreso reciente. Cierra la app por completo, vuelve a abrirla, ingresa de nuevo y repite este paso.");
             else if (changedPass) setupError("Tu contraseña nueva ya quedó guardada; faltó un paso final. Toca «Guardar y entrar» otra vez para terminar.");
             else setupError("No se pudo completar el cambio. Revisa tu conexión e inténtalo de nuevo.");
           });
@@ -2795,7 +2833,7 @@
           if (!currentUser || currentUser.uid !== uid) return;
           var rec = res[0];
           var has = !!(rec.data && rec.data.pregunta && rec.data.vault);
-          recoveryState = { known: rec.ok, has: has, pregunta: has ? rec.data.pregunta : "" };
+          recoveryState = { known: rec.ok, has: has, pregunta: has ? rec.data.pregunta : "", vault: has ? (rec.data.vault || "") : "" };
           var temp = !!(res[1] && res[1].clave_temporal === true);
           if (temp) { startTempPasswordFlow(); return; }
           if (rec.ok && !has) showSetupQuestionStep(false);
