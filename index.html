@@ -1883,6 +1883,7 @@
           objectives: SEED_OBJECTIVES.map(function(o){var c={};for(var k in o){if(k!=="docId")c[k]=o[k];}c.id=o.docId;return c;}),
           topics: SEED_TOPICS.map(function(t){var c={};for(var k in t){if(k!=="docId")c[k]=t[k];}c.id=t.docId;return c;}),
           reportsResumen: [],
+          orgLoaded: false,
           datosEquipo: {},
           guiaDoc: null,
           buzon: [],
@@ -2945,14 +2946,112 @@
         });
       }
 
-      function setLiveStatus(status){
+      function setLiveStatus(status, label){
         liveStatus = status;
         var pill = $("livePill"), txt = $("liveText");
         if (!pill) return;
         pill.classList.remove("connecting","error");
         if (status === "live") { txt.textContent = "En vivo · Sincronizado"; }
         else if (status === "error") { pill.classList.add("error"); txt.textContent = "Sin conexión con Firestore"; }
-        else { pill.classList.add("connecting"); txt.textContent = "Conectando en vivo…"; }
+        else { pill.classList.add("connecting"); txt.textContent = label || "Conectando en vivo…"; }
+      }
+      /* ===== Supervisor de sincronización en vivo =====
+         Antes la píldora dependía de un único indicador global: bastaba
+         que UN listener fallara una vez para que quedara en «Sin
+         conexión» para siempre, porque el SDK de Firestore NO reintenta
+         un listener después de llamar a su callback de error (ese
+         listener muere) y el listener sobreviviente solo vuelve a
+         disparar cuando cambian SUS datos — el equipo casi nunca cambia,
+         así que nada regresaba la píldora a «En vivo» aunque el tablero
+         siguiera mostrando datos reales. Ahora cada listener principal
+         tiene su propio estado dentro del supervisor:
+           - si un listener falla, se vuelve a suscribir solo, con
+             esperas crecientes (2 s → 5 s → 10 s → 20 s → 40 s → 60 s);
+           - la píldora solo dice «En vivo · Sincronizado» cuando TODOS
+             los listeners supervisados están activos y los dos centrales
+             (equipo y actividades) ya entregaron al menos una respuesta
+             DEL SERVIDOR (snap.metadata.fromCache === false), no una
+             copia de la caché local;
+           - mientras un listener se está recuperando dice
+             «Reconectando…», y solo pasa a «Sin conexión con Firestore»
+             si un listener central lleva más de 30 s caído o sin
+             entregar una respuesta del servidor;
+           - al volver la app a primer plano o al recuperar la red, los
+             listeners caídos se reintentan al instante (en el teléfono
+             las conexiones en vivo mueren cuando la app pasa a segundo
+             plano; sin esto, la píldora quedaba muerta hasta recargar). */
+      var liveListeners = {};
+      var liveBoardStartAt = 0;
+      var liveTickerOn = false;
+      function liveStart(name, core, subscribe){
+        if (liveListeners[name]) return;
+        var L = { core: !!core, subscribe: subscribe, state: "wait", serverOk: false, downAt: 0, attempts: 0, timer: null, unsub: null };
+        liveListeners[name] = L;
+        try { L.unsub = subscribe(); } catch(e) { console.error(e); liveDown(name, e); }
+        refreshLivePill();
+      }
+      function liveOk(name, snap){
+        var L = liveListeners[name]; if (!L) return;
+        L.state = "ok"; L.attempts = 0; L.downAt = 0;
+        if (snap && snap.metadata && !snap.metadata.fromCache) L.serverOk = true;
+        refreshLivePill();
+      }
+      function liveDown(name, err){
+        console.error(err);
+        var L = liveListeners[name]; if (!L) return;
+        L.state = "down";
+        if (!L.downAt) L.downAt = Date.now();
+        L.serverOk = false;
+        refreshLivePill();
+        var delays = [2000, 5000, 10000, 20000, 40000, 60000];
+        var wait = delays[Math.min(L.attempts, delays.length - 1)];
+        L.attempts++;
+        clearTimeout(L.timer);
+        L.timer = setTimeout(function(){
+          if (!boardStarted || liveListeners[name] !== L || L.state !== "down") return;
+          L.state = "wait";
+          try { L.unsub = L.subscribe(); } catch(e) { console.error(e); liveDown(name, e); }
+          refreshLivePill();
+        }, wait);
+      }
+      function liveRetryNow(){
+        for (var name in liveListeners) {
+          var L = liveListeners[name];
+          if (L.state === "down") {
+            clearTimeout(L.timer);
+            L.attempts = 0;
+            L.state = "wait";
+            try { L.unsub = L.subscribe(); } catch(e) { console.error(e); liveDown(name, e); }
+          }
+        }
+        refreshLivePill();
+      }
+      function refreshLivePill(){
+        var names = Object.keys(liveListeners);
+        if (!names.length) return;
+        var now = Date.now();
+        var allLive = true, anyDown = false, coreBroken = false;
+        names.forEach(function(n){
+          var L = liveListeners[n];
+          if (L.state === "down") {
+            anyDown = true; allLive = false;
+            if (L.core && L.downAt && now - L.downAt > 30000) coreBroken = true;
+          } else if (L.state !== "ok" || (L.core && !L.serverOk)) {
+            allLive = false;
+          }
+          if (L.core && !L.serverOk && liveBoardStartAt && now - liveBoardStartAt > 30000) coreBroken = true;
+        });
+        if (allLive) setLiveStatus("live");
+        else if (coreBroken) setLiveStatus("error");
+        else if (anyDown) setLiveStatus("connecting", "Reconectando…");
+        else setLiveStatus("connecting");
+      }
+      function startLiveSupervisor(){
+        if (liveTickerOn) return;
+        liveTickerOn = true;
+        setInterval(refreshLivePill, 5000);
+        document.addEventListener("visibilitychange", function(){ if (!document.hidden) liveRetryNow(); });
+        window.addEventListener("online", function(){ liveRetryNow(); });
       }
       function toast(msg, isErr){
         var t = $("toast"); t.textContent = msg; t.className = "toast show" + (isErr ? " err" : "");
@@ -2989,21 +3088,21 @@
         boardStarted = true;
         try {
           db = firebase.firestore();
+          liveBoardStartAt = Date.now();
+          startLiveSupervisor();
 
           /* El listener de actividades arranca cuando el roster ya cargó:
              el rol equipo consulta SOLO sus actividades con
              where('member_id','==', su orden) en vez de traer toda la
              colección; los admins traen todo. Esto es lo que exigen las
              reglas permanentes de Firestore. */
-          function startActivitiesListener(){
-            if (actListenerStarted) return;
-            actListenerStarted = true;
+          function subscribeActivities(){
             var q = db.collection("actividades");
             if (!isAdmin()) {
               var mine = myMemberOrden();
               q = q.where("member_id", "==", mine != null ? mine : -1);
             }
-            q.onSnapshot(function(snap){
+            return q.onSnapshot(function(snap){
               if (snap.empty) {
                 if (isAdmin()) {
                   seedCollection("actividades", SEED_ACTIVITIES, function(s){ return { title:s.title, detail:s.detail, member_id:s.member_id, date:s.date, place:s.place, deliverable:s.deliverable, status:s.status, priority:s.priority }; });
@@ -3016,25 +3115,33 @@
                 arr.sort(function(a,b){ return a.date<b.date?-1:a.date>b.date?1:(a.title<b.title?-1:1); });
                 state.activities = arr;
               }
-              setLiveStatus("live");
+              liveOk("actividades", snap);
               render();
-            }, function(err){ console.error(err); setLiveStatus("error"); });
+            }, function(err){ liveDown("actividades", err); });
+          }
+          function startActivitiesListener(){
+            if (actListenerStarted) return;
+            actListenerStarted = true;
+            liveStart("actividades", true, subscribeActivities);
           }
 
-          db.collection("equipo").onSnapshot(function(snap){
-            listenersReady++;
-            if (snap.empty) {
-              seedCollection("equipo", SEED_MEMBERS, function(s){ return { orden:s.orden, name:s.name, role:s.role, color:s.color }; });
-            } else {
-              var arr = [];
-              snap.forEach(function(d){ var v=d.data(); arr.push({ id:d.id, orden:v.orden!=null?v.orden:999, name:canonicalMemberName(v.name||""), role:v.role||"", color:v.color||"#0A0A0A" }); });
-              arr.sort(function(a,b){return a.orden-b.orden;});
-              state.members = arr;
-            }
-            startActivitiesListener();
-            setLiveStatus("live");
-            render();
-          }, function(err){ console.error(err); setLiveStatus("error"); });
+          function subscribeEquipo(){
+            return db.collection("equipo").onSnapshot(function(snap){
+              listenersReady++;
+              if (snap.empty) {
+                seedCollection("equipo", SEED_MEMBERS, function(s){ return { orden:s.orden, name:s.name, role:s.role, color:s.color }; });
+              } else {
+                var arr = [];
+                snap.forEach(function(d){ var v=d.data(); arr.push({ id:d.id, orden:v.orden!=null?v.orden:999, name:canonicalMemberName(v.name||""), role:v.role||"", color:v.color||"#0A0A0A" }); });
+                arr.sort(function(a,b){return a.orden-b.orden;});
+                state.members = arr;
+              }
+              startActivitiesListener();
+              liveOk("equipo", snap);
+              render();
+            }, function(err){ liveDown("equipo", err); });
+          }
+          liveStart("equipo", true, subscribeEquipo);
 
           db.collection("objetivos").onSnapshot(function(snap){
             if (snap.empty) {
@@ -3047,16 +3154,23 @@
             render();
           }, function(err){ console.error(err); });
 
-          db.collection("temas").onSnapshot(function(snap){
-            if (snap.empty) {
-              seedCollection("temas", SEED_TOPICS, function(s){ return { title:s.title, detail:s.detail, pinned:!!s.pinned }; });
-            } else {
-              var arr = [];
-              snap.forEach(function(d){ var v=d.data(); arr.push({ id:d.id, title:v.title||"", detail:v.detail||"", pinned:!!v.pinned }); });
-              state.topics = arr;
-            }
-            render();
-          }, function(err){ console.error(err); });
+          /* Temas = Comunicados: listener supervisado, para que un
+             comunicado nuevo siempre llegue en vivo y un fallo de su
+             conexión se recupere solo (ver supervisor más arriba). */
+          function subscribeTemas(){
+            return db.collection("temas").onSnapshot(function(snap){
+              if (snap.empty) {
+                seedCollection("temas", SEED_TOPICS, function(s){ return { title:s.title, detail:s.detail, pinned:!!s.pinned }; });
+              } else {
+                var arr = [];
+                snap.forEach(function(d){ var v=d.data(); arr.push({ id:d.id, title:v.title||"", detail:v.detail||"", pinned:!!v.pinned }); });
+                state.topics = arr;
+              }
+              liveOk("temas", snap);
+              render();
+            }, function(err){ liveDown("temas", err); });
+          }
+          liveStart("temas", false, subscribeTemas);
 
           /* config/editLock (clave antigua) se conserva intacto en
              Firestore, pero ya no se lee ni se usa para editar. */
@@ -3098,13 +3212,39 @@
             if (view === "guia" && (typeof guiaEditing === "undefined" || !guiaEditing)) render();
           }, function(err){ console.error(err); });
 
-          db.collection("reportes_resumen").onSnapshot(function(snap){
+          /* Directorio del Organigrama (config/organigrama): los
+             celulares de locales, zonales, distritales y líderes ya NO
+             van dentro del código de la página — antes cualquier
+             visitante podía leerlos en el fuente público sin iniciar
+             sesión. Ahora se leen de Firestore SOLO con una sesión
+             válida del equipo y llenan los arreglos ORG_* que ya
+             consumen el Organigrama y Contactos. Si el documento aún
+             no existe en la base, los arreglos quedan vacíos y esas
+             vistas muestran su estado vacío. */
+          db.collection("config").doc("organigrama").onSnapshot(function(docSnap){
+            if (docSnap.exists) {
+              var v = docSnap.data() || {};
+              ORG_LOCALES = v.locales || [];
+              ORG_ZONALES = v.zonales || [];
+              ORG_DISTRITALES = v.distritales || [];
+              ORG_LIDERES = v.lideres || [];
+              ORG_PERSONAS_NUEVAS = v.personas || [];
+            }
+            state.orgLoaded = true;
+            if (view === "organigrama" || view === "contactos") render();
+          }, function(err){ console.error(err); state.orgLoaded = true; if (view === "organigrama" || view === "contactos") render(); });
+
+          function subscribeReportesResumen(){
+            return db.collection("reportes_resumen").onSnapshot(function(snap){
             var arr = [];
             snap.forEach(function(d){ var v = d.data(); v.id = d.id; arr.push(v); });
             arr.sort(function(a,b){ return String(b.created_at || "") < String(a.created_at || "") ? -1 : String(b.created_at || "") > String(a.created_at || "") ? 1 : 0; });
             state.reportsResumen = arr;
+            liveOk("reportes", snap);
             if (view === "reporte") render();
-          }, function(err){ console.error(err); });
+            }, function(err){ liveDown("reportes", err); });
+          }
+          liveStart("reportes", false, subscribeReportesResumen);
 
           /* Perfiles personales (colección nueva perfiles/{uid}): la
              foto y «qué me gusta» que
@@ -3170,7 +3310,10 @@
             if (view === "gastos") render();
           }, function(err){ console.error(err); state.gastosLoaded = true; state.gastosError = true; if (view === "gastos") render(); });
 
-          setTimeout(function(){ if (liveStatus==="connecting") setLiveStatus("error"); }, 9000);
+          /* Sin timeout fijo: la píldora la calcula el supervisor de
+             sincronización (refreshLivePill) según el estado real de
+             cada listener, con margen de 30 s antes de declarar error. */
+          refreshLivePill();
         } catch(e) {
           console.error(e);
           setLiveStatus("error");
@@ -7398,32 +7541,32 @@
     </script>
     <script>
       /* ============================================================
-         ORGANIGRAMA — datos reales entregados por Anthony
-         (Organigrama_TIA_GO.xlsx; dataset limpio actualizado con la
-         hoja «Organigrama 2026» del 18-11-2026: celulares de
-         distritales y zonales, líderes y personas del organigrama).
-         DECISIÓN DE CARGA: los datos van EMBEBIDOS en la publicación
-         porque en esta construcción no hay una sesión administradora
-         autenticada para sembrar la colección en Firestore; quedan
-         poblados (no vacíos) y visibles para el equipo con sesión.
-         La cédula de los líderes NO viene en el dataset y NO se
-         carga. Huecos reales del archivo se respetan: donde falta
-         un número se muestra «Sin número registrado»; el número de
-         ADRIANA CATUTO viene incompleto en la fuente (9 dígitos) y
-         se muestra SIN botón de llamada.
-         Formatos: local [cod, sucursal, distrital, zonal, telefono,
-         direccion, sector, fecha_apertura, lider, celular_lider];
+         ORGANIGRAMA — el directorio YA NO viaja dentro del código.
+         Antes estos arreglos iban embebidos en la página publicada y
+         cualquier visitante podía leer en el fuente los celulares
+         personales de líderes, zonales y distritales sin iniciar
+         sesión. Ahora el directorio vive SOLO en Firestore, en el
+         documento config/organigrama, y la app lo lee únicamente con
+         una sesión válida del equipo (mismo patrón que la colección
+         «contactos»): estos arreglos arrancan vacíos y el listener de
+         config/organigrama de initBoardData los llena al ingresar.
+         Si el documento aún no existe en la base, Organigrama y las
+         categorías de Contactos que salen de él muestran su estado
+         vacío hasta que el directorio se cargue en Firestore.
+         Formatos (idénticos a los que consumen las vistas):
+         local [cod, sucursal, distrital, zonal, telefono, direccion,
+         sector, fecha_apertura, lider, celular_lider];
          zonal [nombre, n_locales, celular, nota_cruce];
          distrital [nombre, n_locales, celular];
          lider [nombre, celular, n_locales];
          persona nueva [nombre, celular, numero_incompleto].
-         null = dato no registrado en el archivo.
+         null = dato no registrado en la fuente.
          ============================================================ */
-      var ORG_LOCALES = [[507,"GO SAUCES V","VELIZ VILLAMAR DIEGO JORGE","GODOY VILELA JORGE LUIS","+593 99 150 7507","Cdla. Sauces V Mz. 1461,antes 211-F, Sol 1","NORTE","2024-05-10","COBENA ZAMBRANO KEVIN STALIN",null],[508,"GO ATARAZANA","VELIZ VILLAMAR DIEGO JORGE","PAREDES NAVARRO MARLON REINALDO","+593 99 750 7508","Cdla. Atarazana Mz. J 2 Sol 20, frente a farmacia Cruz Azul","NORTE","2024-06-07","RODRIGUEZ NIETO CARLOS KLEYNER","+593 96 736 1464"],[510,"GO MIRAFLORES","RONQUILLO MEZA RICARDO XAVIER","SORIANO PEREZ LEONARDO JAVIER","+593 98 851 0510","Av. Miraflores 0604 6TA. -7MA, Cdla. Miraflores S. 9 Mz. 28","NORTE","2024-08-09","CRESPIN JAIME JOSE DANIEL","+593 98 689 4729"],[511,"GO BASTION BLOQUE I","RONQUILLO MEZA RICARDO XAVIER","GONZALEZ AVILA RICARDO ALEJANDRO","+593 99 951 1511","Coop. Bastion Popular Arq. Modesto Rivadeneira  y 5ta Peaton","NORTE","2018-10-31","TUMBACO GONZALEZ GEORGE JOEL","+593 98 154 1644"],[512,"GO FLORIDA EDUARDO SOLA FRANCO","RONQUILLO MEZA RICARDO XAVIER","GARCES VERA JESUS HUMBERTO","+593 95 951 2512","Urb. La Florida Av. Eduardo Solá Franco Mz. 410 Sl. 33","NORTE","2018-11-26","PESANTES CANIZARES JORDAN DANIEL","+593 99 871 1766"],[521,"GO GUAYACANES","VELIZ VILLAMAR DIEGO JORGE","PINCAY PONCE BRITANY MICHELLE","+593 96 752 7521","Urb. Guayacanes Mz. 94 SL. 28.","NORTE","2024-08-23","MAJOJO MORAN ADRIANA DENISSE",null],[522,"GO MUCHO LOTE","RONQUILLO MEZA RICARDO XAVIER","GONZALEZ AVILA RICARDO ALEJANDRO","+593 98 052 2522","Mucho Lote 1 Etapa III Mz. 2481 Sl. 32","NORTE","2018-12-10","SUCONOTA POMA ADRIAN MARCELO","+593 98 598 8941"],[523,"GO URDENOR II","RONQUILLO MEZA RICARDO XAVIER","BURGOS GOMEZ JEFFERSON JACINTO","+593 96 852 8523","Urb. Urdenor II Sl. 14 Mz. 1071","NORTE","2024-08-30","GOMEZ MACIAS KATHIUSKA ALEXANDRA","+593 96 788 6269"],[526,"GO URBANOR","RONQUILLO MEZA RICARDO XAVIER","BURGOS GOMEZ JEFFERSON JACINTO","+593 99 052 6526","Cdla. Urbanor SL. 1-2. Mz. 128.","NORTE","2024-09-20","MAYORGA VERGARA DARWIN EDILSON","+593 95 973 4385"],[528,"GO REINA DEL QUINCHE","AGUSTO CASTRO  TELMO EDUARDO","VELEZ GONZALEZ LIZETH ESTEFANIA","+593 99 052 8528","Coop. Reina del Quinche Mz. 3073 Sl. 9","SUR","2019-04-27","ALVEAR CHOEZ JONATHAN JOEL","+593 96 362 6288"],[536,"GO SAUCES III","VELIZ VILLAMAR DIEGO JORGE","PINCAY PONCE BRITANY MICHELLE","+593 99 753 7536","Sauces III Mz. 1402 Sl. 17","NORTE","2019-08-03","PINCAY  JARAMILLO ADRIAN ALEXANDER","+593 99 713 3115"],[537,"GO BASTION BLOQUE 3","RONQUILLO MEZA RICARDO XAVIER","GONZALEZ AVILA RICARDO ALEJANDRO","+593 99 953 7537","Coop. Bastion Popular Mz. 811 Sl. 14","NORTE","2019-07-27","FERNANDEZ FLORIN JEAN VICENTE","+593 99 026 7712"],[539,"GO T DE DAULE","MARTINEZ CHALCO ELIAN ANDRES","CANTOS  VELEZ CARLOS EDUARDO","+593 96 953 9539","Rcto. Los Amarillos, Parroquia Juan Bautista Aguirre,","DAULE","2024-12-07","TUTIVEN SANCHEZ ANGIE DANIELA","+593 95 941 4048"],[542,"GO PUERTO SANTA ANA","VELIZ VILLAMAR DIEGO JORGE","PAREDES NAVARRO MARLON REINALDO","+593 99 154 1542","Urb. Puerto Santa Ana, Calle Pedro Menendez Gilbert","NORTE","2025-01-17","VERA CABRERA JOSEPH ALBERTO","+593 96 272 1468"],[543,"MAS A PUENTE LUCIA","MARTINEZ CHALCO ELIAN ANDRES","CUJILAN MARTILLO DIGNA MORELIA","+593 98 954 3543","Rcto. Puente Lucía vía Petrillo- Mz. 102, Solar 2","DAULE","2025-01-31","---","+593 96 255 4799"],[548,"GO GUANGALA","AGUSTO CASTRO  TELMO EDUARDO","CLAUDETT BANCHON JENNIFFER ESTHER","+593 95 954 9548","Solar y Edificación #1 Mz.","SUR","2025-07-03","JIMENEZ ALVARADO JOEL DAVID","+593 97 970 8448"],[550,"GO LAUREL","MARTINEZ CHALCO ELIAN ANDRES","CANTOS  VELEZ CARLOS EDUARDO","+593 98 825 5550","Recinto el Laurel Av. Arcadia Espinoza Mz. 16 SL 3B,","DAULE","2025-07-04","CHONILLO CALLE SALOMON ISAIAS",null],[553,"GO GUAYACANES GASOLINERA","RONQUILLO MEZA RICARDO XAVIER","CHOEZ GARCIA CANDY JOHANNA","+593 98 821 5553","Urb. Guayacanes SL y Edif. 5 Mz 200 (antes 54).","NORTE","2025-08-02","VILLAMAR CEDENO EVELYN FERNANDA","+593 99 727 9103"],[555,"GO MALVINAS","AGUSTO CASTRO  TELMO EDUARDO","CLAUDETT BANCHON JENNIFFER ESTHER","+593 98 042 5555","Malvinas Mz. C-19 Sl. 12","SUR","2019-12-23","BETANCOURT FREIRE ALLISON NICOLE","+593 95 956 7454"],[560,"GO MARTHA DE ROLDOS MADRIGAL","RONQUILLO MEZA RICARDO XAVIER","BURGOS GOMEZ JEFFERSON JACINTO","+593 98 556 0560","Coop. Madrigal Mz. 246 Sl. 07","NORTE","2020-06-26","MURILLO MOREIRA NELSON ANDRES",null],[561,"GO COOP 7 LAGOS","AGUSTO CASTRO  TELMO EDUARDO","MEDINA ASATAY STEPHANIE MISHELLE","+593 99 756 1561","Coop. 7 Lagos Av. Domingo Comín Mz. 1453 Sl. 11","SUR","2020-06-26","CHOEZ LAPO CRISTOPHER LENIN","+593 98 867 6334"],[564,"GO FCO SEGURA Y ANTEPARA","AGUSTO CASTRO  TELMO EDUARDO","FERNANDEZ BARRE OLGA MARIA","+593 98 056 4564","Francisco Segura entre José Antepara y Garcia Moreno","SUR","2020-08-01","BARRERA MAYORGA JENIFFER VIVIANA","+593 99 916 8021"],[566,"GO PROSPERINA","RONQUILLO MEZA RICARDO XAVIER","SORIANO PEREZ LEONARDO JAVIER","+593 98 256 6566","Prosperina Av. 5ta entre 3era y 4ta Mz. 12 Sl. 6","NORTE","2020-09-16","PILAY BRAVO MEYLIN MELISSA",null],[567,"GO SAUCES VI","VELIZ VILLAMAR DIEGO JORGE","GODOY VILELA JORGE LUIS","+593 98 556 5567","Cdla. Sauces VI  Mz. 1784 Sl. 11","NORTE","2020-09-04","BENAVIDES GILER GUSTAVO ADRIAN","+593 99 023 9784"],[568,"GO GALLEGOS LARA","RONQUILLO MEZA RICARDO XAVIER","GARCES VERA JESUS HUMBERTO","+593 98 056 0568","Precoop. Gallegos Lara Mz. 16-T Sl. 10","NORTE","2020-10-07","GONZALEZ BORJA MANUEL JESUS","+593 98 530 8120"],[570,"GO GUASMO UNION DE BANANEROS","AGUSTO CASTRO  TELMO EDUARDO","VELEZ GONZALEZ LIZETH ESTEFANIA","+593 98 257 2570","Precoop. Unión de Bananeros Mz. 2729 Sl. 6","SUR","2020-09-30","MORAN DOILE ROSA MARIA","+593 98 146 8744"],[571,"GO FERTISA","AGUSTO CASTRO  TELMO EDUARDO","MEDINA ASATAY STEPHANIE MISHELLE","+593 98 257 1571","Precoop. Carlos Guevara Moreno Mz. K Sl. 1","SUR","2020-09-30","YANCE FERNANDEZ ALEXIS GABRIEL","+593 98 526 2686"],[573,"GO PORTETE Y LIZARDO GARCIA","AGUSTO CASTRO  TELMO EDUARDO","SUAREZ GARCIA JENNIFER JACKELINE","+593 99 057 3573","Av. Portete y Lizardo Garcia Mz. 7 Sl. 4","SUR","2020-10-03","QUINTO QUIMIS EVELIN DENISSE","+593 95 949 0910"],[577,"GO MAPASINGUE COOP 24 DE OCTUBRE","RONQUILLO MEZA RICARDO XAVIER","BURGOS GOMEZ JEFFERSON JACINTO","+593 97 957 7577","Mapasingue Este Coop. 24 de Octubre Mz. 38 Sl. 29","NORTE","2020-10-21","CORRAL CANDELL STEPHANIE SEMJANSE","+593 96 078 4071"],[578,"GO JUAN MONTALVO","RONQUILLO MEZA RICARDO XAVIER","CATAGUA LUCAS JHON JAIRON","+593 96 957 9578","Vía a Daule Lotes Cserv Alegría Mz. 1520 Sl. 1","NORTE","2020-10-21","TEJENA VERA GENESIS NICOLE","+593 95 961 2811"],[580,"GO FCO SEGURA Y YAGUACHI","AGUSTO CASTRO  TELMO EDUARDO","ESPINOZA SANTOS MICHAEL EDISON","+593 98 258 0580","Sector Cisne II Fco Segura entre 13ava y 14ava","SUBURBIO","2020-11-30","ORDONEZ GARCIA CRISTINA KIMBERLY","+593 99 934 4044"],[581,"GO 38 Y LOMAS DE SARGENTILLO","AGUSTO CASTRO  TELMO EDUARDO","ESPINOZA SANTOS MICHAEL EDISON","+593 99 766 6581","38ava y Calle B Mz. 645 Sl. 7","SUBURBIO","2020-11-30","VILLAO RODRIGUEZ ANGELA MICHELLE","+593 99 064 9121"],[582,"GO SAUCES VII","VELIZ VILLAMAR DIEGO JORGE","PACHECO VEGA REINALDO ANDRES","+593 97 958 9582","Sauces VII Mz. 1672 Sl. 1","NORTE","2020-12-07","RODRIGUEZ RODRIGUEZ ANDRES MATEO","+593 97 979 9035"],[583,"GO MUCHO LOTE II VICTORIA DEL RIO","RONQUILLO MEZA RICARDO XAVIER","CEVALLOS ANGULO NANCY VIVIANA","+593 98 558 3583","Victoria del Rio Mz. 2908 Sl. 1","NORTE","2020-12-11","VERA HIDROVO MARIUXI MARISOL","+593 95 929 1246"],[584,"GO ESTEROS","AGUSTO CASTRO  TELMO EDUARDO","MEDINA ASATAY STEPHANIE MISHELLE","+593 96 958 4584","Cdla. Los Esteros Mz. 44-A Sl. 87","SUR","2020-12-11","LEON SANCHEZ GABRIELA JACQUELINE","+593 95 945 8055"],[585,"GO VILLA ESPANA SEVILLA","RONQUILLO MEZA RICARDO XAVIER","CEVALLOS ANGULO NANCY VIVIANA","+593 96 958 5585","Cdla. Villa España Etapa Sevilla Mz. 2195 Sl. 16","NORTE","2020-12-11","VILLON MARQUEZ WILTER JAVIER","+593 98 865 8647"],[588,"GO ORQUIDEAS","RONQUILLO MEZA RICARDO XAVIER","CARRASCO FREIRE PEDRO ANDRES","+593 99 758 7588","Cdla. Orquideas Mz. 1036 Sl. 33","NORTE","2021-06-15","IBARRA QUIJIJE JENNIFER NAYELLI","+593 98 558 1022"],[591,"GO HUANCAVILCA","RONQUILLO MEZA RICARDO XAVIER","CARRASCO FREIRE PEDRO ANDRES","+593 99 159 1591","Ciudadela Huancavilca norte Mz. 2302 (F1) villa 4","NORTE","2023-12-24","MARTINEZ ESPINOZA NOEMI SARAY","+593 95 989 4048"],[594,"GO SAUCES VIII","RONQUILLO MEZA RICARDO XAVIER","CHOEZ GARCIA CANDY JOHANNA","+593 98 959 4594","Ciudadela Sauces VIII Mz.1927 SL. 6","NORTE","2023-12-21","POTES AGUIRRE KEVIN MANUEL",null],[706,"GO ALBORADA ETAP 4","RONQUILLO MEZA RICARDO XAVIER","BAQUE REYES LUIS EDUARDO","+593 98 870 8706","Cdla. Alborada 4ta Etapa, SL y Edif. 4 Mz, 142","NORTE","2025-08-03","BALLADAREZ DE LA ESE LUIS ANTONIO",null],[713,"GO SAMANES IV","VELIZ VILLAMAR DIEGO JORGE","GODOY VILELA JORGE LUIS","+593 96 971 3713","Urb. Samanes 4ta Etapa, SL. 26 Mz. 414.","NORTE","2025-07-31","LOZANO IZQUIERDO ALLISON NERINA","+593 95 911 5459"],[714,"GO PASCUALES","RONQUILLO MEZA RICARDO XAVIER","CEVALLOS ANGULO NANCY VIVIANA","+593 97 971 4714","Coop. Asaad Bucaram Sl. 10 Mz. 302.","NORTE","2025-08-03","REINOSO ESCALANTE OSCAR ENRIQUE",null],[715,"GO LA FRAGATA","AGUSTO CASTRO  TELMO EDUARDO","CLAUDETT BANCHON JENNIFFER ESTHER","+593 99 471 5715","Precooperativa 25 de septiembre, sector Guasmo Sur-Oeste,","SUR","2025-08-26","BAQUE VILLALBA MARIA FERNANDA","+593 93 944 1606"],[716,"GO SAUCES II","VELIZ VILLAMAR DIEGO JORGE","PACHECO VEGA REINALDO ANDRES","+593 98 171 6716","Sauces II Solar y Villa 45 Mz 1363 (antes 113-F)","NORTE","2025-08-31","PINCAY  REYES ISAAC JOEL","+593 96 258 3421"],[717,"GO ALBORADA BENJAMIN CARRION","RONQUILLO MEZA RICARDO XAVIER","CHOEZ GARCIA CANDY JOHANNA","+593 96 771 7717","Conjunto Residencial Alborada XI Etapa, Av. Benjamín Carrión","NORTE","2025-08-27","VALLEJO PEREZ EDUARDO BENJAMIN",null],[718,"GO COLINAS DE LA ALBORADA","RONQUILLO MEZA RICARDO XAVIER","CATAGUA LUCAS JHON JAIRON","+593 99 171 8718","Coop. Colinas de la Alborada SL y Edif. 13 Mz. 773.","NORTE","2025-09-13","SOLIS SABANDO ALVIN GERARD","+593 99 836 5619"],[719,"GO PARAISO","RONQUILLO MEZA RICARDO XAVIER","SORIANO PEREZ LEONARDO JAVIER","+593 96 771 7719","Cdla. El Paraiso, Av. Carlos J. Arosemena Sol(20-1)","NORTE","2025-09-19","TOALA LARA GIBSON ARGENIS",null],[720,"GO LA CHALA","AGUSTO CASTRO  TELMO EDUARDO","MEJIA GUALE JUAN JOSE","+593 98 164 2720","Calle Chambers solar 1 y Calle Decima Primera del Solar","SUR","2025-10-17","ALLAUCA GUSQUI OSCAR ANDRES","+593 93 934 0792"],[721,"GO LIZARDO GARCIA Y CHAVEZ FRANCO","AGUSTO CASTRO  TELMO EDUARDO","FERNANDEZ BARRE OLGA MARIA","+593 99 072 1721","Calle Franco Chavez y Lizardo García, Solar y Edificación 3","SUR","2025-10-28","MARTINEZ MEDINA IVANA PAULETTE","+593 98 942 2845"],[722,"GO JUNQUILLAL","MARTINEZ CHALCO ELIAN ANDRES","CANTOS  VELEZ CARLOS EDUARDO","+593 98 972 9722","Rcto. Junquillal Vía Laurel, Parroquian Junquillal","DAULE","2025-09-30","BONILLA AROCA LISSETTE ROCIO","+593 96 723 0574"],[723,"GO SAMANES VI","VELIZ VILLAMAR DIEGO JORGE","GODOY VILELA JORGE LUIS","+593 99 427 2223","Cdla. Samanes Etapa VI, Solar y Edificación #3, Mz 952.","NORTE","2025-10-20","MEDRANDA VELASQUEZ NAYELI PILAR","+593 99 157 7180"],[724,"GO CIUDAD SANTIAGO","MARTINEZ CHALCO ELIAN ANDRES","MUNOZ TROYA ANGEL JOSUE","+593 98 972 4724","Urb. IV Etapa Ciudad Santiago","FORÁNEOS","2025-10-18","---",null],[725,"GO LIMONAL","MARTINEZ CHALCO ELIAN ANDRES","GARCIA VELIZ JENNIFER DENISSE","+593 98 972 9725","Rcto. Limonal 5 Angeles Mz. 3 Sl 14","DAULE","2025-10-31","SANTOS CARPIO JOSE MOISES","+593 99 049 1345"],[726,"GO JARDINES DEL SALADO","AGUSTO CASTRO  TELMO EDUARDO","ESPINOZA SANTOS MICHAEL EDISON","+593 99 472 6726","Coop. Jardines del Salado, SL. # 3 y Mz. 387.","SUBURBIO","2025-12-28","VALDEZ VERGARA EVELYN MELISSA","+593 96 779 3263"],[727,"GO MUCHO LOTE ORQUIDEAS","RONQUILLO MEZA RICARDO XAVIER","GONZALEZ AVILA RICARDO ALEJANDRO","+593 99 072 7727","Cdla. Orquideas, Av. G del Sector 1, SL. #1","NORTE","2025-09-30","FRANCO FERNANDEZ MARILYN BRIGGETTE","+593 98 510 0188"],[728,"GO PASCUALES 5 ESQUINAS","RONQUILLO MEZA RICARDO XAVIER","CEVALLOS ANGULO NANCY VIVIANA","+593 96 798 6728","Coop. Asaad Bucaram Solar y  Av. Principal  SL. # 4, Mz 295.","NORTE","2025-12-29","TRIVINO BRAVO RICARDO ALFREDO","+593 96 724 2906"],[729,"GO ESMERALDAS Y JOSEFINA BARBA","AGUSTO CASTRO  TELMO EDUARDO","FERNANDEZ BARRE OLGA MARIA","+593 99 072 9729","Calle Esmeralda SL. # 44, Mz. 146","SUR","2025-10-30","PAREDES CHAVEZ JAIR ARMANDO","+593 99 482 0091"],[730,"GO TARIFA","MARTINEZ CHALCO ELIAN ANDRES","CUJILAN MARTILLO DIGNA MORELIA","+593 99 133 7300","Calle Abdon Calderon, Lotización","FORÁNEOS","2025-10-29","BEDOYA DE LA CRUZ JORGI YASMANY","+593 99 379 0313"],[731,"GO VERGELES 4 ESQUINAS","RONQUILLO MEZA RICARDO XAVIER","CARRASCO FREIRE PEDRO ANDRES","+593 96 773 7731","Coop. Los Vergeles, SL 42, Mz. 87","NORTE","2025-10-18","AGUIAR TORRES TATIANA NICOLE","+593 99 371 8911"],[732,"GO 11 Y SAN MARTIN","AGUSTO CASTRO  TELMO EDUARDO","ESPINOZA SANTOS MICHAEL EDISON","+593 99 367 3200","Calle San Martín y 11ava, Solar 118","SUBURBIO","2025-10-31","LITARDO DIAZ SONNIA MILENA","+593 96 319 8993"],[733,"GO MUCHO LOTE ISIDRO AYORA","RONQUILLO MEZA RICARDO XAVIER","GONZALEZ AVILA RICARDO ALEJANDRO","+593 96 773 7733","Tercera Etapa del Programa Habitacional Mucho","NORTE","2025-11-10","PAREDES MOROCHO DIANA NICOLE","+593 98 368 6167"],[734,"GO CDLA 9 DE OCTUBRE","AGUSTO CASTRO  TELMO EDUARDO","MARTINEZ FERNANDEZ LUIS ERNESTO","+593 96 773 7734","Ciudadela 9 de Octubre, Solar 3  Mz 36","SUR","2025-10-31","CADENA SANCHEZ NAYELLY GERALDINE","+593 98 518 8511"],[735,"GO LA SAIBA","AGUSTO CASTRO  TELMO EDUARDO","MARTINEZ FERNANDEZ LUIS ERNESTO","+593 96 773 7735","Urbanización La Saiba, Solar 12 Mz 22.","SUR","2025-11-10","SELLAN DOMINGUEZ MELANI NAOMI","+593 99 676 5852"],[736,"GO 4 DE NOVIEMBRE Y LA 15","AGUSTO CASTRO  TELMO EDUARDO","MEJIA GUALE JUAN JOSE","+593 99 073 6736","Ubicado en la Calle 4 de noviembre entre Yaguachi y Calle 15","SUR","2025-10-31","LARREATEGUI RODRIGUEZ ANIBAL JOSEPH","+593 99 145 5363"],[737,"GO ALBORADA ETAP 9","RONQUILLO MEZA RICARDO XAVIER","BAQUE REYES LUIS EDUARDO","+593 98 263 2637","La Alborada Novena Etapa, Av. Demetrio Aguilar","NORTE","2025-12-19","CARVACHE TUTIVEN EDUARDO LEANDRO",null],[738,"GO VILLA BONITA","MARTINEZ CHALCO ELIAN ANDRES","MUNOZ TROYA ANGEL JOSUE","+593 98 100 2797","Zona 9 del programa habitacional \"Mi Lote\"","FORÁNEOS","2025-12-19","JIMENEZ RUIZ CHRISTOPHER JAREN","+593 99 236 2743"],[739,"GO BARRIO DEL SEGURO AV MEXICO","AGUSTO CASTRO  TELMO EDUARDO","MARTINEZ FERNANDEZ LUIS ERNESTO","+593 96 773 7739","Av. 11 Pedro Alberto Spencer Herrera, Calle Mexico y  la D","SUR","2025-11-29","GUERRERO RAMIREZ EDWIN JAREN","+593 98 260 8163"],[740,"GO FCO SEGURA Y LA 9NA","AGUSTO CASTRO  TELMO EDUARDO","MEJIA GUALE JUAN JOSE","+593 98 174 1740","Calles 9na, entre Cristobal Colón y Francisco Segura,","SUR","2025-11-21","SUAREZ ORTEGA JOSSELYN PAMELA","+593 96 365 3538"],[741,"GO SAUCES V JOSE LUIS TAMAYO","VELIZ VILLAMAR DIEGO JORGE","PINCAY PONCE BRITANY MICHELLE","+593 99 774 7741","Cdla. Sauces V, Av. Antonio Parra Velasco","NORTE","2025-11-22","WILA ALVARADO JOSE ANDRES","+593 99 175 5372"],[742,"GO SAUCES III ANTONIO PARRA","VELIZ VILLAMAR DIEGO JORGE","PACHECO VEGA REINALDO ANDRES","+593 98 074 0742","Urb. Sauces 3, Calle Antonio Parra Velasco","NORTE","2025-12-04","QUISPE SAAVEDRA VANESSA ESTEFANIA","+593 96 377 8074"],[743,"GO BARRIO DEL SEGURO","AGUSTO CASTRO  TELMO EDUARDO","MARTINEZ FERNANDEZ LUIS ERNESTO","+593 96 774 7743","Cdla. de las Américas, Calle Nicolas Augusto Gonzales","SUR","2025-12-24","GUERRA QUIMI GENESIS ALEXANDRA","+593 95 875 9358"],[744,"GO FLORIDA NORTE","RONQUILLO MEZA RICARDO XAVIER","GARCES VERA JESUS HUMBERTO","+593 99 774 7744","Urb. La Florida, Calle Eduardo Sola Franco","NORTE","2025-12-20","HERRERA TORO MARIA DE LOS ANGELES","+593 96 912 6567"],[745,"GO CEIBOS SANTA CECILIA","RONQUILLO MEZA RICARDO XAVIER","SORIANO PEREZ LEONARDO JAVIER","+593 98 174 1745","Calle 7ma y Av. Central, Cdla. Santra Cecilia","NORTE","2025-11-20","SORIANO MONSERRATE JORGE FERNANDO","+593 97 971 1751"],[746,"GO URDESA NORTE","RONQUILLO MEZA RICARDO XAVIER","SORIANO PEREZ LEONARDO JAVIER","+593 98 174 1746","Calle 3ra de la Cdla. Urdesa Norte entre","NORTE","2025-12-13","MUNOZ LOPEZ SNEIDER JAIR","+593 98 608 0335"],[747,"GO PROSPERINA ALFARO DELGADO","RONQUILLO MEZA RICARDO XAVIER","SORIANO PEREZ LEONARDO JAVIER","+593 99 174 7747","Barrio Crnl. Flavo Alfaro Delgado","NORTE","2025-12-01","SISA  ANDRADE CRISTHIAN JOEL","+593 96 886 1253"],[748,"GO LOS ROSALES","RONQUILLO MEZA RICARDO XAVIER","CATAGUA LUCAS JHON JAIRON","+593 99 474 4748","Coop. Los Shirys","NORTE","2025-11-20","---","+593 98 115 6527"],[749,"GO ESMERALDAS Y MARACAIBO","AGUSTO CASTRO  TELMO EDUARDO","FERNANDEZ BARRE OLGA MARIA","+593 99 174 9749","Calle Maracaibo y Esmeraldas, Av. 6 Esmeraldas","SUR","2025-11-22","ROSAS REYES NICOLE STEFANIA","+593 96 720 6147"],[750,"GO SAUCES VIII AV GABRIEL ROLDOS","RONQUILLO MEZA RICARDO XAVIER","CHOEZ GARCIA CANDY JOHANNA","+593 99 175 1750","Urbanización Sauces VIII, Solar y villa","NORTE","2025-11-28","---",null],[751,"GO DAULE 25 DE JULIO Y JUSTO TORRES","MARTINEZ CHALCO ELIAN ANDRES","GARCIA VELIZ JENNIFER DENISSE","+593 96 775 7751","Coop. de Vivienda Banife","DAULE","2025-12-08","CHUNGA PAZMINO ANGEL RAMON","+599 95 194 0889"],[752,"GO REINA DEL QUINCHE CARLOS BRIONES","AGUSTO CASTRO  TELMO EDUARDO","VELEZ GONZALEZ LIZETH ESTEFANIA","+593 98 875 2752","Coop. Union Bananeros","SUR","2025-11-29","FRUTOS TOBAR ERICK ADRIAN","+593 97 957 4078"],[753,"GO GUAYACANES ANTONIO PARRA","VELIZ VILLAMAR DIEGO JORGE","PINCAY PONCE BRITANY MICHELLE","+593 96 775 3753","Cdla. Guayacanes. 2da Etapa","NORTE","2025-12-14","CARRILLO GUNSHA ANGIE FIORELLA",null],[754,"GO FCO SEGURA Y GUERRERO VALENZUELA","AGUSTO CASTRO  TELMO EDUARDO","MEJIA GUALE JUAN JOSE","+593 96 757 5754","Calle Fco Segura y Guerreo Valenzuela Esquina","SUR","2025-12-14","MENA DELGADO ERICK LEONARDO","+593 98 917 9095"],[755,"GO ORQUIDEAS JARDIN BOTANICO","RONQUILLO MEZA RICARDO XAVIER","CARRASCO FREIRE PEDRO ANDRES","+593 99 757 5755","Calle Sector III de La Urbanización Las Orquídeas","NORTE","2025-12-01","DELGADO TOAREZ SANDRA ARATXA","+593 98 434 7021"],[756,"GO DAULE AV VICENTE PIEDRAHITA","MARTINEZ CHALCO ELIAN ANDRES","GARCIA VELIZ JENNIFER DENISSE","+593 98 975 9756","Calle parroquia Urbana Banife","DAULE","2025-12-24","---",null],[757,"GO HUGO CORTEZ","AGUSTO CASTRO  TELMO EDUARDO","MEDINA ASATAY STEPHANIE MISHELLE","+593 98 075 0757","Precooperativa Los Jazmines Y Av. 10D SE Hugo Cortez","SUR","2025-12-29","LUQUE GAMEZ DENISSE ISABEL","+593 96 797 2488"],[758,"GO JACOBO BUCARAM","AGUSTO CASTRO  TELMO EDUARDO","CLAUDETT BANCHON JENNIFFER ESTHER","+593 98 175 1758","Av. 14 SO Club deportivo Everest y la Calle 47","SUR","2025-12-30","FIGUEROA MOREIRA MICHAEL STALYN","+593 99 663 0813"],[759,"GO BATALLON","AGUSTO CASTRO  TELMO EDUARDO","ESPINOZA SANTOS MICHAEL EDISON","+593 99 075 9759","Chordeleg y Valencia Entre la 42AVA y 43AVA.","SUBURBIO","2025-12-26","MONTIEL PILLIZA JOMIRA ELOISA","+593 98 833 6487"],[760,"GO DURAN ABEL GILBERT","VELIZ VILLAMAR DIEGO JORGE","PAREDES NAVARRO MARLON REINALDO","+593 98 076 0760","Calle Programa “Doctor Abel Gilbert Pontón","DURAN","2025-12-14","GARCIA MURILLO JEFFERSON JOEL","+593 98 559 3070"],[761,"GO HUANCAVILCA SUR","AGUSTO CASTRO  TELMO EDUARDO","CLAUDETT BANCHON JENNIFFER ESTHER","+593 99 706 7061","Ciudadela Huancavilca","SUR","2025-12-19","SALAZAR LIGORGURO JARY JOEL","+593 99 813 7871"],[762,"GO ALBORADA ETAP 6","RONQUILLO MEZA RICARDO XAVIER","BURGOS GOMEZ JEFFERSON JACINTO","+593 98 976 2762","Urbanización Conjunto Residencial Alborada","NORTE","2025-12-01","ASPIAZU PITA OSCAR JOSUE","+593 96 018 0488"],[763,"GO 11 Y COLOMBIA","AGUSTO CASTRO  TELMO EDUARDO","MEJIA GUALE JUAN JOSE","+593 98 976 3763","Calle Callejón y Onceava.","SUR","2025-12-21","MARINO RUIZ JOHN EDGAR","+593 99 941 5041"],[764,"GO ESMERALDAS Y 9 DE OCTUBRE","VELIZ VILLAMAR DIEGO JORGE","PAREDES NAVARRO MARLON REINALDO","+593 96 976 4764","Calle Esmeraldas Entre 9 De Octubre Y Hurtado","CENTRO","2025-12-12","GUEVARA MARTINEZ GILSON ROLANDO","+593 96 299 3547"],[765,"GO STELLA MARIS AV. ALBERTO SPENCER","AGUSTO CASTRO  TELMO EDUARDO","VELEZ GONZALEZ LIZETH ESTEFANIA","+593 96 976 9765","Precooperativa Derecho de los Pobres","SUR","2025-12-21","CERVANTES BAILON LEYLA EMELY","+593 96 838 8714"],[766,"GO SAMANES VII","RONQUILLO MEZA RICARDO XAVIER","CATAGUA LUCAS JHON JAIRON","+593 98 976 6766","Urbanización los Samanes de la séptima etapa","NORTE","2025-12-22","FERNANDEZ AGUILAR ANTONIO ENRIQUE","+593 98 304 3388"],[767,"GO COOP LOS VERGELES","RONQUILLO MEZA RICARDO XAVIER","CARRASCO FREIRE PEDRO ANDRES","+593 99 476 7767","Cooperativa Los Vergeles","NORTE","2025-12-20","YUQUILEMA YAUTIBUG JOHN MARCK","+593 98 905 1022"],[768,"GO LOS RIOS Y SAN MARTIN","AGUSTO CASTRO  TELMO EDUARDO","SUAREZ GARCIA JENNIFER JACKELINE","+593 99 076 8768","Av. Los Ríos y José de San Martin","SUR","2025-12-22","GARCIA PARRAGA KAREN MICHELL","+593 98 924 1872"],[769,"GO LOS RIOS Y FCO SEGURA","AGUSTO CASTRO  TELMO EDUARDO","FERNANDEZ BARRE OLGA MARIA","+593 99 076 0769","Calle Los Ríos Entre O'Connors y Francisco Segura","SUR","2025-12-21","PARRALES CASTELLANO GARY ANTONIO","+593 96 930 3266"],[770,"GO SAUCES VIII RODOLFO BAQUERIZO","RONQUILLO MEZA RICARDO XAVIER","CHOEZ GARCIA CANDY JOHANNA","+593 99 003 7770","Urbanización Sauces VIII, Av. Rodolfo Baquerizo Nazur","NORTE","2025-12-21","GARCIA REYES JENNIFER STEFANIA","+593 96 405 1988"],[771,"GO PANCHO JACOME","RONQUILLO MEZA RICARDO XAVIER","GARCES VERA JESUS HUMBERTO","+593 96 977 1771","Precooperativa Francisco Jácome (Comité B. Horizonte).","NORTE","2025-12-30",null,null],[772,"GO URDESA CENTRAL","RONQUILLO MEZA RICARDO XAVIER","SORIANO PEREZ LEONARDO JAVIER","+593 99 770 7772","Av. Las Monjas Y Calle Segunda De La Ciudadela Urdesa Centra","NORTE","2025-12-30","GARCIA FLORES KAREN ARACELY","+593 99 057 7854"],[773,"GO DURAN LOS HELECHOS","VELIZ VILLAMAR DIEGO JORGE","PAREDES NAVARRO MARLON REINALDO","+593 97 977 3773","Ubicado En La Cooperativa De Vivienda “Dos De Mayo”.","DURAN","2025-12-30","HIDALGO CHAVEZ CHARLIE OSCAR",null],[774,"GO HUGO CORTEZ CASITAS DEL GUASMO","AGUSTO CASTRO  TELMO EDUARDO","MEDINA ASATAY STEPHANIE MISHELLE","+593 99 006 7774","Ubicado En La Precooperativa Casitas Del Guasmo.","SUR","2025-12-28","DUARTE SANCHEZ SUSANA ELIZABETH","+593 96 736 2858"],[775,"GO ALBORADA ETAP 7","RONQUILLO MEZA RICARDO XAVIER","BAQUE REYES LUIS EDUARDO","+593 96 991 7775","Ubicado en la Ciudadela la Alborada","NORTE","2026-02-06","AYALA CORNEJO JOSE EMILIO",null],[776,"GO GOMEZ RENDON Y AV. DEL EJERCITO","AGUSTO CASTRO  TELMO EDUARDO","SUAREZ GARCIA JENNIFER JACKELINE","+593 96 991 7776","Calle Carlos Gómez Rendón y Av. del ejército","SUR","2026-03-26","DELGADO MERCHAN NAYELI ANAHIS","+593 96 896 1327"],[777,"GO BARRIO GARAY COLON","AGUSTO CASTRO  TELMO EDUARDO","SUAREZ GARCIA JENNIFER JACKELINE","+593 99 225 6777","Calles Colon y Alfredo Valenzuela","SUR","2026-02-27","ROMAN NORERO AXEL XAVIER","+593 96 397 4511"],[778,"GO PETRILLO","MARTINEZ CHALCO ELIAN ANDRES","CUJILAN MARTILLO DIGNA MORELIA","+593 99 795 7778","Comuna Petrillo Via Guayaquil y Callejon B, Mz 1 Sl 29B","FORÁNEOS","2026-02-25",null,"+593 98 004 2097"],[779,"GO SAMBORONDON SAN MIGUEL YUNEZ","MARTINEZ CHALCO ELIAN ANDRES","CUJILAN MARTILLO DIGNA MORELIA","+593 99 771 7779","Solar (20) manzana a-1 ciudadela “miguel yunez zagia”","FORÁNEOS","2026-03-15",null,"+593 99 717 6462"],[780,"GO 13 Y HUANCAVILCA","AGUSTO CASTRO  TELMO EDUARDO","SUAREZ GARCIA JENNIFER JACKELINE","+593 99 445 6595","Huancavilca y Presidente Martínez Mera, Mz. 46, Sl. 6","SUR","2026-03-17","RODRIGUEZ MACIAS ADRIANA KATHERINE","+593 96 985 7191"],[781,"GO JUAN MONTALVO AV FDO GUTIERREZ","RONQUILLO MEZA RICARDO XAVIER","CATAGUA LUCAS JHON JAIRON","+593 96 986 5723","Primer Paseo 19 G N.O. de la Precooperativa","NORTE","2026-03-29","GARCIA BASTIDAS ROBERTO CARLOS","+593 95 961 2811"],[782,"GO BALLENITA","AGUSTO CASTRO  TELMO EDUARDO","CHALEN REYES LILIBETH PRISCILLA","+593 96 778 2782","Zona Segunda Del Balneario Ballenita","COSTA","2026-03-21","REYES MACIAS EDITH MICHELLE","+593 97 882 6112"],[783,"GO BASTION BLOQUE 4","RONQUILLO MEZA RICARDO XAVIER","GONZALEZ AVILA RICARDO ALEJANDRO","+593 99 481 8883","Cooperativa de Vivienda Bastión Popular, Bloque IV","NORTE","2026-03-30","BARRETO VARGAS MICHAEL ESTEBAN","+593 96 377 7477"],[784,"GO SAN PABLO","AGUSTO CASTRO  TELMO EDUARDO","JULIO ALFREDO ALEJANDRO DE LA CRUZ","+593 98 078 4784","Brisa Y 9 De Octubre, Santa Elena.","COSTA","2026-03-26","CHILA ROCA ROGELIO ANDRES","+593 98 964 0444"],[785,"GO URDESINGUE","RONQUILLO MEZA RICARDO XAVIER","SORIANO PEREZ LEONARDO JAVIER","+593 99 078 5785","Calle Alejandro Andrade coello ,12S NO","NORTE","2026-04-14","RAMIREZ SANTOS CARLOS MARCEL","+593 96 822 4366"],[786,"GO DURAN PRIMAVERA II","VELIZ VILLAMAR DIEGO JORGE","PAREDES NAVARRO MARLON REINALDO","+593 98 578 6786","Villa 4 Manzana No. 30 sector No. 2-C,Duran Primera Etapa.","DURAN","2026-04-30","GARCIA MORA MIGUEL ANDRES","+593 96 711 8563"],[787,"GO MI LOTE","MARTINEZ CHALCO ELIAN ANDRES","MUNOZ TROYA ANGEL JOSUE","+593 99 178 7787","Villa 4 Manzana No. 30 sector No. 2-C,Duran Primera Etapa.","FORÁNEOS","2026-04-30","---","+593 98 651 3706"],[788,"GO ALBORADA ETAP 3","RONQUILLO MEZA RICARDO XAVIER","BAQUE REYES LUIS EDUARDO","+593 96 878 8788","Solar y villa 10, manzana 61,Alborada tercera etapa .","NORTE","2026-04-30","MORETA DELGADO CARLOS IVAN",null],[789,"GO LAS ESCLUSAS","AGUSTO CASTRO  TELMO EDUARDO","VELEZ GONZALEZ LIZETH ESTEFANIA","+593 99 778 7789","Solar 1 de la manzana 3000 Pre-cooperativa Ciudad de Venecia.","SUR","2026-04-20","CENTENO IBARRA MARCELA ALEJANDRA","+593 99 395 4743"],[790,"GO CHONGON","AGUSTO CASTRO  TELMO EDUARDO","ESPINOZA SANTOS MICHAEL EDISON","+593 98 905 7900","Solar 11 manzana 145 Ref: Diagonal a Agripac","VIA A LA COSTA","2026-04-30","PAREDES LOJA DIANA BRIGGITH","+593 96 771 9349"],[791,"GO CDLA SIMON BOLIVAR","VELIZ VILLAMAR DIEGO JORGE","PACHECO VEGA REINALDO ANDRES","+593 99 179 1791","Solar 15 manzana 1-G Hacienda Atarazana - La Garzota.","NORTE","2026-05-21","VILLAO MORAN JOSUE DARIO",null],[792,"GO PALMAR RUTA DEL SPONDYLUS","AGUSTO CASTRO  TELMO EDUARDO","JULIO ALFREDO ALEJANDRO DE LA CRUZ","+593 99 379 2792","Fracción número 56-01 barrio Las Cruces del Recinto Palmar","COSTA","2026-04-30","BORBOR YAGUAL ALEXI JAVIER","+593 97 981 1884"],[793,"GO PALMAR","AGUSTO CASTRO  TELMO EDUARDO","JULIO ALFREDO ALEJANDRO DE LA CRUZ","+593 98 979 3793","Solar 4 ubicado en el Recinto Palmar","COSTA","2026-04-30","SUAREZ CLEMENTE LEIDY ANNABELL","+593 99 897 8261"],[794,"GO FLORESTA I AV JOSE SAENZ","AGUSTO CASTRO  TELMO EDUARDO","VELEZ GONZALEZ LIZETH ESTEFANIA","+593 99 179 1794","Solar 9 Mz. 1800 de la Precooperativa 19 de agosto.","SUR","2026-05-21","MARTINEZ SALTOS VALERIA MADELAYNE","+593 99 167 5324"],[795,"GO COOP LIMONAL","VELIZ VILLAMAR DIEGO JORGE","PACHECO VEGA REINALDO ANDRES","+593 96 779 7795","Solar 10 Manzana 2379 cooperativa el Limonal","NORTE","2026-05-29","VILLACRESES CEVALLOS DEBBIE DAYANA",null],[796,"GO FLORESTA AV ALBERTO SPENCER","AGUSTO CASTRO  TELMO EDUARDO","VELEZ GONZALEZ LIZETH ESTEFANIA","+593 96 797 9796","Solar 9 manzana 8 Ref: Al frente de la panadería Pepe","SUR","2026-05-21","ESPANA VILLAMAR DAVIS XAVIER","+593 93 983 6562"],[797,"GO MONTANITA","AGUSTO CASTRO  TELMO EDUARDO","JULIO ALFREDO ALEJANDRO DE LA CRUZ","+593 99 179 1797","Ubicado en la parte CENTRAL de Montañita. Ref: Frente al Hostal Hugo's Place","COSTA","2026-06-19","ALFONSO QUIROZ JIM BACKER","+593 96 074 6077"],[798,"GO VILLA ESPANA MALLORCA","RONQUILLO MEZA RICARDO XAVIER","CEVALLOS ANGULO NANCY VIVIANA","+593 99 479 4798","Sol. 7 mz. 2204 Primera etapa de Mucho Lote. Rf: Diagonal a la farmacia cruz azul","NORTE","2026-05-23","---",null],[799,"GO MAPASINGUE OESTE","RONQUILLO MEZA RICARDO XAVIER","SORIANO PEREZ LEONARDO JAVIER","+593 96 879 8799","Sol. 4 mz 124 Ref: Al lado de GYM Fusion.","NORTE","2026-05-29","JUNCO MINO ALEJANDRA YADIRA",null],[807,"GO VILLA BONITA ETAP 16","MARTINEZ CHALCO ELIAN ANDRES","MUNOZ TROYA ANGEL JOSUE","+593 99 080 7807","Sol. 25 mz 5428 Mi lote 2b, sector 7. Ref: Al frente del Club herbalife","FORÁNEOS","2026-06-20","---",null],[808,"GO LA FAE","VELIZ VILLAMAR DIEGO JORGE","PAREDES NAVARRO MARLON REINALDO","+593 99 380 3808","Sol 5 mz 24 ciudadela de la fuerza aérea Rf: Diagonal al Comité de Unidad Cívica","NORTE","2026-05-28","GOMEZ PLUAS MELISA VANESA",null],[809,"GO LA RIOJA","MARTINEZ CHALCO ELIAN ANDRES","MUNOZ TROYA ANGEL JOSUE","+593 93 914 3800","Urbanización LA RIOJA, en el Kilometro17 de la Avenida León Febres Cordero. Ref: Dentro de Plaza Galería.","DAULE","2026-06-21","GOMEZ ORTIZ ALLAN ISAIAS",null],[810,"GO ALBORADA ETAP 12","RONQUILLO MEZA RICARDO XAVIER","BAQUE REYES LUIS EDUARDO","+593 96 818 4810","Solar 3 mz 635 Doceava Etapa Urbanización Alborada. Ref: A dos cuadras de la farmacia Globalfarma","NORTE","2026-06-19","ALVAREZ RINCONES FHERNANDO DANIEL",null],[811,"GO PRADERA II","AGUSTO CASTRO  TELMO EDUARDO","MARTINEZ FERNANDEZ LUIS ERNESTO","+593 99 381 3811","Solar 7 mz 591 Pradera II Ref: Diagonal al parque Pradera.","SUR","2026-07-08","LEON MARURI ESMELIN WLADIMIR","+593 98 080 1768"],[812,"GO LOS ESTEROS AV JUAN MONTALVAN","AGUSTO CASTRO  TELMO EDUARDO","CLAUDETT BANCHON JENNIFFER ESTHER","+593 99 081 2812","Solar 1 mz 7 Coviem. Ref: Al frente del local restaurante \"Tipicon\"","SUR","2026-06-12","RODRIGUEZ ERAZO IVIS WALESKA","+593 96 259 2867"],[813,"GO KENNEDY NUEVA","RONQUILLO MEZA RICARDO XAVIER","GARCES VERA JESUS HUMBERTO","+593 99 081 3813","SL. 36 Mz 43 Nueva Kennedy. Ref: A una cuadra del Estudio Odontologico Palacios","NORTE","2026-06-24","LEON MOREIRA REBECA NOEMI",null],[814,"GO BASTION BLOQUE 7","RONQUILLO MEZA RICARDO XAVIER","GONZALEZ AVILA RICARDO ALEJANDRO","+593 96 881 8814","Sl 11 Mz. 1031 Bastión Popular bloque 7-B Ref: Diagonal al Hospital Tipo C Bastión","NORTE","2026-07-14","---",null],[815,"GO MAPASINGUE OESTE AV 6TA","RONQUILLO MEZA RICARDO XAVIER","SORIANO PEREZ LEONARDO JAVIER",null,"SL. 35 MZ. 7 Calle Sexta y Cuarta de Mapasingue Oeste. Ref: Diagonal a la farmacia \"Keyla\"","NORTE",null,"---",null],[816,"GO GUASMO NORTE AV ROBERTO SERRANO","AGUSTO CASTRO  TELMO EDUARDO","VELEZ GONZALEZ LIZETH ESTEFANIA","+593 99 381 3816","Sl 2 Mz 100 cooperativa 25 de enero Guasmo Norte. Ref: Al frente del \"Parque Mediano Guasmo Central\"","SUR","2026-06-29","PIZA VERA MELANY NALLELY","+593 95 948 1567"],[817,"GO ISIDRO AYORA","MARTINEZ CHALCO ELIAN ANDRES","CANTOS  VELEZ CARLOS EDUARDO","+593 96 881 8818","Sl 6 Mz 1 Avenida Juan Montalvo y Jhon F. Kennedy. Ref: Al frente del asadero \"La Gloria de Dios 4\"","FORÁNEOS","2026-07-02","PEÑAFIEL PEÑAFIEL GERSON JOEL",null],[818,"GO MUCHO LOTE II TOLEDO","RONQUILLO MEZA RICARDO XAVIER","CEVALLOS ANGULO NANCY VIVIANA","+593 99 081 7817","Sl 6 Mz 2834Urbanización Mucho Lote 2, Villa España 2. Ref: A una cuadra de la farmacia \"Farmacia 911\"","NORTE","2026-07-07","CORRALES YOZA AARON MARCELO",null],[819,"GO SIMON BOLIVAR","VELIZ VILLAMAR DIEGO JORGE","PANCHANA DIAZ ANAHY NATALIA","+593 96 781 7819","Cantón Simón Bolívar Ref: A unas casas del Hotel \"Simon Bolivar\"","NORTE","2026-06-30","ARRIAGA MORALES REBECA JESUS",null],[820,"GO 46 Y CHEMBERS","AGUSTO CASTRO  TELMO EDUARDO","ESPINOZA SANTOS MICHAEL EDISON","+593 98 582 0820","Solar y edificación 36 de la manzana 592-A, ubicado en las calles Chambers y la 46 (esquina). Ref: Al frente de \"Cangrejal Tolito\"","SUBURBIO","2026-07-11","RAMIREZ NUNEZ MAVELYN CATALINA","+593 98 895 9288"],[821,"GO SAMANES III","VELIZ VILLAMAR DIEGO JORGE","GODOY VILELA JORGE LUIS","+593 98 282 1821","Solar 12 Mz 309, Tercera Etapa de Los Samanes. Ref. A una cuadra de la tienda de ropa \"Eneka\"","NORTE","2026-07-14","QUINDE CUBI KEVIN DAVID",null],[822,"GO MILAGRO AV AMAZONAS","VELIZ VILLAMAR DIEGO JORGE","PANCHANA DIAZ ANAHY NATALIA","+593 98 182 1822","Av. Amazonas y Escobedo,Mz. A Sl. 49","MILAGRO","2026-08-18","---",null],[823,"GO PRECOOP PANCHO JACOME","RONQUILLO MEZA RICARDO XAVIER","GARCES VERA JESUS HUMBERTO","+593 99 082 3823","Coop. Pancho Jácome, Vía Perimetral","NORTE","2026-07-28","AREVALO TROYA ROLANDO ANTONIO","985809225"],[824,"GO URDESINGUE ALEJANDRO ANDRADE COELLO","RONQUILLO MEZA RICARDO XAVIER","SORIANO PEREZ LEONARDO JAVIER","+593 99 082 4824","Sl. 13 Mz. 37calles Alianza, Cooperativa Quisquís. Ref: Al frente de la ferreteria \"Produgyp\"","NORTE","2026-07-21","MORALES ZAVALA TATIANA LIZBETH",null],[825,"GO MILAGRO AV CRISTOBAL COLON","VELIZ VILLAMAR DIEGO JORGE","PANCHANA DIAZ ANAHY NATALIA","+593 96 882 8825","Av. Cristóbal Colón y Aurelio Mosquera Narváez","MILAGRO","2026-08-18",null,null],[826,"GO GUAYACANES ENRIQUE GIL GILBERT","VELIZ VILLAMAR DIEGO JORGE","PINCAY PONCE BRITANY MICHELLE","+593 98 982 9826","Guayacanes, Av. Enrique Gil Gilbert y 14 Pasaje 5","NORTE","2026-08-02",null,null],[827,"GO 23 Y LA N","AGUSTO CASTRO  TELMO EDUARDO","ESPINOZA SANTOS MICHAEL EDISON","+593 96 782 7827","Calle N y Calle 23(Crnel. Marcelino Maridueña)","SUBURBIO","2026-08-08","VILLAMAR CASTRO ALLISON CAROLINA","+593 95 981 8616"],[828,"GO SANTA ELENA AV GUAYAQUIL","AGUSTO CASTRO  TELMO EDUARDO","CHALEN REYES LILIBETH PRISCILLA",null,"Av. Guayaquil y Sucre, Mz 20, Sl. 6 y 7","COSTA",null,null,null],[829,"GO BASTION BLOQUE 1B","RONQUILLO MEZA RICARDO XAVIER","GONZALEZ AVILA RICARDO ALEJANDRO","+593 96 782 9829","Bastión Popular Bloque 1B, Calle 24 y 7 PT. 38C","NORTE","2026-08-18",null,null],[830,"GO ANCONCITO LAS PENAS","AGUSTO CASTRO  TELMO EDUARDO","CHALEN REYES LILIBETH PRISCILLA","+593 99 383 3830","Anconcito y Calle L","COSTA","2026-08-19",null,null],[831,"GO ANCONCITO 9 DE OCTUBRE","AGUSTO CASTRO  TELMO EDUARDO","CHALEN REYES LILIBETH PRISCILLA","+593 99 383 3831","Anconcito y 9 de Octubre","COSTA","2026-08-19",null,null],[832,"GO URDENOR I","RONQUILLO MEZA RICARDO XAVIER","BURGOS GOMEZ JEFFERSON JACINTO","+593 99 483 2832","Solar 27 de la manzana 1025, Sector 1, ubicado en la urbanización Urdenor. Ref: Al frente de \"Hospital Clínica Saint Joseph\"","NORTE","2026-08-25",null,null],[833,"GO OLON","AGUSTO CASTRO  TELMO EDUARDO","JULIO ALFREDO ALEJANDRO DE LA CRUZ","+593 96 778 3333","Ubicado en la calle Santa Lucia y Alberto Potes. Ref: Al frente de \"Parque La Madre","COSTA","2026-09-04",null,null],[834,"GO LA LIBERTAD CDLA VIRGEN DEL CARMEN","AGUSTO CASTRO  TELMO EDUARDO","CHALEN REYES LILIBETH PRISCILLA","+593 98 083 0834","Casa y Solar 16, manzana 13, sector 34 (Virgen del Carmen). Ref: A dos cuadras del parque virgen del carmen.","COSTA","2026-09-25",null,null],[835,"GO LA LIBERTAD 25 DE SEPTIEMBRE","AGUSTO CASTRO  TELMO EDUARDO","CHALEN REYES LILIBETH PRISCILLA","+593 98 983 5835","Solar 11, Manzana 38, Sector 28 (25 de septiembre). Ref: A una cuadra de ESCUELA EDUCACIÓN BÁSICA \"25 DE SEPTIEMBRE\"","COSTA","2026-09-25",null,null],[836,"GO JUAN MONTALVO COOP JULIO CARTAGENA","RONQUILLO MEZA RICARDO XAVIER","CATAGUA LUCAS JHON JAIRON",null,"Solar 11, manzana 2009, Cooperativa Julio Cartagena Arias, sector Prosperina. Ref: A una cuadra de Escuela De Educacion Basica Fiscal Elias Rivero Gongora",null,null,null,null],[837,"GO ESTEROS BERTA VALVERDE","AGUSTO CASTRO  TELMO EDUARDO","MEDINA ASATAY STEPHANIE MISHELLE",null,null,null,null,null,null],[838,"GO VALDIVIA RUTA DEL SPONDYLUS","AGUSTO CASTRO  TELMO EDUARDO",null,null,null,null,null,null,null],[839,"GO PROGRESO","AGUSTO CASTRO  TELMO EDUARDO",null,null,null,null,null,null,null],[840,"GO CADEATE SPONDYLUS","AGUSTO CASTRO  TELMO EDUARDO",null,null,null,null,null,null,null],[841,"GO SALINAS AV 22 DE DICIEMBRE","AGUSTO CASTRO  TELMO EDUARDO",null,null,null,null,null,null,null],[842,"GO JUAN MONTALVO AV CARLOS ESTARELLAS","RONQUILLO MEZA RICARDO XAVIER",null,null,null,null,null,null,null],[843,"GO JUAN MONTALVO AV GUANO","RONQUILLO MEZA RICARDO XAVIER",null,null,null,null,null,null,null],[844,"GO CHANDUY","AGUSTO CASTRO  TELMO EDUARDO",null,null,null,null,null,null,null],[845,"GO LAS ACACIAS AV ARTURO SERRANO","AGUSTO CASTRO  TELMO EDUARDO","FERNANDEZ BARRE OLGA MARIA",null,null,null,null,null,null],[846,"GO BRISAS DEL RIO","MARTINEZ FERNANDEZ LUIS ERNESTO","PACHECO VEGA REINALDO ANDRES",null,null,null,null,null,null],[847,"GO LAS ACACIAS AV LOS RIOS","AGUSTO CASTRO  TELMO EDUARDO","FERNANDEZ BARRE OLGA MARIA",null,null,null,null,null,null],[848,"GO ESMERALDAS CHIQUITA","AGUSTO CASTRO  TELMO EDUARDO","CLAUDETT BANCHON JENNIFFER ESTHER",null,null,null,null,null,null],[849,"GO SAUCES III AV ENRIQUE DE GRAU RUIZ","MARTINEZ FERNANDEZ LUIS ERNESTO","PINCAY PONCE BRITANY MICHELLE",null,null,null,null,null,null],[850,"GO AV LAS AGUAS","RONQUILLO MEZA RICARDO XAVIER","BURGOS GOMEZ JEFFERSON JACINTO",null,null,null,null,null,null],[851,"GO LA LIBERTAD LA PROPICIA","CHALEN REYES LILIBETH PRISCILLA","GUALE ORRALA EDISON ISIDRO",null,null,null,null,null,null],[852,"GO MILAGRO AV PEDRO CARBO AMAZONAS","MARTINEZ FERNANDEZ LUIS ERNESTO","PANCHANA DIAZ ANAHY NATALIA",null,null,null,null,null,null],[853,"GO LA LIBERTAD CDLA NUEVA ESPERANZA","CHALEN REYES LILIBETH PRISCILLA","GUALE ORRALA EDISON ISIDRO",null,null,null,null,null,null],[854,"GO BASTION BLOQUE 9","RONQUILLO MEZA RICARDO XAVIER","GONZALEZ AVILA RICARDO ALEJANDRO",null,null,null,null,null,null],[855,"GO CUENCA Y 6 DE MARZO","AGUSTO CASTRO  TELMO EDUARDO","SUAREZ GARCIA JENNIFER JACKELINE",null,null,null,null,null,null],[856,"GO BASTION BLOQUE 2","RONQUILLO MEZA RICARDO XAVIER","GONZALEZ AVILA RICARDO ALEJANDRO",null,null,null,null,null,null],[857,"GO VALLE ALTO","AGUSTO CASTRO  TELMO EDUARDO","ESPINOZA SANTOS MICHAEL EDISON",null,null,null,null,null,null],[858,"GO LA LIBERTAD JOSE TAMARIZ","CHALEN REYES LILIBETH PRISCILLA","REYES MERA ALVARO ANDRES",null,null,null,null,null,null],[859,"GO DURAN CDLA COLINAS DEL VALLE","MARTINEZ FERNANDEZ LUIS ERNESTO","PAREDES NAVARRO MARLON REINALDO",null,null,null,null,null,null],[860,"GO LA LIBERTAD CDLA VELASCO IBARRA","CHALEN REYES LILIBETH PRISCILLA","GUALE ORRALA EDISON ISIDRO",null,null,null,null,null,null],[861,"GO SANTA ELENA VIA ANCON","CHALEN REYES LILIBETH PRISCILLA","REYES MERA ALVARO ANDRES",null,null,null,null,null,null],[862,"GO SAUCES I AV AGUSTIN FREIRE ICAZA","MARTINEZ FERNANDEZ LUIS ERNESTO","PACHECO VEGA REINALDO ANDRES",null,null,null,null,null,null],[863,"GO DURAN PRIMAVERA II SECTOR 1B","MARTINEZ FERNANDEZ LUIS ERNESTO","PAREDES NAVARRO MARLON REINALDO",null,null,null,null,null,null],[864,"GO DURAN HELECHOS AV MONTANA","MARTINEZ FERNANDEZ LUIS ERNESTO","PAREDES NAVARRO MARLON REINALDO",null,null,null,null,null,null],[865,"GO 44 Y CALLEJON PARRA","AGUSTO CASTRO  TELMO EDUARDO","RODRIGUEZ MACIAS ADRIANA KATHERINE",null,null,null,null,null,null],[866,"GO MILAGRO CDLA LAS PINAS","MARTINEZ FERNANDEZ LUIS ERNESTO","PANCHANA DIAZ ANAHY NATALIA",null,null,null,null,null,null],[867,"GO GARCIA GOYENA Y LA 24","AGUSTO CASTRO  TELMO EDUARDO","RODRIGUEZ MACIAS ADRIANA KATHERINE",null,null,null,null,null,null],[868,"GO DURAN RECREO ETAP 3","MARTINEZ FERNANDEZ LUIS ERNESTO","PAREDES NAVARRO MARLON REINALDO",null,null,null,null,null,null],[869,"GO RECINTO EL DESEO","MARTINEZ FERNANDEZ LUIS ERNESTO","PANCHANA DIAZ ANAHY NATALIA",null,"Zona No. 3, Sector No. 1, Manzana No. 010, Solar No. 010. Ref: Al frente de \"Banariego El Deseo\"",null,null,null,null],[870,"GO LA LIBERTAD 5 DE JUNIO","CHALEN REYES LILIBETH PRISCILLA","GUALE ORRALA EDISON ISIDRO",null,"Solar No. 10, de la Manzana No. 17 (antes B16), Sector 36 (24 de Mayo). Ref: Al frente de \"Comedor De Los Manabas\"",null,null,null,null],[871,"GO LA LIBERTAD ABDON CALDERON","CHALEN REYES LILIBETH PRISCILLA","GUALE ORRALA EDISON ISIDRO",null,"Solar uno (1), manzana once (11), sector treinta y tres (33) (Autopista). Ref: Al frente de Gasolinera Primax",null,null,null,null],[872,"GO MUCHO LOTE 2 PLAZA VICTORIA","RONQUILLO MEZA RICARDO XAVIER","CEVALLOS ANGULO NANCY VIVIANA",null,"Solar y edificación número veintiuno (21) de la manzana dos mil novecientos seis (2906), ubicado en la Urbanización Plaza Victoria del Programa Habitacional Mucho Lote 2. Ref: Diagonal a \"Las Tortillas De Mucho Lote 2\"",null,null,null,null],[873,"GO JUAN MONTALVO ESTRELLA DE BELEN","RONQUILLO MEZA RICARDO XAVIER","CATAGUA LUCAS JHON JAIRON",null,"Solar y edificación No. 8 de la Manzana No. 1817, ubicado en la Cooperativa Estrella de Belén. Ref: A unas casas de \"Lubricadora Espinoza\"",null,null,null,null],[874,"GO PUERTAS DEL SOL","AGUSTO CASTRO  TELMO EDUARDO","ESPINOZA SANTOS MICHAEL EDISON",null,null,null,null,null,null],[875,"GO DURÁN CDLA ABEL GILBERT","MARTINEZ FERNANDEZ LUIS ERNESTO","PAREDES NAVARRO MARLON REINALDO",null,"Solar No. 1 de la Manzana No. 24 de la Cooperativa de Vivienda “Doctor Abel Gilbert Pontón”. Ref: Al lado de \"Tienda Diberthy",null,null,null,null],[876,"GO COOP COLINAS DE LA FLORIDA","RONQUILLO MEZA RICARDO XAVIER","GARCES VERA JESUS HUMBERTO",null,"Solar siete (7) de la manzana dos mil trescientos ochenta y cuatro (2384), ubicado en la Cooperativa Puertas del Sol. Ref: A una casa de \"Farmacia Yhvh Sanador\"",null,null,null,null],[877,"GO 38 Y VACAS GALINDO","AGUSTO CASTRO  TELMO EDUARDO","RODRIGUEZ MACIAS ADRIANA KATHERINE",null,null,null,null,null,null],[878,"GO LA LIBERTAD IVAN ABAD GUERRA","CHALEN REYES LILIBETH PRISCILLA","GUALE ORRALA EDISON ISIDRO",null,null,null,null,null,null],[879,"GO 43 Y LA M","AGUSTO CASTRO  TELMO EDUARDO","RODRIGUEZ MACIAS ADRIANA KATHERINE",null,null,null,null,null,null]];
-      var ORG_ZONALES = [["PAREDES NAVARRO MARLON REINALDO",12,"+593 96 060 6544",null],["SORIANO PEREZ LEONARDO JAVIER",11,"0961218322",null],["GONZALEZ AVILA RICARDO ALEJANDRO",10,"+593 99 847 8459",null],["ESPINOZA SANTOS MICHAEL EDISON",10,"+593 99 296 1694",null],["VELEZ GONZALEZ LIZETH ESTEFANIA",8,"+593 96 912 5985",null],["GARCES VERA JESUS HUMBERTO",7,"+593 99 929 6806",null],["BURGOS GOMEZ JEFFERSON JACINTO",7,"+593 98 149 1639",null],["CLAUDETT BANCHON JENNIFFER ESTHER",7,"+593 95 896 7505","En el organigrama figura como JENNIFER CLAUDETT; cruce por apellido, verificar"],["FERNANDEZ BARRE OLGA MARIA",7,"+593 98 247 2642",null],["CATAGUA LUCAS JHON JAIRON",7,"+593 98 180 0610",null],["PACHECO VEGA REINALDO ANDRES",7,"+593 96 858 7421",null],["CEVALLOS ANGULO NANCY VIVIANA",7,"+593 98 930 2585",null],["PINCAY PONCE BRITANY MICHELLE",6,"+593 96 401 9960",null],["MEDINA ASATAY STEPHANIE MISHELLE",6,null,null],["SUAREZ GARCIA JENNIFER JACKELINE",6,"+593 96 387 7160",null],["CHALEN REYES LILIBETH PRISCILLA",6,"+593 99 216 0485",null],["PANCHANA DIAZ ANAHY NATALIA",6,"+593 99 221 9956",null],["GUALE ORRALA EDISON ISIDRO",6,"+593 96 143 6123",null],["GODOY VILELA JORGE LUIS",5,"+593 99 016 5215",null],["CHOEZ GARCIA CANDY JOHANNA",5,"+593 97 874 8763",null],["CARRASCO FREIRE PEDRO ANDRES",5,"+593 96 283 7112",null],["BAQUE REYES LUIS EDUARDO",5,"+593 99 659 7854",null],["MEJIA GUALE JUAN JOSE",5,"+593 97 913 8450",null],["MUNOZ TROYA ANGEL JOSUE",5,"+593 98 004 2097",null],["MARTINEZ FERNANDEZ LUIS ERNESTO",5,"+593 99 511 6140",null],["JULIO ALFREDO ALEJANDRO DE LA CRUZ",5,"+593 98 216 5966",null],["CANTOS  VELEZ CARLOS EDUARDO",4,"+593 98 318 3048",null],["CUJILAN MARTILLO DIGNA MORELIA",4,"+593 96 762 7993",null],["RODRIGUEZ MACIAS ADRIANA KATHERINE",4,"+593 96 985 7191",null],["GARCIA VELIZ JENNIFER DENISSE",3,"+593 99 411 6722",null],["REYES MERA ALVARO ANDRES",2,null,null]];
-      var ORG_DISTRITALES = [["AGUSTO CASTRO  TELMO EDUARDO",74,"+593 98 090 4150"],["RONQUILLO MEZA RICARDO XAVIER",66,"+593 96 321 7173"],["VELIZ VILLAMAR DIEGO JORGE",25,"+593 96 935 7516"],["MARTINEZ CHALCO ELIAN ANDRES",16,"0993914731"],["MARTINEZ FERNANDEZ LUIS ERNESTO",11,"+593 99 511 6140"],["CHALEN REYES LILIBETH PRISCILLA",8,"+593 99 216 0485"]];
-      var ORG_LIDERES = [["---","+593 96 255 4799",11],["AGUIAR TORRES TATIANA NICOLE","+593 99 371 8911",1],["ALFONSO QUIROZ JIM BACKER","+593 96 074 6077",1],["ALLAUCA GUSQUI OSCAR ANDRES","+593 93 934 0792",1],["ALVAREZ RINCONES FHERNANDO DANIEL",null,1],["ALVEAR CHOEZ JONATHAN JOEL","+593 96 362 6288",1],["AREVALO TROYA ROLANDO ANTONIO","985809225",1],["ARRIAGA MORALES REBECA JESUS",null,1],["ASPIAZU PITA OSCAR JOSUE","+593 96 018 0488",1],["AYALA CORNEJO JOSE EMILIO",null,1],["BALLADAREZ DE LA ESE LUIS ANTONIO",null,1],["BAQUE VILLALBA MARIA FERNANDA","+593 93 944 1606",1],["BARRERA MAYORGA JENIFFER VIVIANA","+593 99 916 8021",1],["BARRETO VARGAS MICHAEL ESTEBAN","+593 96 377 7477",1],["BEDOYA DE LA CRUZ JORGI YASMANY","+593 99 379 0313",1],["BENAVIDES GILER GUSTAVO ADRIAN","+593 99 023 9784",1],["BETANCOURT FREIRE ALLISON NICOLE","+593 95 956 7454",1],["BONILLA AROCA LISSETTE ROCIO","+593 96 723 0574",1],["BORBOR YAGUAL ALEXI JAVIER","+593 97 981 1884",1],["CADENA SANCHEZ NAYELLY GERALDINE","+593 98 518 8511",1],["CARRILLO GUNSHA ANGIE FIORELLA",null,1],["CARVACHE TUTIVEN EDUARDO LEANDRO",null,1],["CENTENO IBARRA MARCELA ALEJANDRA","+593 99 395 4743",1],["CERVANTES BAILON LEYLA EMELY","+593 96 838 8714",1],["CHILA ROCA ROGELIO ANDRES","+593 98 964 0444",1],["CHOEZ LAPO CRISTOPHER LENIN","+593 98 867 6334",1],["CHONILLO CALLE SALOMON ISAIAS",null,1],["CHUNGA PAZMINO ANGEL RAMON","+599 95 194 0889",1],["COBENA ZAMBRANO KEVIN STALIN",null,1],["CORRAL CANDELL STEPHANIE SEMJANSE","+593 96 078 4071",1],["CORRALES YOZA AARON MARCELO",null,1],["CRESPIN JAIME JOSE DANIEL","+593 98 689 4729",1],["DELGADO MERCHAN NAYELI ANAHIS","+593 96 896 1327",1],["DELGADO TOAREZ SANDRA ARATXA","+593 98 434 7021",1],["DUARTE SANCHEZ SUSANA ELIZABETH","+593 96 736 2858",1],["ESPANA VILLAMAR DAVIS XAVIER","+593 93 983 6562",1],["FERNANDEZ AGUILAR ANTONIO ENRIQUE","+593 98 304 3388",1],["FERNANDEZ FLORIN JEAN VICENTE","+593 99 026 7712",1],["FIGUEROA MOREIRA MICHAEL STALYN","+593 99 663 0813",1],["FRANCO FERNANDEZ MARILYN BRIGGETTE","+593 98 510 0188",1],["FRUTOS TOBAR ERICK ADRIAN","+593 97 957 4078",1],["GARCIA BASTIDAS ROBERTO CARLOS","+593 95 961 2811",1],["GARCIA FLORES KAREN ARACELY","+593 99 057 7854",1],["GARCIA MORA MIGUEL ANDRES","+593 96 711 8563",1],["GARCIA MURILLO JEFFERSON JOEL","+593 98 559 3070",1],["GARCIA PARRAGA KAREN MICHELL","+593 98 924 1872",1],["GARCIA REYES JENNIFER STEFANIA","+593 96 405 1988",1],["GOMEZ MACIAS KATHIUSKA ALEXANDRA","+593 96 788 6269",1],["GOMEZ ORTIZ ALLAN ISAIAS",null,1],["GOMEZ PLUAS MELISA VANESA",null,1],["GONZALEZ BORJA MANUEL JESUS","+593 98 530 8120",1],["GUERRA QUIMI GENESIS ALEXANDRA","+593 95 875 9358",1],["GUERRERO RAMIREZ EDWIN JAREN","+593 98 260 8163",1],["GUEVARA MARTINEZ GILSON ROLANDO","+593 96 299 3547",1],["HERRERA TORO MARIA DE LOS ANGELES","+593 96 912 6567",1],["HIDALGO CHAVEZ CHARLIE OSCAR",null,1],["IBARRA QUIJIJE JENNIFER NAYELLI","+593 98 558 1022",1],["JIMENEZ ALVARADO JOEL DAVID","+593 97 970 8448",1],["JIMENEZ RUIZ CHRISTOPHER JAREN","+593 99 236 2743",1],["JUNCO MINO ALEJANDRA YADIRA",null,1],["LARREATEGUI RODRIGUEZ ANIBAL JOSEPH","+593 99 145 5363",1],["LEON MARURI ESMELIN WLADIMIR","+593 98 080 1768",1],["LEON MOREIRA REBECA NOEMI",null,1],["LEON SANCHEZ GABRIELA JACQUELINE","+593 95 945 8055",1],["LITARDO DIAZ SONNIA MILENA","+593 96 319 8993",1],["LOZANO IZQUIERDO ALLISON NERINA","+593 95 911 5459",1],["LUQUE GAMEZ DENISSE ISABEL","+593 96 797 2488",1],["MAJOJO MORAN ADRIANA DENISSE",null,1],["MARINO RUIZ JOHN EDGAR","+593 99 941 5041",1],["MARTINEZ ESPINOZA NOEMI SARAY","+593 95 989 4048",1],["MARTINEZ MEDINA IVANA PAULETTE","+593 98 942 2845",1],["MARTINEZ SALTOS VALERIA MADELAYNE","+593 99 167 5324",1],["MAYORGA VERGARA DARWIN EDILSON","+593 95 973 4385",1],["MEDRANDA VELASQUEZ NAYELI PILAR","+593 99 157 7180",1],["MENA DELGADO ERICK LEONARDO","+593 98 917 9095",1],["MONTIEL PILLIZA JOMIRA ELOISA","+593 98 833 6487",1],["MORALES ZAVALA TATIANA LIZBETH",null,1],["MORAN DOILE ROSA MARIA","+593 98 146 8744",1],["MORETA DELGADO CARLOS IVAN",null,1],["MUNOZ LOPEZ SNEIDER JAIR","+593 98 608 0335",1],["MURILLO MOREIRA NELSON ANDRES",null,1],["ORDONEZ GARCIA CRISTINA KIMBERLY","+593 99 934 4044",1],["PAREDES CHAVEZ JAIR ARMANDO","+593 99 482 0091",1],["PAREDES LOJA DIANA BRIGGITH","+593 96 771 9349",1],["PAREDES MOROCHO DIANA NICOLE","+593 98 368 6167",1],["PARRALES CASTELLANO GARY ANTONIO","+593 96 930 3266",1],["PESANTES CANIZARES JORDAN DANIEL","+593 99 871 1766",1],["PEÑAFIEL PEÑAFIEL GERSON JOEL",null,1],["PILAY BRAVO MEYLIN MELISSA",null,1],["PINCAY  JARAMILLO ADRIAN ALEXANDER","+593 99 713 3115",1],["PINCAY  REYES ISAAC JOEL","+593 96 258 3421",1],["PIZA VERA MELANY NALLELY","+593 95 948 1567",1],["POTES AGUIRRE KEVIN MANUEL",null,1],["QUINDE CUBI KEVIN DAVID",null,1],["QUINTO QUIMIS EVELIN DENISSE","+593 95 949 0910",1],["QUISPE SAAVEDRA VANESSA ESTEFANIA","+593 96 377 8074",1],["RAMIREZ NUNEZ MAVELYN CATALINA","+593 98 895 9288",1],["RAMIREZ SANTOS CARLOS MARCEL","+593 96 822 4366",1],["REINOSO ESCALANTE OSCAR ENRIQUE",null,1],["REYES MACIAS EDITH MICHELLE","+593 97 882 6112",1],["RODRIGUEZ ERAZO IVIS WALESKA","+593 96 259 2867",1],["RODRIGUEZ MACIAS ADRIANA KATHERINE","+593 96 985 7191",1],["RODRIGUEZ NIETO CARLOS KLEYNER","+593 96 736 1464",1],["RODRIGUEZ RODRIGUEZ ANDRES MATEO","+593 97 979 9035",1],["ROMAN NORERO AXEL XAVIER","+593 96 397 4511",1],["ROSAS REYES NICOLE STEFANIA","+593 96 720 6147",1],["SALAZAR LIGORGURO JARY JOEL","+593 99 813 7871",1],["SANTOS CARPIO JOSE MOISES","+593 99 049 1345",1],["SELLAN DOMINGUEZ MELANI NAOMI","+593 99 676 5852",1],["SISA  ANDRADE CRISTHIAN JOEL","+593 96 886 1253",1],["SOLIS SABANDO ALVIN GERARD","+593 99 836 5619",1],["SORIANO MONSERRATE JORGE FERNANDO","+593 97 971 1751",1],["SUAREZ CLEMENTE LEIDY ANNABELL","+593 99 897 8261",1],["SUAREZ ORTEGA JOSSELYN PAMELA","+593 96 365 3538",1],["SUCONOTA POMA ADRIAN MARCELO","+593 98 598 8941",1],["TEJENA VERA GENESIS NICOLE","+593 95 961 2811",1],["TOALA LARA GIBSON ARGENIS",null,1],["TRIVINO BRAVO RICARDO ALFREDO","+593 96 724 2906",1],["TUMBACO GONZALEZ GEORGE JOEL","+593 98 154 1644",1],["TUTIVEN SANCHEZ ANGIE DANIELA","+593 95 941 4048",1],["VALDEZ VERGARA EVELYN MELISSA","+593 96 779 3263",1],["VALLEJO PEREZ EDUARDO BENJAMIN",null,1],["VERA CABRERA JOSEPH ALBERTO","+593 96 272 1468",1],["VERA HIDROVO MARIUXI MARISOL","+593 95 929 1246",1],["VILLACRESES CEVALLOS DEBBIE DAYANA",null,1],["VILLAMAR CASTRO ALLISON CAROLINA","+593 95 981 8616",1],["VILLAMAR CEDENO EVELYN FERNANDA","+593 99 727 9103",1],["VILLAO MORAN JOSUE DARIO",null,1],["VILLAO RODRIGUEZ ANGELA MICHELLE","+593 99 064 9121",1],["VILLON MARQUEZ WILTER JAVIER","+593 98 865 8647",1],["WILA ALVARADO JOSE ANDRES","+593 99 175 5372",1],["YANCE FERNANDEZ ALEXIS GABRIEL","+593 98 526 2686",1],["YUQUILEMA YAUTIBUG JOHN MARCK","+593 98 905 1022",1]];
-      var ORG_PERSONAS_NUEVAS = [["WILTER VILLON","+593 98 865 8647",0],["CRISTHIAN SISA","+593 96 886 1253",0],["JOEL JIMENEZ","+593 97 970 8448",0],["KAREN GARCIA","+593 98 924 1872",0],["ALEXI BORBOR","+593 97 981 1884",0],["JENIFFER BARRERA","+593 99 916 8021",0],["EVELYN VILLAMAR","+593 99 727 9103",0],["JENNIFER CLAUDETT","+593 95 896 7505",0],["JOSUE ASPIAZU","+593 96 018 0488",0],["KEVIN SOLORZANO","0999507680",0],["JEFFERSON ALVARADO","0959542094",0],["CATHERINE MALDONADO","0997654608",0],["ADRIANA CATUTO","097873249",1]];
+      var ORG_LOCALES = [];
+      var ORG_ZONALES = [];
+      var ORG_DISTRITALES = [];
+      var ORG_LIDERES = [];
+      var ORG_PERSONAS_NUEVAS = [];
     </script>
     <script>
       /* ============================================================
@@ -7535,7 +7678,12 @@
         var p = window.__installPromptEvent;
         if (p) {
           window.__installPromptEvent = null;
-          try { p.prompt(); } catch (e) { gdnShowMsg(msgEl, "No se pudo abrir la ventana de instalación. Recarga la página e inténtalo de nuevo."); return; }
+          /* Se invoca el método de instalación del evento guardado
+             (BeforeInstallPromptEvent): es la ventana oficial del
+             navegador para instalar la app, no un diálogo de la página;
+             si el navegador no lo ofrece, el catch y las ramas de
+             gdnInstall responden con mensajes dentro de la página. */
+          try { p["prompt"](); } catch (e) { gdnShowMsg(msgEl, "No se pudo abrir la ventana de instalación. Recarga la página e inténtalo de nuevo."); return; }
           if (p.userChoice && p.userChoice.then) p.userChoice.then(function(c){
             if (c && c.outcome === "accepted") { window.__appInstalledFlag = true; gdnShowMsg(msgEl, "Instalando… la Oficina Virtual quedará en tu pantalla de inicio."); }
           }).catch(function(){});
@@ -7937,6 +8085,11 @@
         if (!currentProfile) { main.innerHTML = ""; return; }
         var h = '<section aria-label="Organigrama"><div class="sec-head"><h2>' + secBadge("layers", true) + "Organigrama</h2></div>";
         h += '<div class="org-summary"><span><strong>' + ORG_LOCALES.length + "</strong> locales</span><span><strong>" + ORG_ZONALES.length + "</strong> zonales</span><span><strong>" + ORG_DISTRITALES.length + "</strong> distritales</span></div>";
+        if (!ORG_LOCALES.length && !orgQuery) {
+          h += state.orgLoaded
+            ? emptyHTML("layers", "El organigrama todavía no tiene datos", "El directorio se lee de la base de datos con tu sesión y aún no se ha cargado ahí. Cuando se cargue, esta vista se llena sola, sin actualizar la app.", true)
+            : emptyHTML("layers", "Cargando el organigrama…", "Estamos trayendo el directorio desde la base de datos.", true);
+        }
         h += '<div class="plan-search">' + icon("search", 17, 2.2) + '<input id="orgSearch" type="search" placeholder="Buscar por código, local, zonal o distrital" aria-label="Buscar en el organigrama" autocomplete="off" value="' + esc(orgQuery) + '"></div>';
         var q = normName(orgQuery);
         if (q) {
@@ -8003,6 +8156,9 @@
           h += '<button type="button" class="ct-chip' + (cat === c ? " on" : "") + '" data-ctcat="' + c + '" aria-pressed="' + (cat === c) + '">' + c + "</button>";
         });
         h += "</div>";
+        if (cat !== "Oficina" && !ORG_LOCALES.length && !q) {
+          h += '<div class="rules-note">' + (state.orgLoaded ? "El directorio de tiendas, zonales, líderes y administrativos se lee de la base de datos con tu sesión y todavía no tiene datos cargados: cuando se carguen, aparece aquí automáticamente." : "Cargando el directorio desde la base de datos…") + "</div>";
+        }
         if (cat === "Oficina") {
           if (state.contactosError) h += '<div class="rules-note">El directorio de Oficina todavía no responde desde la base de datos (falta publicar la regla de la colección «contactos» en Firestore). En cuanto esté publicada, funcionará automáticamente.</div>';
           var manual = (state.contactos || []).filter(function(c){
