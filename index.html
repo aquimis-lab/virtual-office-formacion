@@ -8460,7 +8460,13 @@
 
       /* ---------------- Gastos ---------------- */
       var GASTO_CATS = ["Transporte", "Alimentación", "Hospedaje", "Otro"];
-      var GASTO_CONCEPTOS = ["Taxi", "Bus", "Moto", "Gasolina", "Aerovía"];
+      var GASTO_CONCEPTOS_POR_CAT = {
+        "Transporte": ["Taxi", "Bus", "Moto", "Gasolina", "Aerovía"],
+        "Alimentación": ["Desayuno", "Almuerzo", "Merienda"],
+        "Hospedaje": ["Hospedaje"],
+        "Otro": ["Otro gasto"]
+      };
+      function gastoConceptos(cat){ return (GASTO_CONCEPTOS_POR_CAT[cat] || GASTO_CONCEPTOS_POR_CAT["Otro"]).slice(); }
       var gastosFilterMember = null;
       function gastoIcon(cat){ return cat === "Transporte" ? "car" : cat === "Alimentación" ? "utensils" : cat === "Hospedaje" ? "home" : "wallet"; }
       function fmtMoney(v){ return "$" + (Number(v) || 0).toFixed(2).replace(".", ","); }
@@ -8556,25 +8562,33 @@
         var g = id ? gastoById(id) : null;
         var mine = myMemberOrden();
         if (g && !isAdmin() && g.member_id !== mine) { toast("Solo puedes editar tus propios gastos.", true); return; }
-        var catOpts = GASTO_CATS.map(function(cat){ return '<option value="' + esc(cat) + '"' + (g && g.categoria === cat ? " selected" : "") + ">" + esc(cat) + "</option>"; }).join("");
+        var initialCat = (g && g.categoria && GASTO_CATS.indexOf(g.categoria) !== -1) ? g.categoria : "Transporte";
+        var catOpts = GASTO_CATS.map(function(cat){ return '<option value="' + esc(cat) + '"' + (initialCat === cat ? " selected" : "") + ">" + esc(cat) + "</option>"; }).join("");
         var savedConcepto = g ? (g.concepto || "") : "";
-        var concList = GASTO_CONCEPTOS.slice();
-        var concSel = "Taxi";
-        if (g) {
-          if (savedConcepto && concList.indexOf(savedConcepto) === -1) concList.push(savedConcepto);
-          concSel = savedConcepto || "Taxi";
+        var concList = gastoConceptos(initialCat);
+        var concSel = concList[0];
+        if (g && savedConcepto) {
+          if (concList.indexOf(savedConcepto) === -1) concList.push(savedConcepto);
+          concSel = savedConcepto;
         }
         var concOpts = concList.map(function(c){ return '<option value="' + esc(c) + '"' + (concSel === c ? " selected" : "") + ">" + esc(c) + "</option>"; }).join("");
         var body = '<form class="form" id="gsForm">'
+          + '<div><label class="flabel" for="gsCat">Categoría *</label><select class="input" id="gsCat">' + catOpts + "</select></div>"
           + '<div><label class="flabel" for="gsConcepto">Concepto *</label><select class="input" id="gsConcepto">' + concOpts + "</select></div>"
           + '<div class="form-2"><div><label class="flabel" for="gsMonto">Monto ($) *</label><input class="input" id="gsMonto" type="text" inputmode="decimal" autocomplete="off" value="' + (g ? String(Number(g.monto) || "").replace(".", ",") : "") + '" placeholder="0,30"></div>'
           + '<div><label class="flabel" for="gsFecha">Fecha *</label><input class="input" id="gsFecha" type="date" value="' + esc(g ? g.fecha || TODAY : TODAY) + '"></div></div>'
-          + '<div><label class="flabel" for="gsCat">Categoría</label><select class="input" id="gsCat">' + catOpts + "</select></div>"
           + (isAdmin() ? '<div><label class="flabel" for="gsMember">Persona</label><select class="input" id="gsMember">' + memberOptions(g ? g.member_id : mine) + "</select></div>" : "")
           + '<div class="form-error" id="formError" role="alert"></div>'
           + '<div class="form-actions"><button type="submit" class="btn-save" id="gsSaveBtn">Guardar gasto</button></div></form>'
           + (g ? deleteBlockHTML() : "");
         openModal(g ? "Editar gasto" : "Nuevo gasto", body);
+        var catSelect = document.getElementById("gsCat");
+        var concSelect = document.getElementById("gsConcepto");
+        catSelect.addEventListener("change", function(){
+          var list = gastoConceptos(catSelect.value);
+          concSelect.innerHTML = list.map(function(c){ return '<option value="' + esc(c) + '">' + esc(c) + "</option>"; }).join("");
+          concSelect.value = list[0];
+        });
         var montoInput = document.getElementById("gsMonto");
         montoInput.addEventListener("input", function(){
           /* Solo dígitos y separadores; el ÚLTIMO separador escrito
@@ -8637,7 +8651,7 @@
             toast("Gasto eliminado"); closeModal(); render();
           }).catch(writeError);
         });
-        setTimeout(function(){ var f = document.getElementById("gsConcepto"); if (f) f.focus(); }, 50);
+        setTimeout(function(){ var f = document.getElementById("gsCat"); if (f) f.focus(); }, 50);
       }
 
       /* ---------------- Cableado inicial del rediseño ---------------- */
