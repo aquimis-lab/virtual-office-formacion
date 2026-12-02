@@ -2472,6 +2472,7 @@
       function openChangePasswordModal(){
         if (!currentUser || !currentProfile) return;
         var body = '<form class="form" id="passForm">'
+          + '<input type="text" name="username" autocomplete="username" value="' + esc(currentProfile.email || "") + '" readonly tabindex="-1" aria-hidden="true" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none">'
           + '<p class="form-note">Cambias la contraseña de <strong>' + esc(currentProfile.email) + '</strong>. Debe tener al menos 6 caracteres y no se guarda en ningún otro lugar: solo en tu cuenta de acceso.</p>'
           + '<div><label class="flabel" for="pCurrent">Contraseña actual *</label><input class="input" id="pCurrent" type="password" autocomplete="current-password"></div>'
           + '<div><label class="flabel" for="pNew">Contraseña nueva *</label><input class="input" id="pNew" type="password" autocomplete="new-password"></div>'
@@ -2583,8 +2584,12 @@
         });
       }
       function clearTempFlag(uid){
+        /* Sin catch silencioso: quien llama decide (reintentar y
+           avisar). Antes el error se tragaba aquí y la marca
+           temporal quedaba encendida sin que nadie lo supiera: al
+           siguiente ingreso la app volvía a pedir todo el flujo. */
         var fdb = db || firebase.firestore();
-        return fdb.collection("accesos").doc(uid).set({ clave_temporal: false, updated_at: new Date().toISOString() }, { merge: true }).catch(function(e){ console.error(e); });
+        return fdb.collection("accesos").doc(uid).set({ clave_temporal: false, updated_at: new Date().toISOString() }, { merge: true });
       }
 
       /* ---------- Pantalla obligatoria tras el ingreso ---------- */
@@ -2614,6 +2619,7 @@
             ? "Tu cuenta trae una contraseña temporal. Registra (o confirma) tu pregunta de recuperación; en el siguiente paso crearás tu contraseña nueva propia."
             : "Elige una pregunta y escribe tu respuesta. Si un día olvidas tu contraseña, respondiendo esta pregunta podrás crear una nueva tú mismo y entrar enseguida.") + "</p>"
           + '<form class="form" id="suForm">'
+          + '<input type="text" name="username" autocomplete="username" value="' + esc(currentUser.email || "") + '" readonly tabindex="-1" aria-hidden="true" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none">'
           + '<div><label class="flabel" for="suPregunta">Tu pregunta</label><select class="input" id="suPregunta">' + recoveryQuestionOptions(recoveryState.pregunta || "") + "</select></div>"
           + '<div><label class="flabel" for="suRespuesta">Tu respuesta</label><input class="input" id="suRespuesta" type="text" autocomplete="off" placeholder="Escríbela como la recordarás siempre"></div>'
           + (needPassField ? '<div><label class="flabel" for="suPassActual">Tu contraseña actual</label><input class="input" id="suPassActual" type="password" autocomplete="current-password" placeholder="Para confirmar que eres tú"></div>' : "")
@@ -2663,47 +2669,103 @@
       }
       /* Segundo paso del flujo temporal: contraseña nueva propia.
          Al guardar: se cambia la contraseña, la bóveda se sella con
-         la clave nueva y la marca temporal se apaga. */
+         la clave nueva y la marca temporal se apaga.
+         A prueba de reintentos: el cambio de contraseña es el punto
+         de no retorno. Si se aplicó y un paso posterior falla (la
+         bóveda o la marca), la persona NO queda atrapada en esta
+         pantalla: entra igual, con un aviso, y completar lo que
+         falta no le vuelve a pedir la temporal como «actual» (esa
+         ya no es su contraseña). Antes, un fallo a mitad de camino
+         dejaba la cuenta ya cambiada pero la marca encendida, y
+         cada reintento moría con «la contraseña actual no es
+         correcta» o con «debe ser distinta de la temporal» (porque
+         la nueva ya era la actual): error y volver a pedir, sin
+         salida. El formulario lleva además el usuario (oculto,
+         autocomplete=username): sin él, el gestor de contraseñas
+         del teléfono ofrece rellenos «sin nombre de usuario» y
+         pelea con los campos de contraseña nueva, que se vacían
+         mientras la persona escribe. */
       function showSetupPasswordStep(){
         var card = $("setupCard"), ov = $("setupOverlay");
         if (!card || !ov || !tempFlow) return;
         var needCurField = !pendingLoginPass;
+        var changedPass = ""; /* la clave nueva, una vez aplicada de verdad */
         card.innerHTML = "<h2>Crea tu contraseña nueva</h2>"
           + '<p class="setup-sub">No puedes quedarte con la contraseña temporal: escribe una contraseña nueva, solo tuya, de al menos 6 caracteres. Con ella entrarás de ahora en adelante.</p>'
           + '<form class="form" id="suPassForm">'
-          + (needCurField ? '<div><label class="flabel" for="suCurPass">Contraseña actual (la temporal)</label><input class="input" id="suCurPass" type="password" autocomplete="current-password"></div>' : "")
-          + '<div><label class="flabel" for="suNewPass">Contraseña nueva</label><input class="input" id="suNewPass" type="password" autocomplete="new-password" placeholder="Al menos 6 caracteres"></div>'
-          + '<div><label class="flabel" for="suNewPass2">Repite la contraseña nueva</label><input class="input" id="suNewPass2" type="password" autocomplete="new-password"></div>'
+          + '<input type="text" name="username" autocomplete="username" value="' + esc(currentUser.email || "") + '" readonly tabindex="-1" aria-hidden="true" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none">'
+          + (needCurField ? '<div><label class="flabel" for="suCurPass">Contraseña actual (la temporal)</label><input class="input" id="suCurPass" type="password" name="current-password" autocomplete="current-password"></div>' : "")
+          + '<div><label class="flabel" for="suNewPass">Contraseña nueva</label><input class="input" id="suNewPass" type="password" name="new-password" autocomplete="new-password" placeholder="Al menos 6 caracteres"></div>'
+          + '<div><label class="flabel" for="suNewPass2">Repite la contraseña nueva</label><input class="input" id="suNewPass2" type="password" name="new-password-repeat" autocomplete="new-password"></div>'
           + '<div class="form-error" id="suError" role="alert"></div>'
           + '<div class="form-actions"><button type="submit" class="btn-save" id="suPassBtn">Guardar y entrar</button></div></form>';
         ov.classList.remove("hidden");
         $("suPassForm").addEventListener("submit", function(ev){
           ev.preventDefault();
-          var cur = pendingLoginPass || ($("suCurPass") ? $("suCurPass").value : "");
+          var typedCur = $("suCurPass") ? $("suCurPass").value : "";
           var nw = $("suNewPass").value, nw2 = $("suNewPass2").value;
-          if (!cur) { setupError("Escribe tu contraseña actual (la temporal)."); return; }
           if (!nw || nw.length < 6) { setupError("La contraseña nueva debe tener al menos 6 caracteres."); return; }
           if (nw !== nw2) { setupError("La contraseña nueva no coincide en los dos campos."); return; }
-          if (nw === cur) { setupError("La contraseña nueva debe ser distinta de la temporal."); return; }
+          /* Candidatas a «contraseña actual»: la escrita en el campo
+             y la usada para ingresar en esta sesión (si la persona
+             acaba de ingresar, esa clave ES su actual, la haya
+             tecleado de nuevo o no). Si un intento anterior ya le
+             cambió la contraseña, la ya aplicada también cuenta: la
+             temporal dejó de ser su contraseña en ese momento. */
+          var candidates = [];
+          [typedCur, pendingLoginPass, changedPass].forEach(function(c){ if (c && candidates.indexOf(c) === -1) candidates.push(c); });
+          if (!candidates.length) { setupError("Escribe tu contraseña actual (la temporal)."); return; }
+          if (!changedPass && candidates.length === 1 && nw === candidates[0]) { setupError("La contraseña nueva debe ser distinta de la temporal."); return; }
           var btn = $("suPassBtn"); btn.disabled = true; btn.textContent = "Guardando…";
           setupError("");
-          var cred = firebase.auth.EmailAuthProvider.credential(currentUser.email, cur);
-          currentUser.reauthenticateWithCredential(cred).then(function(){
-            return currentUser.updatePassword(nw);
+          var vaultFailed = false, flagFailed = false;
+          var reauth = function(list){
+            var c = list[0];
+            var cred = firebase.auth.EmailAuthProvider.credential(currentUser.email, c);
+            return currentUser.reauthenticateWithCredential(cred).then(function(){ return c; }).catch(function(err){
+              if (list.length > 1 && err && (err.code === "auth/wrong-password" || err.code === "auth/invalid-credential")) return reauth(list.slice(1));
+              throw err;
+            });
+          };
+          var chain;
+          if (changedPass && nw === changedPass) {
+            /* Reintento tras un fallo posterior al cambio: la
+               contraseña ya ES esta; no se vuelve a cambiar ni a
+               reautenticar, solo se completa lo que faltó. */
+            chain = Promise.resolve();
+          } else {
+            chain = reauth(changedPass ? [changedPass] : candidates).then(function(curOk){
+              if (nw === curOk) throw { code: "app/same-as-current" };
+              return currentUser.updatePassword(nw).then(function(){
+                changedPass = nw;
+                pendingLoginPass = nw;
+              });
+            });
+          }
+          chain.then(function(){
+            return saveRecoveryDoc(currentUser.uid, tempFlow.pregunta, tempFlow.answerNorm, nw).catch(function(e){ console.error(e); vaultFailed = true; });
           }).then(function(){
-            pendingLoginPass = nw;
-            return saveRecoveryDoc(currentUser.uid, tempFlow.pregunta, tempFlow.answerNorm, nw);
-          }).then(function(){
-            return clearTempFlag(currentUser.uid);
+            return clearTempFlag(currentUser.uid).catch(function(e){
+              console.error(e);
+              /* Un reintento con una pausa corta: en el celular la
+                 conexión suele recuperarse sola en segundos. */
+              return new Promise(function(res){ setTimeout(res, 1500); }).then(function(){
+                return clearTempFlag(currentUser.uid);
+              }).catch(function(e2){ console.error(e2); flagFailed = true; });
+            });
           }).then(function(){
             closeSetupOverlay();
-            toast("Listo: tu contraseña nueva quedó guardada. Bienvenido.");
+            if (flagFailed) toast("Tu contraseña nueva quedó guardada. Si al ingresar te vuelve a pedir crearla, escribe como actual tu contraseña nueva, no la temporal.", true);
+            else if (vaultFailed) toast("Listo: tu contraseña nueva quedó guardada. Tu pregunta de recuperación no se actualizó; regístrala de nuevo desde tu perfil.", true);
+            else toast("Listo: tu contraseña nueva quedó guardada. Bienvenido.");
             render();
           }).catch(function(err){
             console.error(err);
             btn.disabled = false; btn.textContent = "Guardar y entrar";
-            if (err && (err.code === "auth/wrong-password" || err.code === "auth/invalid-credential")) setupError("La contraseña actual no es correcta. Revísala e inténtalo de nuevo.");
+            if (err && err.code === "app/same-as-current") setupError("La contraseña nueva debe ser distinta de la temporal.");
+            else if (err && (err.code === "auth/wrong-password" || err.code === "auth/invalid-credential")) setupError("La contraseña actual no es correcta. Si ya creaste tu contraseña nueva en un intento anterior, escríbela a ella como actual.");
             else if (err && err.code === "auth/weak-password") setupError("La contraseña nueva es muy débil. Usa una más segura.");
+            else if (changedPass) setupError("Tu contraseña nueva ya quedó guardada; faltó un paso final. Toca «Guardar y entrar» otra vez para terminar.");
             else setupError("No se pudo completar el cambio. Revisa tu conexión e inténtalo de nuevo.");
           });
         });
@@ -2746,6 +2808,7 @@
         if (!currentUser || !currentProfile) return;
         var cur = recoveryState.pregunta || "";
         var body = '<form class="form" id="recSetupForm">'
+          + '<input type="text" name="username" autocomplete="username" value="' + esc(currentUser.email || "") + '" readonly tabindex="-1" aria-hidden="true" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none">'
           + '<p class="form-note">' + (cur
             ? "Tu pregunta actual es «<strong>" + esc(cur) + "</strong>». Puedes cambiar la pregunta o solo la respuesta; para confirmar el cambio escribe tu contraseña actual."
             : "Todavía no registraste tu pregunta de recuperación. Elige una pregunta y escribe tu respuesta: si un día olvidas tu contraseña, podrás crear una nueva tú mismo respondiéndola.") + "</p>"
