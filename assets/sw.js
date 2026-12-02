@@ -1,4 +1,9 @@
-/* Virtual Office Formación — Service Worker (PWA)
+/* Virtual Office Formación — Service Worker (PWA) — v7
+   v7 (corrección «al descargar sale el ícono antiguo»): al activarse,
+   este worker borra TODAS las cachés que no sean la suya — incluidas
+   las de los workers de versiones anteriores del sitio que seguían
+   registrados en los celulares del equipo — y reclama los clientes,
+   así la instalación y la navegación pasan a la versión actual.
    Este archivo se sirve desde assets/, así que TODAS las rutas de
    abajo son relativas a assets/: la página principal es «../» /
    «../index.html» y el manifiesto y los íconos viven junto a este
@@ -12,7 +17,7 @@
      los datos en vivo siempre vienen de la red. */
 "use strict";
 
-var CACHE_NAME = "formacion-pwa-v6";
+var CACHE_NAME = "formacion-pwa-v7";
 var PAGE_URL = "../index.html";
 var CORE_ASSETS = [
   "../",
