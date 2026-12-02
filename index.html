@@ -525,6 +525,18 @@
          (icon-btn) quedaban ocultos para todo usuario general. */
       body.locked .btn-red.gs-add{display:inline-flex !important}
       body.locked .icon-btn.gs-edit{display:flex !important}
+      /* Mi perfil: «Editar mi perfil» (Equipo, web) es el acceso de
+         cada persona a subir SU foto y editar SUS datos; tampoco es
+         una edición del tablero y no lo oculta el modo solo lectura. */
+      body.locked .btn-red.pf-open{display:inline-flex !important}
+      /* Reportar es LA acción de subida del equipo y sus dos accesos
+         web son btn-red: el «+ Nuevo» de la barra superior (su menú
+         incluye «Nuevo reporte de novedad» para todo el equipo) y el
+         botón grande «Reportar una novedad» de Hoy (web). Sin estas
+         excepciones, el modo solo lectura los ocultaba y en la web
+         el equipo no tenía cómo empezar un reporte. */
+      body.locked .btn-red.nv-open{display:inline-flex !important}
+      body.locked .btn-red.hoy-report-btn{display:inline-flex !important}
       /* Marcado del equipo: en SUS actividades cada persona solo elige
          Completado o No Completado (Pendiente y En curso son automáticos).
          Estos controles no los bloquea el modo solo lectura del tablero. */
@@ -1560,6 +1572,42 @@
       .rep-list .hist-item{box-shadow:none;padding:.68rem .85rem;border-radius:14px;margin-bottom:.5rem}
       .rep-list .hist-item:hover{box-shadow:none;background:var(--surface-3)}
       .repo-filters-box{background:#fff;border:1px solid var(--border);border-radius:14px;padding:.85rem .95rem;margin-bottom:.8rem}
+      /* ---------- Etapa 3: Guía para el Formador compacta ----------
+         La Guía pasa al mismo lenguaje formal de Reporte y
+         Repositorio: superficies blancas con borde fino y radio 14,
+         sin la sombra pesada de las tarjetas antiguas, filas
+         compactas y franjas claras. Solo presentación: el contenido,
+         las plantillas y la edición de administradores no cambian. */
+      .tpl-card{box-shadow:none;border-radius:14px;margin-bottom:.5rem}
+      .tpl-head{padding:.68rem .85rem;min-height:3.1rem;gap:.6rem}
+      .tpl-head .tpl-ico{width:2rem;height:2rem;border-radius:.55rem;background:var(--surface-2);color:var(--graphite)}
+      .tpl-head .tpl-title{font-size:14.5px}
+      .tpl-dur{background:var(--graphite);padding:.24rem .55rem;font-size:10.5px}
+      .tpl-body{padding:.85rem}
+      .tpl-meta{margin-bottom:.8rem}
+      .tpl-asunto{border-radius:.6rem;padding:.6rem .75rem;margin-bottom:.85rem;font-size:13.5px}
+      .tpl-text{font-size:14px;line-height:1.6}
+      .guia-intro{margin:-.35rem 0 1rem;font-size:13px}
+      .guia-seg{margin-bottom:.8rem}
+      .seg-row.guia-seg{background:#E9E9EC;border-radius:12px;padding:3px;gap:3px}
+      .seg-row.guia-seg button{border-radius:9px;min-height:2.4rem}
+      .seg-row.guia-seg button.on{background:#fff;color:#000;box-shadow:0 1px 3px rgba(0,0,0,.16)}
+      .guia-h3{margin:1.15rem 0 .3rem;font-size:.95rem;font-weight:800;gap:.5rem}
+      .guia-note{margin-bottom:.6rem;font-size:12.5px}
+      .guia-table-card{padding:.85rem .95rem;box-shadow:none;border-radius:14px;margin-bottom:.8rem}
+      table.guia-table th{background:var(--graphite)}
+      .guia-vis-card{padding:.95rem 1rem;box-shadow:none;border-radius:14px;margin-bottom:.8rem}
+      .guia-edit-card{padding:.95rem 1rem;box-shadow:none;border-radius:14px}
+      .guia-list-card{padding:.85rem .95rem;box-shadow:none;border-radius:14px}
+      .guia-list li{padding:.55rem 0;font-size:14px;line-height:1.55;gap:.55rem}
+      .guia-list li .gl-ico{width:1.15rem;height:1.15rem;background:transparent;color:var(--accent);margin-top:.18rem}
+      @media(max-width:640px){
+        /* En el teléfono las filas de las tablas de ejemplo ya no son
+           tarjetas sueltas: quedan como filas con divisor dentro de
+           su contenedor, igual que el resto de listas compactas. */
+        table.guia-table tr{border:none;border-bottom:1px solid var(--border);border-radius:0;background:transparent;padding:.15rem 0;margin-bottom:0}
+        table.guia-table tr:last-child{border-bottom:none}
+      }
       /* ---------- Etapa 2: Organigrama — Región y Administración ---------- */
       .org-region{display:flex;align-items:center;gap:.65rem;background:var(--graphite);color:#fff;border-radius:14px;padding:.8rem .9rem;margin-bottom:.6rem}
       .org-region .org-node-name{color:#fff}
@@ -1719,7 +1767,7 @@
       </div>
       <div class="wtop-spacer"></div>
       <div class="wpop-wrap">
-        <button type="button" class="btn-red" id="wNuevoBtn">+ Nuevo</button>
+        <button type="button" class="btn-red nv-open" id="wNuevoBtn">+ Nuevo</button>
         <div class="wpop hidden" id="wNuevoMenu" role="menu"></div>
       </div>
       <div class="wpop-wrap">
@@ -3034,6 +3082,12 @@
              «Reconectando…», y solo pasa a «Sin conexión con Firestore»
              si un listener central lleva más de 30 s caído o sin
              entregar una respuesta del servidor;
+           - si un listener falla con «permission-denied», el servidor
+             respondió pero esa colección no es legible para el rol de
+             la cuenta: el listener sale del supervisor (estado
+             «denied», sin reintentos) y no cuenta como caída — es lo
+             que le pasaba al usuario fantasma, que veía el punto rojo
+             toda la sesión con la app funcionando;
            - al volver la app a primer plano o al recuperar la red, los
              listeners caídos se reintentan al instante (en el teléfono
              las conexiones en vivo mueren cuando la app pasa a segundo
@@ -3057,6 +3111,20 @@
       function liveDown(name, err){
         console.error(err);
         var L = liveListeners[name]; if (!L) return;
+        if (err && err.code === "permission-denied") {
+          /* El servidor SÍ respondió: esta colección no es legible
+             para el rol de la cuenta (pasa con el usuario fantasma,
+             que no está en el roster y no tiene acceso a todo lo que
+             escucha un miembro). No es un fallo de conexión, así que
+             el listener sale del supervisor y no se reintenta: sin
+             esto, el punto quedaba rojo toda la sesión aunque el
+             resto de la app estuviera sincronizando bien. */
+          L.state = "denied";
+          L.downAt = 0;
+          clearTimeout(L.timer);
+          refreshLivePill();
+          return;
+        }
         L.state = "down";
         if (!L.downAt) L.downAt = Date.now();
         L.serverOk = false;
@@ -3088,9 +3156,12 @@
         var names = Object.keys(liveListeners);
         if (!names.length) return;
         var now = Date.now();
-        var allLive = true, anyDown = false, coreBroken = false;
+        var allLive = true, anyDown = false, coreBroken = false, coreActive = 0, coreServerOk = false;
         names.forEach(function(n){
           var L = liveListeners[n];
+          if (L.state === "denied") return; /* fuera del cálculo: el servidor respondió, solo que ese rol no lee esa colección */
+          if (L.core) coreActive++;
+          if (L.core && L.serverOk) coreServerOk = true;
           if (L.state === "down") {
             anyDown = true; allLive = false;
             if (L.core && L.downAt && now - L.downAt > 30000) coreBroken = true;
@@ -3099,6 +3170,7 @@
           }
           if (L.core && !L.serverOk && liveBoardStartAt && now - liveBoardStartAt > 30000) coreBroken = true;
         });
+        if (!coreActive || !coreServerOk) allLive = false;
         if (allLive) setLiveStatus("live");
         else if (coreBroken) setLiveStatus("error");
         else if (anyDown) setLiveStatus("connecting", "Reconectando…");
@@ -4978,7 +5050,7 @@
       /* ---------- Equipo web: tarjeta limpia (foto + nombre + rol);
          al tocarla se abre el perfil personal de la persona ---------- */
       function renderEquipoWeb(main){
-        var h = '<section aria-label="Equipo"><div class="sec-head"><h2>' + secBadge("users") + 'Equipo de Formación</h2><button type="button" class="btn-red" id="btnMiPerfil">' + icon("pencil", 14, 2.4) + ' Editar mi perfil</button></div>';
+        var h = '<section aria-label="Equipo"><div class="sec-head"><h2>' + secBadge("users") + 'Equipo de Formación</h2><button type="button" class="btn-red pf-open" id="btnMiPerfil">' + icon("pencil", 14, 2.4) + ' Editar mi perfil</button></div>';
         h += '<p class="team-sub">Todas las personas del equipo de Formación y Desarrollo. Toca una tarjeta para ver su perfil y dejarle un mensaje de ánimo.</p><div class="grid-3">';
         state.members.forEach(function(m){
           var rec = reaccionesRecibidas(uidDeMember(m));
@@ -6632,6 +6704,10 @@
           if (!list) return;
           for (var j = 0; j < list.length; j++) {
             if (reportFiles.length >= 3) { toast("Máximo 3 fotos por reporte.", true); break; }
+            /* Solo fotos: un archivo que no es imagen (un video, un
+               PDF elegido desde Archivos) ocuparía un cupo y fallaría
+               recién al enviar; se avisa aquí mismo y no entra. */
+            if (list[j].type && list[j].type.indexOf("image/") !== 0) { toast("Eso no es una foto: solo se pueden adjuntar imágenes.", true); continue; }
             reportFiles.push(list[j]);
           }
           photoInfo();
@@ -6680,8 +6756,21 @@
         }
         var tipo = $("rTipo").value, gravedad = $("rGravedad").value, accion = $("rAccion").value.trim(), seg = $("rSeg").value;
         var btn = $("rSaveBtn"); btn.disabled = true; btn.textContent = "Enviando…";
-        var photoPromises = reportFiles.slice(0, 3).map(function(f){ return compressPhoto(f); });
-        Promise.all(photoPromises).then(function(dataUrls){
+        /* Cada foto se comprime por separado y un fallo NO arrastra
+           al reporte entero: antes, una sola foto que el celular no
+           pudiera procesar (p. ej. una HEIC elegida desde Archivos en
+           Android) rechazaba el envío completo y la persona perdía
+           su reporte con un error genérico de conexión. Ahora el
+           reporte se envía con las fotos que sí se pudieron procesar
+           y al final se avisa cuántas quedaron fuera y por qué. */
+        var fotosPedidas = Math.min(reportFiles.length, 3);
+        var fotosFallidas = 0;
+        var photoPromises = reportFiles.slice(0, 3).map(function(f){
+          return compressPhoto(f).then(function(du){ return du; }, function(){ return null; });
+        });
+        Promise.all(photoPromises).then(function(rawUrls){
+          var dataUrls = rawUrls.filter(function(du){ return typeof du === "string" && du.indexOf("data:image/") === 0; });
+          fotosFallidas = fotosPedidas - dataUrls.length;
           var nowIso = new Date().toISOString();
           var ref = db.collection("reportes_resumen").doc();
           var id = ref.id;
@@ -6695,12 +6784,17 @@
           return batch.commit();
         }).then(function(){
           reportFiles = [];
-          toast("Reporte enviado · queda en el historial breve para el equipo");
+          if (fotosFallidas > 0) {
+            toast("Reporte enviado. " + fotosFallidas + (fotosFallidas === 1 ? " foto no se pudo adjuntar" : " fotos no se pudieron adjuntar") + ": ese formato no lo procesa tu celular. Tu reporte quedó registrado.", true);
+          } else {
+            toast("Reporte enviado · queda en el historial breve para el equipo");
+          }
           render();
         }).catch(function(err){
           console.error(err);
           btn.disabled = false; btn.textContent = "Enviar reporte";
-          formError("No se pudo enviar el reporte. Revisa tu conexión e inténtalo de nuevo.");
+          if (err && err.code === "permission-denied") formError("No se pudo enviar el reporte: tu cuenta no tiene permiso de guardarlo. Avísalo para que lo revisen.");
+          else formError("No se pudo enviar el reporte. Revisa tu conexión e inténtalo de nuevo.");
         });
       }
       function handleReportOpen(id){
@@ -7295,7 +7389,7 @@
               + '</form></div>';
           } else {
             h += '<div class="seg-row guia-seg" role="group" aria-label="Tipo de entrenamiento"><button type="button" data-guia-entr="valco" class="' + (guiaEntrSel === "valco" ? "on" : "") + '" aria-pressed="' + (guiaEntrSel === "valco") + '">VALCO</button><button type="button" data-guia-entr="tienda" class="' + (guiaEntrSel === "tienda" ? "on" : "") + '" aria-pressed="' + (guiaEntrSel === "tienda") + '">TIENDA</button></div>';
-            h += '<div class="card" style="padding:1.25rem">' + guiaListHTML(guiaEntrData()[guiaEntrSel]) + '</div>';
+            h += '<div class="card guia-list-card">' + guiaListHTML(guiaEntrData()[guiaEntrSel]) + '</div>';
           }
         } else {
           if (guiaEditing) {
@@ -7310,7 +7404,7 @@
               [
                 ["2026-11-25", "NOMBRE", "000-LOCAL EJEMPLO", "Sin claves POS", "Media", "Lo sigue el responsable", "En revisión"]
               ]) + '</div>';
-            h += '<div class="card" style="padding:1.25rem">' + guiaListHTML(guiaSegItems()) + '</div>';
+            h += '<div class="card guia-list-card">' + guiaListHTML(guiaSegItems()) + '</div>';
           }
         }
         main.innerHTML = h;
@@ -8177,14 +8271,6 @@
       function orgZonalCel(name){ for (var i = 0; i < ORG_ZONALES.length; i++) if (ORG_ZONALES[i][0] === name) return ORG_ZONALES[i][2]; return ""; }
       function orgDistCel(name){ for (var i = 0; i < ORG_DISTRITALES.length; i++) if (ORG_DISTRITALES[i][0] === name) return ORG_DISTRITALES[i][2]; return ""; }
       function orgLiderLocales(name){ var r = []; ORG_LOCALES.forEach(function(L, i){ if (L[8] === name) r.push(i); }); return r; }
-      function orgGotoLider(name){
-        var idxs = orgLiderLocales(name);
-        if (idxs.length === 1) { openLocalFicha(idxs[0]); return; }
-        orgQuery = name;
-        view = "organigrama";
-        window.scrollTo(0, 0);
-        render();
-      }
       function orgPersonRowHTML(o){
         var numLine;
         if (o.cel) numLine = '<p class="ct-num">' + esc(o.cel) + (o.incomplete ? ' <span class="org-nophone">Número incompleto en la fuente</span>' : "") + "</p>";
@@ -8199,8 +8285,11 @@
       }
       /* Ficha del local. Abierta desde Organigrama (fromOrg) NO
          muestra ningún teléfono ni botón de llamada —el líder va
-         solo por nombre, con su rol—; abierta desde Contactos
-         conserva teléfonos y llamadas como siempre. */
+         solo por nombre, con su rol— y el zonal/distrital sí son
+         enlaces que se mueven dentro del mismo árbol. Abierta
+         desde Contactos conserva teléfonos y llamadas, y el zonal
+         y el distrital van como texto con su número: tocarlos NO
+         cambia de pestaña. */
       function openLocalFicha(i, fromOrg){
         var L = ORG_LOCALES[i];
         if (!L) return;
@@ -8220,10 +8309,10 @@
           + row("Fecha de apertura", L[7] ? esc(fmtFull(L[7])) : "Sin fecha registrada")
           + row("Líder del local", esc((L[8] || "Sin líder asignado") + (liderRol ? " · " + liderRol : "")))
           + (fromOrg ? "" : row("Celular del líder", L[9] ? "<span>" + esc(L[9]) + "</span>" + callBtn(L[9], L[8] || "el líder") : '<span class="org-nophone">Sin número registrado</span>'))
-          + row("Zonal", L[3] ? '<button type="button" class="ficha-link" data-ficha-zonal="' + esc(L[3]) + '">' + esc(L[3]) + "</button>" + (fromOrg
+          + row("Zonal", L[3] ? (fromOrg ? '<button type="button" class="ficha-link" data-ficha-zonal="' + esc(L[3]) + '">' + esc(L[3]) + "</button>" : "<span>" + esc(L[3]) + "</span>") + (fromOrg
               ? '<span class="ficha-cel">' + esc(((zr && zr[6]) || "Administrador Zonal") + (zonaNum != null ? " · Zona " + zonaNum : "")) + "</span>"
               : (orgZonalCel(L[3]) ? '<span class="ficha-cel">' + esc(orgZonalCel(L[3])) + "</span>" : "")) : "Sin zonal asignado")
-          + row("Distrital", '<button type="button" class="ficha-link" data-ficha-dist="' + esc(L[2]) + '">' + esc(L[2]) + "</button>" + (fromOrg
+          + row("Distrital", (fromOrg ? '<button type="button" class="ficha-link" data-ficha-dist="' + esc(L[2]) + '">' + esc(L[2]) + "</button>" : "<span>" + esc(L[2]) + "</span>") + (fromOrg
               ? '<span class="ficha-cel">' + esc(((dr && dr[4]) || "Jefe Distrital") + (distNum != null ? " · Distrito " + distNum : "")) + "</span>"
               : (orgDistCel(L[2]) ? '<span class="ficha-cel">' + esc(orgDistCel(L[2])) + "</span>" : "")))
           + "</div>";
@@ -8382,10 +8471,9 @@
           if (!zs2.length) h += emptyHTML("search", "Sin resultados", "Ningún zonal coincide con esa búsqueda.", true);
           h += '<div class="ct-list">';
           zs2.forEach(function(z){
-            h += orgPersonRowHTML({ name: z[0], color: "#B45309", sub: "Zonal · " + z[1] + (z[1] === 1 ? " local" : " locales") + " en su zona", cel: z[2], note: z[3], navAttr: "data-ct-zonal", chev: true });
+            h += orgPersonRowHTML({ name: z[0], color: "#B45309", sub: "Zonal · " + z[1] + (z[1] === 1 ? " local" : " locales") + " en su zona", cel: z[2], note: z[3] });
           });
           h += "</div>";
-          h += '<p class="app-note">Al tocar un zonal se abren sus locales en el Organigrama.</p>';
         } else if (cat === "Líderes") {
           var lids = ORG_LIDERES.filter(function(l){
             if (!q) return true;
@@ -8402,10 +8490,9 @@
             var idxs = orgLiderLocales(l[0]);
             var names = idxs.map(function(i){ return ORG_LOCALES[i][1]; });
             var sub = idxs.length ? (idxs.length + (idxs.length === 1 ? " local: " : " locales: ") + names.slice(0, 2).join(", ") + (names.length > 2 ? " · +" + (names.length - 2) + " más" : "")) : "Sin locales en el listado";
-            h += orgPersonRowHTML({ name: l[0] === "---" ? "Sin nombre en el listado" : l[0], raw: l[0], color: "#2563EB", sub: sub, cel: l[1], navAttr: "data-ct-lider", chev: true });
+            h += orgPersonRowHTML({ name: l[0] === "---" ? "Sin nombre en el listado" : l[0], raw: l[0], color: "#2563EB", sub: sub, cel: l[1] });
           });
           h += "</div>";
-          h += '<p class="app-note">Al tocar un líder se abre su local; si lidera varios, se ven en el Organigrama.</p>';
         } else {
           var ds2 = ORG_DISTRITALES.filter(function(z){ return !q || normName(z[0]).indexOf(q) !== -1; });
           var kevin = null;
@@ -8414,11 +8501,10 @@
           if (!ds2.length && !showKevin) h += emptyHTML("search", "Sin resultados", "Ningún administrativo coincide con esa búsqueda.", true);
           h += '<div class="ct-list">';
           ds2.forEach(function(z){
-            h += orgPersonRowHTML({ name: z[0], color: "#1F1F23", sub: "Distrital · " + z[1] + (z[1] === 1 ? " local" : " locales") + " en su distrito", cel: z[2], navAttr: "data-ct-dist", chev: true });
+            h += orgPersonRowHTML({ name: z[0], color: "#1F1F23", sub: "Distrital · " + z[1] + (z[1] === 1 ? " local" : " locales") + " en su distrito", cel: z[2] });
           });
           if (showKevin) h += orgPersonRowHTML({ name: kevin[0], color: "#1F1F23", sub: kevin[3] || "Gerente Regional · Región 1", cel: kevin[1], incomplete: !!kevin[2] });
           h += "</div>";
-          h += '<p class="app-note">Al tocar un distrital se abre su rama del Organigrama.</p>';
         }
         h += "</section>";
         main.innerHTML = h;
@@ -8430,12 +8516,10 @@
         for (var i = 0; i < chips.length; i++) chips[i].addEventListener("click", function(){ contactosCat = this.getAttribute("data-ctcat"); render(); });
         var eds = main.querySelectorAll("[data-ct-edit]");
         for (var j = 0; j < eds.length; j++) eds[j].addEventListener("click", function(){ openContactoModal(this.getAttribute("data-ct-edit")); });
-        var zn = main.querySelectorAll("[data-ct-zonal]");
-        for (var k = 0; k < zn.length; k++) zn[k].addEventListener("click", function(){ orgGotoZonal(this.getAttribute("data-ct-zonal")); });
-        var dn = main.querySelectorAll("[data-ct-dist]");
-        for (var m = 0; m < dn.length; m++) dn[m].addEventListener("click", function(){ orgGotoDistrital(this.getAttribute("data-ct-dist")); });
-        var ld = main.querySelectorAll("[data-ct-lider]");
-        for (var n2 = 0; n2 < ld.length; n2++) ld[n2].addEventListener("click", function(){ orgGotoLider(this.getAttribute("data-ct-lider")); });
+        /* Las filas de Zonales, Líderes y Administrativos ya NO
+           navegan: en Contactos solo se ve el número de cada persona
+           y su botón de llamada. El flujo hacia el árbol vive solo
+           dentro de la pestaña Organigrama. */
         bindOrgLocRows(main);
       }
     </script>
