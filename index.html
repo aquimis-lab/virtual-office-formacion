@@ -4765,7 +4765,9 @@
           + '<div class="pmeta">'
           + "<p><strong>Correo:</strong> " + esc(currentProfile.email) + "</p>"
           + "<p><strong>Me gusta:</strong> " + esc(pf.gustos || "—") + "</p>"
-          + "<p><strong>Mi signo:</strong> " + (pf.signo ? esc(pf.signo) : "No lo comparto (es opcional)") + "</p></div>"
+          + "<p><strong>Mi signo:</strong> " + (pf.signo ? esc(pf.signo) : "No lo comparto (es opcional)") + "</p>"
+          + "<p><strong>Postre favorito:</strong> " + esc(pf.postre || "—") + "</p>"
+          + "<p><strong>Comida favorita:</strong> " + esc(pf.comida || "—") + "</p></div>"
           + '<button type="button" class="perfil-edit-btn" id="perfilEditBtn">' + icon("pencil", 14, 2.4) + " Editar mi perfil</button></div>";
         var rec = reaccionesRecibidas(currentUser ? currentUser.uid : null);
         if (rec.total) {
@@ -5318,6 +5320,8 @@
         var rows = "";
         if (pf.gustos) rows += '<div class="pv-row"><span>Qué le gusta</span><p>' + esc(pf.gustos) + "</p></div>";
         if (pf.signo) rows += '<div class="pv-row"><span>Signo</span><p>' + esc(pf.signo) + "</p></div>";
+        if (pf.postre) rows += '<div class="pv-row"><span>Postre favorito</span><p>' + esc(pf.postre) + "</p></div>";
+        if (pf.comida) rows += '<div class="pv-row"><span>Comida favorita</span><p>' + esc(pf.comida) + "</p></div>";
         body += rows ? '<div class="pv-rows">' + rows + "</div>"
           : '<p class="pv-empty">' + (isMe ? "Todavía no completaste tu perfil personal. Edítalo y comparte qué te gusta y, si quieres, tu signo." : "Todavía no completó su perfil personal.") + "</p>";
         body += '<div class="pv-sec"><h4>' + icon("heart", 16, 2.2) + " Mensajes de ánimo</h4>";
@@ -5366,6 +5370,8 @@
           + '<div><span style="display:block;margin-bottom:.5rem;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#52525b">Tu foto</span><div class="perfil-photo-row"><span id="pfPreview">' + preview + '</span><label class="rep-photo-btn">' + icon("camera", 15) + 'Subir mi foto<input type="file" id="pfFoto" accept="image/*" class="hidden"></label></div><p class="form-note" style="margin-top:.5rem">La foto se comprime automáticamente para que pese poco.</p></div>'
           + '<div><label class="flabel" for="pfGustos">Qué me gusta</label><textarea class="input" id="pfGustos" placeholder="Ej.: El mar, la fotografía y el vóley.">' + esc(pf.gustos || "") + "</textarea></div>"
           + '<div><label class="flabel" for="pfSigno">Mi signo (opcional)</label><select class="input" id="pfSigno"><option value="">Prefiero no decirlo</option>' + SIGNOS.map(function(s){ return '<option value="' + esc(s) + '"' + (pf.signo === s ? " selected" : "") + ">" + esc(s) + "</option>"; }).join("") + '</select><p class="form-note" style="margin-top:.4rem">Solo si quieres compartirlo: tú lo eliges aquí y se verá en tu perfil de Equipo.</p></div>'
+          + '<div><label class="flabel" for="pfPostre">Postre favorito</label><input type="text" class="input" id="pfPostre" placeholder="Ej.: El tres leches." value="' + esc(pf.postre || "") + '"></div>'
+          + '<div><label class="flabel" for="pfComida">Comida favorita</label><input type="text" class="input" id="pfComida" placeholder="Ej.: El encebollado." value="' + esc(pf.comida || "") + '"></div>'
           + '<div class="form-error" id="formError"></div>'
           + '<div class="form-actions"><button type="submit" class="btn-save" id="pfSaveBtn">Guardar mi perfil</button></div></form>';
         openModal("Mi perfil", body);
@@ -5402,6 +5408,8 @@
             nombre: myCanonicalName(),
             gustos: $("pfGustos").value.trim(),
             signo: $("pfSigno").value,
+            postre: $("pfPostre").value.trim(),
+            comida: $("pfComida").value.trim(),
             foto: perfilFotoDraft || "",
             member_orden: myMemberOrden(),
             updated_at: new Date().toISOString()
@@ -5449,8 +5457,8 @@
         state.members.forEach(function(m){
           var pf = perfilDeMember(m);
           h += '<article class="card datos-card"><div class="team-who">' + perfilAvatarHTML(m, 48) + "<div><h3>" + esc(m.name) + "</h3><p>" + esc(m.role || "Equipo de Formación") + "</p></div></div>"
-            + (pf && (pf.gustos || pf.signo)
-              ? '<div class="datos-rows">' + (pf.gustos ? "<p><strong>Qué le gusta:</strong> " + esc(pf.gustos) + "</p>" : "") + (pf.signo ? "<p><strong>Signo:</strong> " + esc(pf.signo) + "</p>" : "") + "</div>"
+            + (pf && (pf.gustos || pf.signo || pf.postre || pf.comida)
+              ? '<div class="datos-rows">' + (pf.gustos ? "<p><strong>Qué le gusta:</strong> " + esc(pf.gustos) + "</p>" : "") + (pf.signo ? "<p><strong>Signo:</strong> " + esc(pf.signo) + "</p>" : "") + (pf.postre ? "<p><strong>Postre favorito:</strong> " + esc(pf.postre) + "</p>" : "") + (pf.comida ? "<p><strong>Comida favorita:</strong> " + esc(pf.comida) + "</p>" : "") + "</div>"
               : '<p class="team-note" style="margin-top:.85rem">Todavía no completó su perfil personal.</p>')
             + "</article>";
         });
