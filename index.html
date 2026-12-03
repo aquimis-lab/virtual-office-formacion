@@ -554,6 +554,7 @@
          (icon-btn) quedaban ocultos para todo usuario general. */
       body.locked .btn-red.gs-add{display:inline-flex !important}
       body.locked .icon-btn.gs-edit{display:flex !important}
+      body.locked .gs-estado-btn{display:inline-flex !important}
       /* Mi perfil: «Editar mi perfil» (Equipo, web) es el acceso de
          cada persona a subir SU foto y editar SUS datos; tampoco es
          una edición del tablero y no lo oculta el modo solo lectura. */
@@ -1582,18 +1583,33 @@
       .ct-cat{font-size:10px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
 
       /* ---------- Gastos ---------- */
-      .gs-total{border-radius:14px;border:1.5px solid var(--accent);background:#fff;padding:.85rem 1rem;display:flex;justify-content:space-between;align-items:center;gap:.75rem;margin-bottom:.8rem}
+      .gs-total{border-radius:14px;border:1.5px solid var(--accent);background:#fff;padding:.85rem 1rem;display:flex;flex-direction:column;gap:.5rem;margin-bottom:.8rem}
+      .gs-total-row{display:flex;justify-content:space-between;align-items:center;gap:.75rem}
       .gs-total .t{font-weight:800;font-size:14px}
       .gs-total .v{font-family:var(--font-display);font-size:20px;font-weight:900;color:var(--accent-ink);white-space:nowrap}
+      .gs-total-sub{display:flex;justify-content:space-between;align-items:center;gap:.75rem;border-top:1px solid var(--border);padding-top:.5rem;font-size:13px;font-weight:700;color:var(--dim)}
+      .gs-total-sub .v2{font-family:var(--font-display);font-size:15.5px;font-weight:900;color:var(--amber-ink);white-space:nowrap}
       .gs-row{display:flex;align-items:center;gap:.7rem;background:#fff;border:1px solid var(--border);border-radius:14px;padding:.68rem .85rem;margin-bottom:.5rem}
       .gs-ico{width:2.5rem;height:2.5rem;border-radius:.7rem;background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;justify-content:center;flex-shrink:0}
       .gs-main{flex:1;min-width:0}
       .gs-name{font-weight:800;font-size:14.5px;line-height:1.3}
       .gs-sub{font-size:12.5px;color:var(--dim);font-weight:600;margin-top:1px}
       .gs-amt{font-family:var(--font-display);font-weight:900;font-size:15.5px;white-space:nowrap}
-      .gs-subtotal{display:flex;justify-content:space-between;gap:.75rem;padding:.55rem .15rem;border-bottom:1px solid var(--border);font-size:13.5px;font-weight:700}
+      .gs-subtotal{display:flex;justify-content:space-between;align-items:center;gap:.75rem;padding:.55rem .15rem;border-bottom:1px solid var(--border);font-size:13.5px;font-weight:700}
       .gs-subtotal:last-child{border-bottom:none}
+      .gs-sub-nums{display:flex;flex-direction:column;align-items:flex-end;gap:1px;text-align:right;flex-shrink:0}
+      .gs-sub-nums .tot{font-family:var(--font-display);font-weight:900;font-size:14.5px}
+      .gs-sub-nums .falta{font-size:11.5px;font-weight:800;color:var(--amber-ink)}
+      .gs-sub-nums .falta.ok{color:var(--green-ink)}
       .gs-actions{display:flex;gap:.15rem;flex-shrink:0}
+      /* Estado de pago del gasto: píldora en la fila. Cuando la
+         persona puede gestionarlo es un botón que alterna entre
+         Pendiente y Liquidado con un toque. */
+      .gs-estado-line{margin-top:.35rem}
+      .gs-estado{display:inline-flex;align-items:center;border-radius:999px;padding:.3rem .62rem;font-size:11.5px;font-weight:800;line-height:1.1;white-space:nowrap}
+      .gs-estado.pend{background:#FCE9B8;color:var(--amber-ink)}
+      .gs-estado.liq{background:var(--pastel-mint);color:var(--green-ink)}
+      button.gs-estado{border:0;cursor:pointer;font-family:inherit}
 
       /* ---------- Descargar la app ---------- */
       .dl-wrap{max-width:34rem;margin:0 auto;text-align:center;padding-top:.4rem}
@@ -8501,6 +8517,11 @@
         return isFinite(n) ? Math.round(n * 100) / 100 : NaN;
       }
       function gastoById(id){ var arr = state.gastos || []; for (var i = 0; i < arr.length; i++) if (String(arr[i].id) === String(id)) return arr[i]; return null; }
+      /* Estado de pago: cada gasto guarda estado_pago «liquidado»
+         o «pendiente». Los gastos antiguos sin el campo cuentan
+         como Pendiente hasta que alguien los marque liquidados. */
+      function gastoEstado(g){ return g && g.estado_pago === "liquidado" ? "liquidado" : "pendiente"; }
+      function gastoPendiente(g){ return gastoEstado(g) === "pendiente" ? (Number(g.monto) || 0) : 0; }
       function renderGastos(main){
         if (!currentProfile) { main.innerHTML = ""; return; }
         var mine = myMemberOrden();
@@ -8517,11 +8538,14 @@
         var list = visible;
         if (admin && gastosFilterMember != null) list = visible.filter(function(g){ return g.member_id === gastosFilterMember; });
         var totalList = list.reduce(function(s, g){ return s + (Number(g.monto) || 0); }, 0);
+        var pendGlobal = all.reduce(function(s, g){ return s + gastoPendiente(g); }, 0);
+        var pendList = list.reduce(function(s, g){ return s + gastoPendiente(g); }, 0);
         var h = '<section aria-label="Gastos"><div class="sec-head"><h2>' + secBadge("wallet", true) + 'Gastos</h2>'
           + '<button type="button" class="btn-red gs-add" id="gsAdd">' + icon("plus", 15, 2.4) + " Agregar gasto</button></div>";
         if (state.gastosError) h += '<div class="rules-note">Los gastos no respondieron desde la base de datos. La conexión se está reintentando sola.</div>';
         if (admin) {
-          h += '<div class="gs-total"><span class="t">' + (gastosFilterMember != null ? "Total de la persona filtrada" : "Total global del equipo") + '</span><span class="v">' + fmtMoney(gastosFilterMember != null ? totalList : totalGlobal) + "</span></div>";
+          h += '<div class="gs-total"><div class="gs-total-row"><span class="t">' + (gastosFilterMember != null ? "Total de la persona filtrada" : "Total global del equipo") + '</span><span class="v">' + fmtMoney(gastosFilterMember != null ? totalList : totalGlobal) + '</span></div>'
+            + '<div class="gs-total-sub"><span>Pendiente por pagar</span><span class="v2">' + fmtMoney(gastosFilterMember != null ? pendList : pendGlobal) + "</span></div></div>";
           h += '<div class="ct-chips" role="group" aria-label="Filtrar gastos por persona"><button type="button" class="ct-chip' + (gastosFilterMember == null ? " on" : "") + '" data-gmember="" aria-pressed="' + (gastosFilterMember == null) + '">Todos</button>';
           state.members.forEach(function(m){
             h += '<button type="button" class="ct-chip' + (gastosFilterMember === m.orden ? " on" : "") + '" data-gmember="' + m.orden + '" aria-pressed="' + (gastosFilterMember === m.orden) + '">' + esc(m.name.split(" ")[0]) + "</button>";
@@ -8530,14 +8554,17 @@
           if (gastosFilterMember == null && all.length) {
             h += '<h3 class="app-sec-title">Por persona</h3><div style="background:#fff;border:1px solid var(--border);border-radius:14px;padding:.35rem .9rem;margin-bottom:.9rem">';
             state.members.forEach(function(m){
-              var sub = all.filter(function(g){ return g.member_id === m.orden; }).reduce(function(s, g){ return s + (Number(g.monto) || 0); }, 0);
+              var pg = all.filter(function(g){ return g.member_id === m.orden; });
+              var sub = pg.reduce(function(s, g){ return s + (Number(g.monto) || 0); }, 0);
               if (!sub) return;
-              h += '<div class="gs-subtotal"><span>' + esc(m.name) + "</span><span>" + fmtMoney(sub) + "</span></div>";
+              var falta = pg.reduce(function(s, g){ return s + gastoPendiente(g); }, 0);
+              h += '<div class="gs-subtotal"><span>' + esc(m.name) + '</span><span class="gs-sub-nums"><span class="tot">' + fmtMoney(sub) + '</span><span class="falta' + (falta > 0 ? "" : " ok") + '">' + (falta > 0 ? "Falta por pagar " + fmtMoney(falta) : "Sin pendientes") + "</span></span></div>";
             });
             h += "</div>";
           }
         } else {
-          h += '<div class="gs-total"><span class="t">Tu total registrado</span><span class="v">' + fmtMoney(totalList) + "</span></div>";
+          h += '<div class="gs-total"><div class="gs-total-row"><span class="t">Tu total registrado</span><span class="v">' + fmtMoney(totalList) + '</span></div>'
+            + '<div class="gs-total-sub"><span>Pendiente por pagarte</span><span class="v2">' + fmtMoney(pendList) + "</span></div></div>";
         }
         if (!list.length) {
           h += emptyHTML("wallet", "Todavía no hay gastos", admin ? "Cuando alguien del equipo registre un taxi, un bus o una alimentación, aparecerá aquí con su monto y su total." : "Cuando registres un taxi, un bus o una alimentación, aparecerá aquí con su monto y tu total.", true);
@@ -8549,8 +8576,12 @@
             if (g.categoria) subParts.push(g.categoria);
             if (admin && m) subParts.push(m.name);
             var canManage = admin || g.member_id === mine;
+            var est = gastoEstado(g);
+            var estPill = canManage
+              ? '<button type="button" class="gs-estado gs-estado-btn ' + (est === "liquidado" ? "liq" : "pend") + '" data-gs-toggle="' + esc(g.id) + '" aria-label="' + (est === "liquidado" ? "Marcar gasto como pendiente" : "Marcar gasto como liquidado") + '">' + (est === "liquidado" ? "Liquidado" : "Pendiente") + "</button>"
+              : '<span class="gs-estado ' + (est === "liquidado" ? "liq" : "pend") + '">' + (est === "liquidado" ? "Liquidado" : "Pendiente") + "</span>";
             h += '<div class="gs-row"><span class="gs-ico">' + icon(gastoIcon(g.categoria), 20, 2) + '</span>'
-              + '<div class="gs-main"><p class="gs-name">' + esc(g.concepto || "") + '</p><p class="gs-sub">' + esc(subParts.join(" · ")) + "</p></div>"
+              + '<div class="gs-main"><p class="gs-name">' + esc(g.concepto || "") + '</p><p class="gs-sub">' + esc(subParts.join(" · ")) + '</p><div class="gs-estado-line">' + estPill + "</div></div>"
               + '<span class="gs-amt">' + fmtMoney(g.monto) + "</span>"
               + (canManage ? '<span class="gs-actions"><button type="button" class="icon-btn gs-edit" data-gs-edit="' + esc(g.id) + '" aria-label="Editar gasto ' + esc(g.concepto || "") + '">' + icon("pencil", 15) + "</button></span>" : "")
               + "</div>";
@@ -8563,12 +8594,32 @@
         for (var i = 0; i < chips.length; i++) chips[i].addEventListener("click", function(){ var v = this.getAttribute("data-gmember"); gastosFilterMember = v === "" ? null : Number(v); render(); });
         var eds = main.querySelectorAll("[data-gs-edit]");
         for (var j = 0; j < eds.length; j++) eds[j].addEventListener("click", function(){ openGastoModal(this.getAttribute("data-gs-edit")); });
+        var tgs = main.querySelectorAll("[data-gs-toggle]");
+        for (var t = 0; t < tgs.length; t++) tgs[t].addEventListener("click", function(){ toggleGastoEstado(this.getAttribute("data-gs-toggle")); });
+      }
+      /* Alterna el estado de pago desde la propia lista: un gasto
+         pendiente pasa a liquidado cuando se paga (y al revés si
+         hubo un error). Se refleja al instante en pantalla y se
+         guarda en la base; el snapshot lo confirma al llegar. */
+      function toggleGastoEstado(id){
+        var g = gastoById(id);
+        if (!g) return;
+        if (!isAdmin() && g.member_id !== myMemberOrden()) { toast("Solo puedes cambiar el estado de tus propios gastos.", true); return; }
+        if (!requireDb()) return;
+        var nuevo = gastoEstado(g) === "liquidado" ? "pendiente" : "liquidado";
+        g.estado_pago = nuevo;
+        render();
+        db.collection("gastos").doc(String(g.id)).update({ estado_pago: nuevo, updated_at: new Date().toISOString() }).then(function(){
+          toast(nuevo === "liquidado" ? "Gasto marcado como liquidado" : "Gasto marcado como pendiente");
+          if (typeof liveRestart === "function") liveRestart("gastos");
+        }).catch(writeError);
       }
       function openGastoModal(id){
         var g = id ? gastoById(id) : null;
         var mine = myMemberOrden();
         if (g && !isAdmin() && g.member_id !== mine) { toast("Solo puedes editar tus propios gastos.", true); return; }
         var initialCat = (g && g.categoria && GASTO_CATS.indexOf(g.categoria) !== -1) ? g.categoria : "Transporte";
+        var initialEstado = g ? gastoEstado(g) : "pendiente";
         var catOpts = GASTO_CATS.map(function(cat){ return '<option value="' + esc(cat) + '"' + (initialCat === cat ? " selected" : "") + ">" + esc(cat) + "</option>"; }).join("");
         var savedConcepto = g ? (g.concepto || "") : "";
         var concList = gastoConceptos(initialCat);
@@ -8583,6 +8634,7 @@
           + '<div><label class="flabel" for="gsConcepto">Concepto *</label><select class="input" id="gsConcepto">' + concOpts + "</select></div>"
           + '<div class="form-2"><div><label class="flabel" for="gsMonto">Monto ($) *</label><input class="input" id="gsMonto" type="text" inputmode="decimal" autocomplete="off" value="' + (g ? String(Number(g.monto) || "").replace(".", ",") : "") + '" placeholder="0,30"></div>'
           + '<div><label class="flabel" for="gsFecha">Fecha *</label><input class="input" id="gsFecha" type="date" value="' + esc(g ? g.fecha || TODAY : TODAY) + '"></div></div>'
+          + '<div><label class="flabel" for="gsEstado">Estado de pago</label><select class="input" id="gsEstado"><option value="pendiente"' + (initialEstado === "pendiente" ? " selected" : "") + '>Pendiente</option><option value="liquidado"' + (initialEstado === "liquidado" ? " selected" : "") + '>Liquidado</option></select></div>'
           + (isAdmin() ? '<div><label class="flabel" for="gsMember">Persona</label><select class="input" id="gsMember">' + memberOptions(g ? g.member_id : mine) + "</select></div>" : "")
           + '<div class="form-error" id="formError" role="alert"></div>'
           + '<div class="form-actions"><button type="submit" class="btn-save" id="gsSaveBtn">Guardar gasto</button></div></form>'
@@ -8622,7 +8674,7 @@
             memberId = Number(mvSel);
           }
           if (!isAdmin() && !(currentProfile && currentProfile.ghost) && memberId == null) { formError("Tu cuenta no está vinculada a una persona del equipo, así que el gasto no quedaría a tu nombre."); return; }
-          var data = { concepto: concepto, monto: monto, fecha: fecha, categoria: document.getElementById("gsCat").value, updated_at: new Date().toISOString() };
+          var data = { concepto: concepto, monto: monto, fecha: fecha, categoria: document.getElementById("gsCat").value, estado_pago: document.getElementById("gsEstado").value, updated_at: new Date().toISOString() };
           if (memberId != null) data.member_id = memberId;
           if (currentProfile && currentProfile.ghost) data.ghost_uid = currentUser ? currentUser.uid : "";
           if (!g) { data.created_by = currentUser ? currentUser.uid : ""; data.created_at = data.updated_at; }
