@@ -599,6 +599,10 @@
       .login-card .flabel{color:rgba(255,255,255,.65)}
       .login-card .input{background:#fff;border-color:transparent}
       .login-note{margin:1rem 0 0;font-size:12.5px;line-height:1.5;color:rgba(255,255,255,.55);font-weight:600}
+      /* Firma PixelAndina: pie pequeño y tenue, solo en Inicio y al
+         pie del ingreso; no compite con ningún contenido. */
+      .pixel-signature{margin:2.25rem 0 0;text-align:center;font-size:11px;font-weight:600;letter-spacing:.14em;color:var(--dim-2)}
+      .pixel-signature--login{margin:1.15rem 0 0}
       /* ---------- App instalable (PWA) ---------- */
       .install-btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;border-radius:999px;font-weight:800;transition:all .15s;max-width:100%}
       .install-btn svg{flex-shrink:0}
@@ -1841,6 +1845,7 @@
         </div>
         <p class="login-note" id="loginNote">Puedes escribir solo tu usuario (nombre.apellido) o el correo completo.</p>
       </div>
+      <p class="pixel-signature pixel-signature--login">PixelAndina</p>
     </div>
     <div id="boardApp" class="hidden">
     <!-- Rediseño web (solo navegador): barra lateral y encabezado.
@@ -4643,8 +4648,9 @@
           + '<button type="button" class="quick q-mint" data-goto="contactos">' + icon("phone", 20, 2) + '<span>Contactos<small>Teléfonos de oficina y locales</small></span></button><button type="button" class="quick q-lav" data-goto="gastos">' + icon("wallet", 20, 2) + '<span>Gastos<small>' + (isAdmin() ? "Movilidad del equipo" : "Mi movilidad de la semana") + "</small></span></button></div>";
         /* Inicio recortado (pedido de Anthony): la pantalla principal
            termina en los cuatro accesos rápidos. Las actividades de
-           hoy y de mañana ya no se listan aquí; se ven en Semana. */
-        h += "</section>";
+           hoy y de mañana ya no se listan aquí; se ven en Semana.
+           Al final va la firma PixelAndina, pequeña y tenue. */
+        h += '<p class="pixel-signature">PixelAndina</p></section>';
         main.innerHTML = h;
         bindGoto(main);
       }
@@ -5511,7 +5517,7 @@
             });
             h += '<button type="button" class="btn-black" data-goto="reporte" data-repo="1" style="margin-top:.5rem">' + icon("box", 14) + ' Abrir el Repositorio de novedades</button>';
           }
-          h += "</div></div></section>";
+          h += '</div></div><p class="pixel-signature">PixelAndina</p></section>';
           main.innerHTML = h;
           bindGoto(main);
           var opens = main.querySelectorAll("[data-panel-report]");
@@ -5536,7 +5542,7 @@
           todayActs.forEach(function(a){ h += cardHTML(a, false); });
           h += "</div>";
         }
-        h += "</section>";
+        h += '<p class="pixel-signature">PixelAndina</p></section>';
         main.innerHTML = h;
         bindActivityControls(main);
         bindGoto(main);
