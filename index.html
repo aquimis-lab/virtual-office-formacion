@@ -9222,7 +9222,7 @@
           + '<div class="sgx-list">';
         if (!seg.formadores.length) h += '<p class="sgx-note">Todavía no hay puestos creados.</p>';
         seg.formadores.forEach(function(f){
-          var tipoLbl = f.tipo === "distrito" ? "Distrito " + f.distrito + " · Operativos" : f.tipo === "escuela" ? "Escuela Inicial · Región" : f.tipo === "lideres" ? "Líderes · Región" : "Zonales · Región";
+          var tipoLbl = f.tipo === "distrito" ? "Distrito " + f.distrito + " · Operativos" : f.tipo === "escuela" ? "Escuela Inicial · Región" : f.tipo === "lideres" ? "Líderes · Región" : f.tipo === "registro" ? "Escuela Inicial · Registro día 5" : "Zonales · Región";
           h += '<div class="sgx-row"><span class="sgx-main"><span class="sgx-name" style="font-size:14px">' + esc(f.etiqueta || f.nombre) + '</span><span class="sgx-sub">' + esc(f.nombre || "") + " · " + tipoLbl + " · Alcance: " + (segScopesOf(f).map(segDescScope).join(" · ") || "sin asignar") + '</span></span><button type="button" class="chip" data-seg-del-puesto="' + esc(f.id) + '">Quitar</button></div>';
         });
         h += "</div></div>";
