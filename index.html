@@ -10046,8 +10046,8 @@
       }
 
       /* ---------------- Contactos ---------------- */
-      var CONTACT_CATS = ["Oficina", "Tiendas", "Zonales", "Administrativos"];
-      var CONTACT_CAT_COLORS = { Oficina: "#1F1F23", Tiendas: "#0E7C66", Zonales: "#B45309", Administrativos: "#463A75" };
+      var CONTACT_CATS = ["Oficina", "Tiendas", "Zonales", "Administración OP"];
+      var CONTACT_CAT_COLORS = { Oficina: "#1F1F23", Tiendas: "#0E7C66", Zonales: "#B45309", "Administración OP": "#463A75" };
       var contactosQuery = "";
       var contactosCat = "Todos";
       function contactoById(id){ var arr = state.contactos || []; for (var i = 0; i < arr.length; i++) if (String(arr[i].id) === String(id)) return arr[i]; return null; }
@@ -10410,7 +10410,7 @@
          script anterior: misma vista, ahora con la base real.
          ============================================================ */
       "use strict";
-      if (["Oficina", "Tiendas", "Zonales", "Líderes", "Administrativos"].indexOf(contactosCat) === -1) contactosCat = "Tiendas";
+      if (["Oficina", "Tiendas", "Zonales", "Líderes", "Administración OP"].indexOf(contactosCat) === -1) contactosCat = "Tiendas";
       var orgQuery = "";
       var orgOpenDist = {};
       var orgOpenZonal = {};
@@ -10640,7 +10640,7 @@
         var ph = cat === "Tiendas" ? "Buscar por código, local, sector o líder" : cat === "Oficina" ? "Buscar por nombre, cargo o área" : "Buscar por nombre";
         h += '<div class="plan-search">' + icon("search", 17, 2.2) + '<input id="ctSearch" type="search" placeholder="' + ph + '" aria-label="Buscar en contactos" autocomplete="off" value="' + esc(contactosQuery) + '"></div>';
         h += '<div class="ct-chips" role="group" aria-label="Categorías de contactos">';
-        ["Oficina", "Tiendas", "Zonales", "Líderes", "Administrativos"].forEach(function(c){
+        ["Oficina", "Tiendas", "Zonales", "Líderes", "Administración OP"].forEach(function(c){
           h += '<button type="button" class="ct-chip' + (cat === c ? " on" : "") + '" data-ctcat="' + c + '" aria-pressed="' + (cat === c) + '">' + c + "</button>";
         });
         h += "</div>";
@@ -10718,15 +10718,15 @@
           h += "</div>";
         } else {
           var ds2 = ORG_DISTRITALES.filter(function(z){ return !q || normName(z[0]).indexOf(q) !== -1; });
-          var kevin = null;
-          ORG_PERSONAS_NUEVAS.forEach(function(p){ if (p[0].indexOf("SOLORZANO") !== -1) kevin = p; });
-          var showKevin = !!kevin && (!q || normName(kevin[0]).indexOf(q) !== -1 || q.indexOf("region") !== -1);
-          if (!ds2.length && !showKevin) h += emptyHTML("search", "Sin resultados", "Ningún administrativo coincide con esa búsqueda.", true);
+          var ps2 = ORG_PERSONAS_NUEVAS.filter(function(p){ return !q || normName(p[0]).indexOf(q) !== -1; });
+          if (!ds2.length && !ps2.length) h += emptyHTML("search", "Sin resultados", "Ninguna persona de Administración OP coincide con esa búsqueda.", true);
           h += '<div class="ct-list">';
           ds2.forEach(function(z){
-            h += orgPersonRowHTML({ name: z[0], color: "#1F1F23", sub: "Distrital · " + z[1] + (z[1] === 1 ? " local" : " locales") + " en su distrito", cel: z[2] });
+            h += orgPersonRowHTML({ name: z[0], color: "#1F1F23", sub: (z[4] || "Jefe Distrital") + " · Distrito " + z[3], cel: z[2] });
           });
-          if (showKevin) h += orgPersonRowHTML({ name: kevin[0], color: "#1F1F23", sub: kevin[3] || "Gerente Regional · Región 1", cel: kevin[1], incomplete: !!kevin[2] });
+          ps2.forEach(function(p){
+            h += orgPersonRowHTML({ name: p[0], color: "#1F1F23", sub: p[3] || "", cel: p[1], incomplete: !!p[2] });
+          });
           h += "</div>";
         }
         h += "</section>";
