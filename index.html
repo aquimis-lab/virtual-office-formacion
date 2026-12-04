@@ -4202,7 +4202,7 @@
         var btns = $("tabs").querySelectorAll("[data-view]");
         for (var i=0;i<btns.length;i++) btns[i].addEventListener("click", function(){ var tabId = this.getAttribute("data-view"); if (tabId === "reporte") reportSubTab = "novedades"; view = tabId; render(); });
         var fab = $("fab");
-        if (view === "equipo" || view === "reporte" || view === "datos" || view === "objetivos" || view === "guia" || view === "buzon" || view === "contactos" || view === "organigrama" || view === "gastos" || view === "descargar" || (APP_MODE && (view === "hoy" || view === "panel" || view === "mas" || view === "perfil"))) { fab.classList.add("hidden"); }
+        if (view === "equipo" || view === "reporte" || view === "datos" || view === "objetivos" || view === "guia" || view === "buzon" || view === "contactos" || view === "organigrama" || view === "orgformacion" || view === "gastos" || view === "descargar" || (APP_MODE && (view === "hoy" || view === "panel" || view === "mas" || view === "perfil"))) { fab.classList.add("hidden"); }
         else {
           fab.classList.remove("hidden");
           var label = view === "temas" ? "Nuevo comunicado" : "Nueva actividad";
@@ -4964,7 +4964,7 @@
             return isAdmin() || (currentUser && r.reporter_uid === currentUser.uid);
           }).length;
         }
-        var perfilActive = ["agenda", "objetivos", "temas", "equipo", "panel", "buzon", "datos", "perfil", "mas", "contactos", "organigrama", "gastos", "descargar", "segmi", "segpanel", "segpersonas", "segregistro", "segcontroles", "segformadores", "segcierre", "seglocales", "segresultados"].indexOf(view) !== -1;
+        var perfilActive = ["agenda", "objetivos", "temas", "equipo", "panel", "buzon", "datos", "perfil", "mas", "contactos", "organigrama", "orgformacion", "gastos", "descargar", "segmi", "segpanel", "segpersonas", "segregistro", "segcontroles", "segformadores", "segcierre", "seglocales", "segresultados"].indexOf(view) !== -1;
         var items = [
           { id: "hoy", label: "Hoy", ic: "sun", badge: badge },
           { id: "semana", label: "Semana", ic: "calendar", badge: 0 },
@@ -6561,7 +6561,8 @@
         var recItems = [];
         if (!esReclutamiento()) recItems.push({ id: "guia", label: "Guía", ic: "book" });
         recItems.push({ id: "temas", label: "Comunicados", ic: "bell" });
-        recItems.push({ id: "organigrama", label: "Organigrama", ic: "layers" });
+        recItems.push({ id: "organigrama", label: "Organigrama Operaciones", ic: "layers" });
+        recItems.push({ id: "orgformacion", label: "Organigrama Formación", ic: "grid" });
         recItems.push({ id: "contactos", label: "Contactos", ic: "phone" });
         if (isAdmin()) recItems.push({ id: "repositorio", label: "Repositorio de novedades", ic: "box" });
         recItems.push({ id: "equipo", label: "Equipo", ic: "users" });
@@ -6588,7 +6589,7 @@
       function webViewTitle(){
         if (view === "reporte") return reportSubTab === "repositorio" ? "Repositorio de novedades" : "Reporte de novedades";
         if (view.indexOf("seg") === 0) return segViewTitle(view);
-        return { agenda: "Agenda", objetivos: "Objetivos", guia: "Guía para el Formador", temas: "Comunicados", equipo: "Equipo", panel: "Panel", buzon: "Buzón de planificación", datos: "Datos del equipo", mas: "Más", contactos: "Contactos", organigrama: "Organigrama", gastos: "Gastos de movilidad", descargar: "Descargar la app" }[view] || "";
+        return { agenda: "Agenda", objetivos: "Objetivos", guia: "Guía para el Formador", temas: "Comunicados", equipo: "Equipo", panel: "Panel", buzon: "Buzón de planificación", datos: "Datos del equipo", mas: "Más", contactos: "Contactos", organigrama: "Organigrama Operaciones", orgformacion: "Organigrama Formación", gastos: "Gastos de movilidad", descargar: "Descargar la app" }[view] || "";
       }
       function webNotifications(){
         var list = [];
@@ -8480,7 +8481,7 @@
         if (seg.started || !db || !currentProfile) return;
         seg.started = true;
         function after(){
-          if (view.indexOf("seg") === 0) render();
+          if (view.indexOf("seg") === 0 || view === "orgformacion") render();
           else { try { renderWebChrome(); } catch (e) {} try { renderDrawer(); } catch (e) {} }
         }
         function sub(coll, fn){
@@ -9558,6 +9559,7 @@
         else if (view === "datos") renderDatos(main);
         else if (view === "contactos") renderContactos(main);
         else if (view === "organigrama") renderOrganigrama(main);
+        else if (view === "orgformacion") renderOrganigramaFormacion(main);
         else if (view === "gastos") renderGastos(main);
         else if (view === "descargar") renderDescargar(main);
         else if (view === "segmi") renderSegPanel(main, "micro");
@@ -9917,7 +9919,8 @@
         var recItemsD = [];
         if (!esReclutamiento()) recItemsD.push({ id: "guia", label: "Guía para el Formador", ic: "book" });
         recItemsD.push({ id: "temas", label: "Comunicados", ic: "bell" });
-        recItemsD.push({ id: "organigrama", label: "Organigrama", ic: "layers" });
+        recItemsD.push({ id: "organigrama", label: "Organigrama Operaciones", ic: "layers" });
+        recItemsD.push({ id: "orgformacion", label: "Organigrama Formación", ic: "grid" });
         recItemsD.push({ id: "contactos", label: "Contactos", ic: "phone" });
         if (isAdmin()) recItemsD.push({ id: "repositorio", label: "Repositorio de novedades", ic: "box" });
         recItemsD.push({ id: "equipo", label: "Equipo", ic: "users" });
@@ -9949,9 +9952,13 @@
         var meM = null;
         try { meM = memberByOrden(myMemberOrden()); } catch (e) {}
         var name = currentProfile ? currentProfile.name : "";
+        /* Junto a la foto va el NOMBRE COMPLETO (regla de Anthony,
+           2026-12-04): dos nombres y dos apellidos según el roster
+           de la colección equipo; no se recorta a nombre + apellido. */
+        var fullName = (meM && meM.name) || (typeof canonicalMemberName === "function" ? canonicalMemberName(name) : name);
         var role = meM && meM.role ? meM.role : (isAdmin() ? "Administrador" : "Equipo de Formación");
         head.innerHTML = (meM ? perfilAvatarHTML(meM, 48) : avatar({ name: name || "OV", color: "#3F3F46" }, 48))
-          + '<div style="min-width:0"><p class="gdn-dname">' + esc(gdnShortName(name)) + '</p><p class="gdn-drole">' + esc(role) + "</p></div>";
+          + '<div style="min-width:0"><p class="gdn-dname">' + esc(fullName) + '</p><p class="gdn-drole">' + esc(role) + "</p></div>";
         var h = "";
         gdnDrawerItems().forEach(function(g){
           if (g.label) h += '<p class="gdn-group">' + esc(g.label) + "</p>";
@@ -10619,7 +10626,7 @@
       }
       function renderOrganigrama(main){
         if (!currentProfile) { main.innerHTML = ""; return; }
-        var h = '<section aria-label="Organigrama"><div class="sec-head"><h2>' + secBadge("layers", true) + "Organigrama</h2></div>";
+        var h = '<section aria-label="Organigrama Operaciones"><div class="sec-head"><h2>' + secBadge("layers", true) + "Organigrama Operaciones</h2></div>";
         h += '<div class="org-summary"><span><strong>' + ORG_LOCALES.length + "</strong> locales</span><span><strong>" + ORG_ZONALES.length + "</strong> zonales</span><span><strong>" + ORG_DISTRITALES.length + "</strong> distritales</span></div>";
         if (!ORG_LOCALES.length && !orgQuery) {
           h += state.orgLoaded
@@ -10678,6 +10685,60 @@
         var zs = main.querySelectorAll("[data-org-zonal]");
         for (var b = 0; b < zs.length; b++) zs[b].addEventListener("click", function(){ var k = this.getAttribute("data-org-zonal"); keepScroll(function(){ orgOpenZonal[k] = !orgOpenZonal[k]; }); });
         bindOrgLocRows(main, true);
+      }
+
+      /* ---------------- Organigrama Formación ----------------
+         SOLO los 4 distritos de Formación, cada uno con su
+         formador y la lista desplegable de sus locales (código +
+         nombre). Todo se lee EN VIVO de los datos en memoria que
+         ya mantiene Seguimiento —sin suscripciones nuevas—:
+         seg.locales viene de seg_locales (campos codigo, nombre
+         y distrito) y el formador de cada distrito sale de los
+         puestos de seg.formadores (puesto con ese distrito,
+         alimentados por seg_formadores / seg_asignaciones).
+         Vista de solo lectura: sin teléfonos ni llamadas. */
+      var orgfOpenDist = {};
+      var ORGF_DIST_FALLBACK = { 1: "Josue Villao", 2: "Dennise Pico", 3: "Melani Sellan", 4: "Paulina Rodríguez" };
+      function orgfFormadorDe(n){
+        for (var i = 0; i < seg.formadores.length; i++) {
+          var f = seg.formadores[i];
+          if (!f.virtual && Number(f.distrito) === n && f.nombre) return gdnShortName(f.nombre);
+        }
+        return ORGF_DIST_FALLBACK[n] || "";
+      }
+      function renderOrganigramaFormacion(main){
+        if (!currentProfile) { main.innerHTML = ""; return; }
+        var h = '<section aria-label="Organigrama Formación"><div class="sec-head"><h2>' + secBadge("grid", true) + "Organigrama Formación</h2></div>";
+        h += '<div class="org-summary"><span><strong>' + seg.locales.length + "</strong> locales</span><span><strong>4</strong> distritos</span></div>";
+        if (!seg.locales.length) {
+          h += !seg.loaded
+            ? emptyHTML("grid", "Cargando el organigrama…", "Estamos trayendo los locales desde la base de datos.", true)
+            : seg.error
+              ? emptyHTML("grid", "El organigrama todavía no responde", "La conexión se reintenta sola.", true)
+              : emptyHTML("grid", "Todavía no hay locales cargados", "Cuando se carguen los locales de Formación, esta vista se llena sola.", true);
+        }
+        [1, 2, 3, 4].forEach(function(n){
+          var locs = seg.locales.filter(function(l){ return Number(l.distrito) === n; });
+          var open = !!orgfOpenDist[n];
+          var fname = orgfFormadorDe(n);
+          h += '<button type="button" class="org-node' + (open ? " open" : "") + '" data-orgf-dist="' + n + '" aria-expanded="' + open + '"><span class="org-chev">' + icon("chevR", 17, 2.4) + '</span><span class="org-node-txt"><span class="org-node-name">Distrito ' + n + (fname ? " · " + esc(fname) : "") + '</span><span class="org-node-sub">Distrito de Formación</span></span><span class="org-count">' + locs.length + (locs.length === 1 ? " local" : " locales") + "</span></button>";
+          if (open) {
+            if (!locs.length) h += '<div class="org-loc"><div class="org-loc-main"><span class="org-loc-txt"><span class="org-loc-sub">Sin locales asignados en este distrito.</span></span></div></div>';
+            locs.forEach(function(l){
+              h += '<div class="org-loc"><div class="org-loc-main"><span class="org-code"><small>LOCAL</small>' + esc(l.codigo != null && String(l.codigo) !== "" ? String(l.codigo) : "S/C") + '</span><span class="org-loc-txt"><span class="org-loc-name">' + esc(l.nombre || "Sin nombre") + "</span></span></div></div>";
+            });
+          }
+        });
+        h += "</section>";
+        main.innerHTML = h;
+        var bs = main.querySelectorAll("[data-orgf-dist]");
+        for (var i = 0; i < bs.length; i++) bs[i].addEventListener("click", function(){
+          var n = Number(this.getAttribute("data-orgf-dist"));
+          var y = window.scrollY;
+          orgfOpenDist[n] = !orgfOpenDist[n];
+          render();
+          window.scrollTo(0, y);
+        });
       }
 
       /* ---------------- Contactos con la base real ---------------- */
