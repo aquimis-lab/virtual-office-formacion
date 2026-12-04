@@ -2,7 +2,7 @@
 <html lang="es">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
     <meta name="color-scheme" content="light" />
     <meta name="theme-color" content="#DCEFFA" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -92,7 +92,7 @@
         --font-sans:"Inter",system-ui,sans-serif;
       }
       *{box-sizing:border-box}
-      html,body{margin:0;padding:0}
+      html,body{margin:0;padding:0;touch-action:pan-x pan-y}
       body{font-family:var(--font-sans);background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased}
       button,[role="button"],select,input,textarea{font-family:inherit}
       button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2rem}
@@ -2140,6 +2140,11 @@
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
     <script>
       "use strict";
+      /* ===== Bloqueo de zoom dentro de la app (el scroll no se toca) ===== */
+      document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
+      document.addEventListener('gesturechange', function (e) { e.preventDefault(); });
+      document.addEventListener('wheel', function (e) { if (e.ctrlKey) { e.preventDefault(); } }, { passive: false });
+
       /* ===== Fecha real de hoy (el tablero es en vivo) ===== */
       function _isoToday(){var d=new Date();var m=String(d.getMonth()+1).padStart(2,"0");var day=String(d.getDate()).padStart(2,"0");return d.getFullYear()+"-"+m+"-"+day;}
       var TODAY = _isoToday();
