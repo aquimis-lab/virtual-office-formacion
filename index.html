@@ -2524,6 +2524,21 @@
       ];
       var PROFILES_BY_UID = {};
       PROFILES.forEach(function(p){ PROFILES_BY_UID[p.uid] = p; });
+      var PROFILES_BY_EMAIL = {};
+      PROFILES.forEach(function(p){ if (p.email) PROFILES_BY_EMAIL[p.email] = p; });
+      /* Altas del 2026-12-04 (Reclutamiento y Selección, miembros 11 a 13):
+         sus cuentas ya existen en Firebase Auth y las reglas publicadas
+         ya las reconocen en isTeam() con myOrden() 11, 12 y 13, pero su
+         UID todavía no está anotado arriba en PROFILES. Mientras tanto
+         la puerta las reconoce por el correo verificado de su sesión
+         de Auth y el perfil adopta el UID real de esa sesión. Cuando
+         se anoten sus UID en PROFILES, esta lista se puede retirar. */
+      var EXTRA_PROFILES = [
+        { email:"ivanny.cevallos@formacion.ec", name:"Ivanny Paola Cevallos Moina", role:"equipo" },
+        { email:"jennifer.bajana@formacion.ec", name:"Jennifer Estefania Bajana Gomez", role:"equipo" },
+        { email:"daniela.ponce@formacion.ec", name:"Daniela Yarisbeth Ponce Pibaque", role:"equipo" }
+      ];
+      EXTRA_PROFILES.forEach(function(p){ PROFILES_BY_EMAIL[p.email] = p; });
       var auth = null;
       var currentUser = null;
       var currentProfile = null;
@@ -2670,6 +2685,10 @@
           return;
         }
         var profile = PROFILES_BY_UID[user.uid];
+        if (!profile && user.email) {
+          var byEmail = PROFILES_BY_EMAIL[String(user.email).toLowerCase()];
+          if (byEmail) profile = { uid: user.uid, email: byEmail.email, name: byEmail.name, role: byEmail.role };
+        }
         if (profile) { proceedWithProfile(user, profile); return; }
         /* El usuario fantasma no está en la lista fija: su uid vive en
            config/fantasma (lo siembra la app con sesión de admin). Si
