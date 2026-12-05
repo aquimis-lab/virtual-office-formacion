@@ -965,6 +965,20 @@
       .notif-banner-txt strong{display:block;font-size:13.5px;font-weight:800;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
       .notif-banner-body{display:block;font-size:12.5px;font-weight:600;color:#d4d4d8;line-height:1.35;margin-top:1px}
       .notif-banner-x{flex:none;font-size:18px;line-height:1;color:#a1a1aa;padding:0 .15rem}
+      /* Aviso de activación de notificaciones al abrir: aparece tras
+         liberarse la compuerta de sincronización, en cada apertura
+         hasta que la persona acepte (permiso otorgado + token
+         registrado). Con el permiso denegado a nivel del sistema
+         muestra la guía de Ajustes en vez del botón. */
+      .notif-prompt{position:fixed;inset:0;z-index:1300;display:flex;align-items:center;justify-content:center;background:rgba(20,20,25,.45);padding:1rem}
+      .notif-prompt.hidden{display:none}
+      .notif-prompt-card{background:#fff;border-radius:18px;box-shadow:0 24px 48px -16px rgba(0,0,0,.4);width:min(24rem,100%);padding:1.4rem 1.3rem 1.2rem;text-align:center}
+      .notif-prompt-ic{display:inline-flex;align-items:center;justify-content:center;width:3rem;height:3rem;border-radius:50%;background:#FDECEC;color:#E30613;margin-bottom:.7rem}
+      .notif-prompt-card h3{margin:0;font-family:var(--font-display);font-size:19px;font-weight:800;color:var(--ink)}
+      .notif-prompt-card p{margin:.55rem 0 0;font-size:14px;line-height:1.55;color:var(--dim);font-weight:600}
+      .notif-prompt-card p.notif-prompt-guide{text-align:left;background:var(--surface-2);border-radius:12px;padding:.7rem .8rem;color:var(--ink)}
+      .notif-prompt-actions{display:flex;flex-direction:column;gap:.35rem;margin-top:1.05rem}
+      .notif-prompt-actions .btn-save{width:100%}
       .menu-group{background:#fff;border:1px solid #efeff2;border-radius:14px;overflow:hidden;margin-bottom:6px}
       .menu-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#fff;border:0;border-bottom:1px solid #efeff2;padding:10px 13px;min-height:54px;color:var(--ink)}
       .menu-row:last-child{border-bottom:0}
@@ -2024,25 +2038,35 @@
       .pv-go{align-self:flex-start;background:#1F1F23;color:#fff;border:0;border-radius:999px;padding:.55rem 1rem;font-family:var(--font-display);font-size:13.5px;font-weight:800;cursor:pointer;margin-top:.35rem}
       .pv-go:hover{background:#000}
       @media(max-width:640px){.pv-band{padding:calc(.5rem + 14px + env(safe-area-inset-top,0px)) .7rem .5rem;gap:.55rem}.pv-band-txt{font-size:12.5px}.pv-band-btn{padding:.55rem .8rem;font-size:12.5px}}
-      /* ---------- Pantalla de bienvenida PixelAndina (SOLO app instalada) ----------
-         Capa visual a pantalla completa que se ve ~1 s al abrir la app
-         instalada y se retira sola con un fade. En la web NUNCA aparece:
-         por defecto está oculta y solo html.app-mode (standalone,
-         navigator.standalone o ?app=1, el mismo criterio de siempre) la
-         muestra. Triple seguro anti-bloqueo: el script junto a la capa la
-         desvanece a los ~1,05 s y la elimina del DOM; un segundo temporizador
-         la quita a los 2 s sí o sí; y si hasta el script fallara, la
-         animación CSS paSplashAutoHide la oculta a los 2 s. No toca
-         sesión, listeners ni datos: es solo una capa por encima. */
-      .pa-splash{display:none}
-      html.app-mode .pa-splash{display:flex;position:fixed;inset:0;z-index:9999;align-items:center;justify-content:center;background:#fdfdfd;overflow:hidden;padding:calc(1.5rem + env(safe-area-inset-top)) 1.5rem calc(1.5rem + env(safe-area-inset-bottom));animation:paSplashAutoHide .35s ease 1.65s forwards}
+      /* ---------- Pantalla de espera PixelAndina: compuerta de sincronización ----------
+         Al ABRIR la app (web y app instalada, con paridad) esta capa
+         bloquea el acceso mientras el punto de conexión está en ÁMBAR
+         (conectando/sincronizando): la persona solo entra cuando el
+         punto pasa a VERDE (sincronizado), así nunca ve una copia aún
+         no actualizada. La compuerta se engancha al MISMO estado que
+         pinta el punto (setLiveStatus → window.__syncGateNote) y solo
+         aplica a la entrada inicial: liberada la primera vez, una
+         reconexión a mitad de sesión nunca vuelve a bloquear. Si el
+         estado pasa a ROJO o el verde no llega en un tiempo prudente,
+         la capa se reemplaza por el aviso «Sin conexión» con botón
+         «Reintentar» (recarga): nunca queda eterna. Sin sesión, la
+         capa se aparta para mostrar el ingreso y la compuerta espera
+         en pausa hasta que el tablero arranca. Ya NO hay retirada
+         automática por tiempo: la compuerta manda en la carga inicial. */
+      .pa-splash{display:flex;position:fixed;inset:0;z-index:9999;align-items:center;justify-content:center;background:#fdfdfd;overflow:hidden;padding:calc(1.5rem + env(safe-area-inset-top)) 1.5rem calc(1.5rem + env(safe-area-inset-bottom))}
       .pa-splash{transition:opacity .32s ease}
       .pa-splash.pa-splash--out{opacity:0;pointer-events:none}
       .pa-splash-inner{display:flex;flex-direction:column;align-items:center;text-align:center;animation:paSplashIn .45s ease both}
       .pa-splash-mark{display:block;width:132px;height:auto}
       .pa-splash-name{margin:1.1rem 0 0;font-family:var(--font-display);font-size:30px;font-weight:800;letter-spacing:.01em;line-height:1.15;color:#141419}
+      .pa-splash-off{display:none;flex-direction:column;align-items:center;text-align:center;max-width:20rem}
+      .pa-splash.is-offline .pa-splash-inner{display:none}
+      .pa-splash.is-offline .pa-splash-off{display:flex}
+      .pa-splash-off-title{margin:0;font-family:var(--font-display);font-size:24px;font-weight:800;color:#141419}
+      .pa-splash-off-txt{margin:.7rem 0 0;font-size:14.5px;line-height:1.55;color:#52525B;font-weight:600}
+      .pa-splash-retry{margin-top:1.25rem;background:#E30613;color:#fff;border:0;border-radius:999px;padding:.7rem 1.6rem;font-family:var(--font-display);font-size:15px;font-weight:800;cursor:pointer}
+      .pa-splash-retry:hover{background:#B8050F}
       @keyframes paSplashIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
-      @keyframes paSplashAutoHide{to{opacity:0;visibility:hidden;pointer-events:none}}
       @media(prefers-reduced-motion:reduce){.pa-splash-inner{animation:none}.pa-splash{transition:none}}
     </style>
     <style>
@@ -2218,12 +2242,16 @@
   </head>
   <body class="locked noauth">
 
-    <!-- Pantalla de bienvenida PixelAndina: SOLO app instalada.
-         Es la primera capa del body para que se pinte al instante;
-         en la web el CSS la mantiene oculta y este script la retira.
-         Marca «Dos cumbres»: dos picos (grafito y gris claro, como la
-         firma PixelAndina del pie de Inicio) con el píxel rojo de la
-         firma, y el nombre «Pixel Andina» debajo. Sin textos extra. -->
+    <!-- Pantalla de espera PixelAndina: compuerta de sincronización.
+         Es la primera capa del body para que se pinte al instante, en
+         la web y en la app instalada por igual. Bloquea el acceso
+         mientras el punto de conexión está en ámbar y solo se retira
+         cuando el punto pasa a verde (ver el script de la compuerta
+         junto a la capa). Marca «Dos cumbres»: dos picos (grafito y
+         gris claro, como la firma PixelAndina del pie de Inicio) con
+         el píxel rojo de la firma, y el nombre «Pixel Andina» debajo.
+         El bloque «Sin conexión» queda oculto y solo reemplaza al
+         logo si el punto pasa a rojo o el verde no llega a tiempo. -->
     <div class="pa-splash" id="paSplash" aria-hidden="true">
       <div class="pa-splash-inner">
         <svg class="pa-splash-mark" viewBox="0 0 144 88" fill="none" aria-hidden="true" focusable="false">
@@ -2236,14 +2264,76 @@
         </svg>
         <p class="pa-splash-name">Pixel Andina</p>
       </div>
+      <div class="pa-splash-off" id="paSplashOff">
+        <p class="pa-splash-off-title">Sin conexión</p>
+        <p class="pa-splash-off-txt">No pudimos sincronizar la app. Revisa tu conexión a internet e inténtalo de nuevo.</p>
+        <button type="button" class="pa-splash-retry" id="paSplashRetry">Reintentar</button>
+      </div>
     </div>
-    <script>/* Bienvenida PixelAndina: solo en modo app instalada
-       (window.__APP_MODE__, definido en el head con el criterio de
-       siempre). En la web la capa se elimina al instante y nunca se
-       ve. En la app: ~1,05 s visible, fade suave y fuera del DOM;
-       pase lo que pase, a los 2 s ya no está. No bloquea la sesión
-       ni la carga: la app sigue arrancando por debajo. */
-    (function(){var el=document.getElementById("paSplash");if(!el)return;if(!window.__APP_MODE__){if(el.parentNode)el.parentNode.removeChild(el);return;}var done=false;function remove(){if(done)return;done=true;if(el.parentNode)el.parentNode.removeChild(el);}function dismiss(){if(done)return;el.classList.add("pa-splash--out");setTimeout(remove,360);setTimeout(remove,750);}setTimeout(dismiss,1050);setTimeout(remove,2000);})();</script>
+    <script>/* Compuerta de sincronización de la entrada inicial.
+       La capa de espera cubre la app (web y app instalada) hasta que
+       el estado de conexión que pinta el punto pasa a VERDE: el
+       supervisor en vivo avisa cada cambio por window.__syncGateNote
+       (lo llama setLiveStatus, el mismo que pinta el punto).
+       - «live» (verde): la compuerta se libera UNA sola vez, con
+         fade, y avisa por window.__onSyncGateRelease (de ahí sale el
+         aviso de activación de notificaciones). Una reconexión a
+         mitad de sesión ya no vuelve a bloquear: liberada, la
+         compuerta no existe más en esta carga.
+       - Sin sesión (window.__syncGateLogin, desde showGate): la capa
+         se aparta para que la persona pueda ingresar y la compuerta
+         queda en pausa; cuando el tablero arranca
+         (window.__syncGateBoard, desde initBoardData) la capa vuelve
+         y corre el plazo prudente de 25 s.
+       - «error» (rojo) con el tablero en marcha, o verde que no
+         llega dentro del plazo (25 s desde que arranca el tablero;
+         30 s desde la carga si ni el ingreso ni el tablero aparecen):
+         la capa se reemplaza por «Sin conexión» + «Reintentar»
+         (recarga la app). Nunca queda eterna. */
+    (function(){
+      var el=document.getElementById("paSplash"); if(!el) return;
+      var done=false, boardWait=false, offShown=false;
+      var loadTimer=setTimeout(showOffline,30000);
+      var boardTimer=null;
+      function remove(){ if(el.parentNode) el.parentNode.removeChild(el); }
+      function showOffline(){
+        if(done||offShown) return;
+        offShown=true;
+        clearTimeout(loadTimer); clearTimeout(boardTimer);
+        el.classList.add("is-offline");
+        el.setAttribute("aria-hidden","false");
+      }
+      function dismiss(){
+        if(done) return;
+        done=true;
+        window.__syncGateReleased=true;
+        clearTimeout(loadTimer); clearTimeout(boardTimer);
+        el.classList.add("pa-splash--out");
+        setTimeout(remove,360); setTimeout(remove,750);
+        if(typeof window.__onSyncGateRelease==="function"){ try{ window.__onSyncGateRelease(); }catch(e){} }
+      }
+      var retry=document.getElementById("paSplashRetry");
+      if(retry) retry.addEventListener("click",function(){ window.location.reload(); });
+      window.__syncGateNote=function(status){
+        if(done) return;
+        if(status==="live") dismiss();
+        else if(status==="error" && boardWait) showOffline();
+      };
+      window.__syncGateLogin=function(){
+        if(done) return;
+        clearTimeout(loadTimer);
+        el.style.display="none";
+      };
+      window.__syncGateBoard=function(){
+        if(done) return;
+        boardWait=true;
+        if(offShown) return;
+        el.style.display="";
+        clearTimeout(loadTimer);
+        clearTimeout(boardTimer);
+        boardTimer=setTimeout(showOffline,25000);
+      };
+    })();</script>
 
     <!-- Banda fija de la vista previa «Ver como»: solo aparece cuando
          el propietario está mirando la app como otro rol. -->
@@ -2953,6 +3043,10 @@
         if (e) { e.textContent = msg || ""; e.classList.toggle("show", !!msg); }
       }
       function showGate(){
+        /* Sin sesión no hay nada que sincronizar: la compuerta de la
+           entrada se aparta para mostrar el ingreso y queda en pausa
+           hasta que el tablero arranque tras iniciar sesión. */
+        try { if (window.__syncGateLogin) window.__syncGateLogin(); } catch(e) {}
         document.body.classList.add("noauth");
         document.body.classList.add("locked");
         var g = $("loginGate"); if (g) g.classList.remove("hidden");
@@ -3087,10 +3181,19 @@
          NOTIFICACIONES PUSH (FCM) — LADO APP
          ------------------------------------------------------------
          Qué hace este bloque (y qué NO hace):
-         - Al iniciar sesión pide el permiso de notificaciones UNA
-           sola vez (marca local «ovNotifAsked»): si la persona lo
-           niega o lo cierra, no se vuelve a pedir en automático;
-           solo se reintenta cuando ella toca «Activar» en Mi perfil.
+         - Al abrir la app, DESPUÉS de que la compuerta de
+           sincronización libera el acceso, muestra un aviso de
+           activación a quien aún no aceptó las notificaciones
+           (permiso otorgado + token registrado = notifActivated):
+           sale en cada apertura hasta que acepte y, una vez
+           aceptadas, no vuelve a salir nunca. El botón del aviso
+           dispara el permiso nativo desde el toque de la persona
+           (requisito de iOS) reutilizando notifEnsurePermission
+           (con su marca local «ovNotifAsked») y notifRegisterToken;
+           si el permiso quedó DENEGADO a nivel del sistema, el aviso
+           muestra la guía corta de Ajustes en vez de un botón que no
+           haría nada. El botón «Activar» de Mi perfil sigue
+           disponible como vía manual con la misma lógica.
          - Con el permiso concedido obtiene el token FCM del
            dispositivo y lo guarda en la colección NUEVA
            «notif_tokens», un documento por UID con merge:
@@ -3323,8 +3426,12 @@
         if (view === "perfil" || view === "mas") render();
       }
       /* Entrada tras iniciar sesión: aplica la navegación pendiente
-         y, si hay clave VAPID, pide permiso (una vez) y registra el
-         token. Sin clave VAPID queda inerte y no pide nada. */
+         y, si el permiso YA está otorgado, registra el token. El
+         permiso ya NO se pide en automático al ingresar: lo pide el
+         aviso de activación al abrir, desde su botón (toque de la
+         persona), cuando la compuerta de sincronización libera el
+         acceso — ver notifMaybeShowPrompt. Sin clave VAPID queda
+         inerte y no pide nada. */
       function notifOnLogin(){
         notifCaptureHandoff();
         notifApplyPending();
@@ -3333,15 +3440,112 @@
         notifState.permission = Notification.permission;
         notifBindForeground();
         if (Notification.permission === "granted") {
-          notifRegisterToken().then(function(){ notifRefreshPerfilUI(); });
+          notifRegisterToken().then(function(){ notifRefreshPerfilUI(); notifMaybeShowPrompt(); });
           return;
         }
-        notifEnsurePermission(false).then(function(granted){
-          notifState.permission = Notification.permission;
-          if (granted) notifRegisterToken().then(function(){ notifRefreshPerfilUI(); });
-          notifRefreshPerfilUI();
-        });
+        notifRefreshPerfilUI();
       }
+      /* ===== Aviso de activación de notificaciones al abrir =====
+         Se evalúa SOLO cuando la compuerta de sincronización ya
+         liberó el acceso (window.__syncGateReleased, que la
+         compuerta enciende al pasar el punto a verde) y hay sesión:
+         quien ya aceptó (notifActivated: permiso otorgado y token
+         registrado en notif_tokens) no lo ve nunca; quien no, lo ve
+         en cada apertura hasta aceptar. «Ahora no» lo cierra solo
+         por esta apertura: no guarda ninguna marca nueva, el estado
+         se sigue leyendo del permiso vigente y del registro, igual
+         que el estado de Mi perfil. En la vista previa «Ver como»
+         no sale: no es la sesión propia de quien mira. */
+      function notifMaybeShowPrompt(){
+        if (!window.__syncGateReleased) return;
+        if (!currentProfile || !currentUser) return;
+        try { if (typeof pvActive !== "undefined" && pvActive) return; } catch(e) {}
+        if (!FCM_VAPID_KEY || !notifSupported()) return;
+        notifState.permission = Notification.permission;
+        if (notifActivated()) { notifHidePrompt(); return; }
+        if (notifState.permission === "granted") {
+          /* Permiso otorgado pero token aún no registrado: se
+             completa el registro con la lógica de siempre y el
+             aviso solo sale si ni así queda activado. */
+          notifRegisterToken().then(function(){
+            notifRefreshPerfilUI();
+            if (!notifActivated()) notifShowPrompt();
+          });
+          return;
+        }
+        notifShowPrompt();
+      }
+      function notifShowPrompt(){
+        if (notifActivated()) return;
+        notifState.permission = ("Notification" in window) ? Notification.permission : "unsupported";
+        var denied = notifState.permission === "denied";
+        var p = document.getElementById("notifPrompt");
+        if (!p) {
+          p = document.createElement("div");
+          p.id = "notifPrompt";
+          p.className = "notif-prompt hidden";
+          p.setAttribute("role", "dialog");
+          p.setAttribute("aria-label", "Activar las notificaciones");
+          p.innerHTML = '<div class="notif-prompt-card">'
+            + '<span class="notif-prompt-ic"></span>'
+            + '<h3>Activa las notificaciones</h3>'
+            + '<p class="notif-prompt-txt"></p>'
+            + '<p class="notif-prompt-guide hidden">Para activarlas: abre los <strong>Ajustes</strong> de tu teléfono, entra a <strong>Notificaciones</strong>, busca <strong>Oficina Virtual</strong> (o tu navegador, si la usas desde la web) y activa <strong>Permitir notificaciones</strong>. Después vuelve a abrir la app.</p>'
+            + '<div class="notif-prompt-actions">'
+            + '<button type="button" class="btn-save" id="notifPromptBtn">Activar notificaciones</button>'
+            + '<button type="button" class="login-forgot-btn" id="notifPromptLater">Ahora no</button>'
+            + '</div></div>';
+          document.body.appendChild(p);
+          p.querySelector(".notif-prompt-ic").innerHTML = icon("bell", 22, 2.2);
+          document.getElementById("notifPromptBtn").addEventListener("click", notifPromptAccept);
+          document.getElementById("notifPromptLater").addEventListener("click", notifHidePrompt);
+        }
+        var txt = p.querySelector(".notif-prompt-txt");
+        var guide = p.querySelector(".notif-prompt-guide");
+        var btn = document.getElementById("notifPromptBtn");
+        var later = document.getElementById("notifPromptLater");
+        if (denied) {
+          /* Denegado a nivel del sistema: el permiso no se puede
+             volver a pedir desde la app; toca la guía de Ajustes. */
+          txt.textContent = "Las notificaciones están bloqueadas en este dispositivo, así que la app no puede volver a pedirte el permiso.";
+          guide.classList.remove("hidden");
+          btn.classList.add("hidden");
+          later.textContent = "Entendido";
+        } else {
+          txt.textContent = "Así te llegan al momento los mensajes del equipo, las alertas de tu control y los comunicados nuevos, aunque tengas la app cerrada.";
+          guide.classList.add("hidden");
+          btn.classList.remove("hidden");
+          later.textContent = "Ahora no";
+        }
+        p.classList.remove("hidden");
+      }
+      function notifHidePrompt(){
+        var p = document.getElementById("notifPrompt");
+        if (p) p.classList.add("hidden");
+      }
+      /* El botón dispara el permiso nativo DESDE el toque de la
+         persona (requisito de iOS) y completa el registro del token
+         con la lógica existente. Si tras el intento el permiso quedó
+         denegado, el mismo aviso se repinta en modo guía. */
+      function notifPromptAccept(){
+        notifEnsurePermission(true).then(function(granted){
+          notifState.permission = Notification.permission;
+          if (granted) return notifRegisterToken();
+          return false;
+        }).then(function(){
+          notifRefreshPerfilUI();
+          if (notifActivated()) {
+            notifHidePrompt();
+            toast("Notificaciones activadas en este dispositivo.");
+          } else {
+            notifShowPrompt();
+          }
+        }).catch(function(){ notifShowPrompt(); });
+      }
+      /* La compuerta de sincronización avisa al liberarse (punto en
+         verde): recién ahí se evalúa el aviso de activación, para
+         que nunca aparezca sobre la pantalla de espera. */
+      window.__onSyncGateRelease = function(){ try { notifMaybeShowPrompt(); } catch(e) { console.warn(e); } };
       /* Botón «Activar» de Mi perfil: es una acción explícita de la
          persona, así que puede volver a pedir el permiso aunque ya
          se hubiera preguntado una vez. Si el navegador lo tiene
@@ -4095,6 +4299,12 @@
 
       function setLiveStatus(status, label){
         liveStatus = status;
+        /* La compuerta de sincronización de la entrada inicial se
+           engancha a ESTE MISMO estado que pinta el punto: verde
+           libera el acceso, rojo (con el tablero en marcha) muestra
+           «Sin conexión» en la pantalla de espera. Liberada la
+           compuerta, los cambios de mitad de sesión no la afectan. */
+        try { if (window.__syncGateNote) window.__syncGateNote(status); } catch(e) {}
         var pill = $("livePill"), txt = $("liveText");
         if (!pill) return;
         pill.classList.remove("connecting","error");
@@ -4387,6 +4597,10 @@
       function initBoardData(){
         if (boardStarted || !currentProfile) return;
         boardStarted = true;
+        /* El tablero arranca: la compuerta de la entrada vuelve a
+           cubrir la app (si el ingreso la había apartado) y corre su
+           plazo prudente hasta que el punto pase a verde. */
+        try { if (window.__syncGateBoard) window.__syncGateBoard(); } catch(e) {}
         try {
           db = firebase.firestore();
           liveBoardStartAt = Date.now();
