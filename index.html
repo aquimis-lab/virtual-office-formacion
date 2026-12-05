@@ -8896,6 +8896,72 @@
         if (!list.length) return '<p class="sgx-note">Nada por aquí: no hay alertas en este criterio.</p>';
         return '<div class="sgx-list">' + list.map(function(a){ return segAlertaRow(a, clicable); }).join("") + "</div>";
       }
+      /* Agrupado por local (Idea C) para Mi control: el mismo diseño
+         de tarjetas que Personas — caja negra con el número del local
+         en grande, nombre del local, distrito y conteo — reutilizado
+         por todas las pestañas por criterio de la vista compacta
+         (Incumplimientos, Por vencer, Por visitar, Controles sin
+         cerrar y En refuerzo). Los locales se ordenan por distrito y
+         número; las personas dentro de cada local, alfabéticamente:
+         el mismo orden aplicado en Personas. Solo cambia la
+         presentación: criterios, conteos y datos son los de siempre. */
+      function segLocHeadHTML(loc, detalle){
+        var cod = loc.codigo != null && String(loc.codigo) !== "" ? String(loc.codigo) : "S/C";
+        return '<div class="sgx-lochead">'
+          + '<span class="org-code sgx-loccode"><small>LOCAL</small>' + esc(cod) + "</span>"
+          + '<span class="sgx-locinfo"><span class="sgx-locname">' + esc(loc.nombre) + '</span>'
+          + '<span class="sgx-sub">' + (Number(loc.distrito) ? "Distrito " + Number(loc.distrito) + " · " : "") + esc(detalle) + "</span></span></div>";
+      }
+      function segAgruparPorLocal(items, personaDe){
+        var grupos = [], idx = {};
+        items.forEach(function(it){
+          var p = personaDe(it);
+          if (!p) return;
+          var loc = segLocalDe(p);
+          var key = loc.id || ("nom:" + normName(loc.nombre));
+          if (!idx[key]) { idx[key] = { key: key, loc: loc, items: [] }; grupos.push(idx[key]); }
+          idx[key].items.push(it);
+        });
+        grupos.sort(function(a, b){
+          var da = Number(a.loc.distrito) || 99, dz = Number(b.loc.distrito) || 99;
+          if (da !== dz) return da - dz;
+          var ca = parseInt(a.loc.codigo, 10), cz = parseInt(b.loc.codigo, 10);
+          ca = isNaN(ca) ? 1e9 : ca; cz = isNaN(cz) ? 1e9 : cz;
+          if (ca !== cz) return ca - cz;
+          return String(a.loc.nombre || "").localeCompare(String(b.loc.nombre || ""), "es");
+        });
+        return grupos;
+      }
+      function segListaAlertasPorLocal(list, clicable, unidad){
+        if (!list.length) return '<p class="sgx-note">Nada por aquí: no hay alertas en este criterio.</p>';
+        var ord = { alta: 0, media: 1, baja: 2 };
+        var grupos = segAgruparPorLocal(list, function(a){ return a.persona; });
+        var h = "";
+        grupos.forEach(function(g){
+          var personas = {};
+          g.items.forEach(function(a){ personas[a.persona.id] = true; });
+          var nPer = Object.keys(personas).length;
+          var detalle = nPer + (nPer === 1 ? " persona" : " personas") + (g.items.length !== nPer ? " · " + g.items.length + " " + (unidad || "avisos") : "");
+          var items = g.items.slice().sort(function(x, y){
+            var c = String(x.persona.nombre || "").localeCompare(String(y.persona.nombre || ""), "es");
+            if (c) return c;
+            return (ord[x.nivel] || 0) - (ord[y.nivel] || 0);
+          });
+          h += '<div class="sgx-loccard">' + segLocHeadHTML(g.loc, detalle);
+          items.forEach(function(a){
+            var p = a.persona;
+            h += '<div class="sgx-prow"><span class="sgx-main"><span class="sgx-name">' + esc(p.nombre) + "</span> " + segEstadoPill(p)
+              + '<span class="sgx-sub">' + esc(a.texto) + "</span>"
+              + '<span class="sgx-sub">Día ' + Math.min(Math.max(segDia(p), 0), 90) + " de 90</span></span>"
+              + '<span style="display:flex;flex-direction:column;gap:.35rem;align-items:flex-end;flex:none">'
+              + '<span class="sgx-pill ' + a.nivel + '">' + (a.nivel === "alta" ? "Alta" : a.nivel === "media" ? "Media" : "Baja") + "</span>"
+              + (clicable ? '<button type="button" class="chip" data-seg-exp="' + esc(p.id) + '">Expediente</button>' : "")
+              + "</span></div>";
+          });
+          h += "</div>";
+        });
+        return h;
+      }
       function renderSegPanel(main, modo){
         if (modo === "macro" && !segHasMacro()) { segSinAcceso(main); return; }
         if (modo === "micro" && !segHasMicro()) { segSinAcceso(main); return; }
@@ -8949,8 +9015,8 @@
           ];
           h += segTabsHTML(tabsM, segMicroTab, "data-seg-mtab");
           if (segMicroTab === "porvisitar") h += segPorVisitarHTML(gente);
-          else if (segMicroTab === "controles") h += segListaAlertas(alertas.filter(function(a){ return a.tipo === "controles"; }), clicable);
-          else h += segListaAlertas(alertas.filter(function(a){ return a.tipo === segMicroTab; }), clicable);
+          else if (segMicroTab === "controles") h += segListaAlertasPorLocal(alertas.filter(function(a){ return a.tipo === "controles"; }), clicable, "controles");
+          else h += segListaAlertasPorLocal(alertas.filter(function(a){ return a.tipo === segMicroTab; }), clicable, "avisos");
         } else {
           var catsLbl = segRole() === "admin" ? "todas las categorías" : segCats().map(function(c){ return SEG_CATS[c] + "s"; }).join(" y ");
           h += segHead("Panel", "chart", "Alertas de la región sobre las personas (" + catsLbl + "): qué venció, qué está por vencer y qué necesita refuerzo. El cumplimiento de los formadores se ve en Formadores.");
@@ -8991,45 +9057,47 @@
         segBindExpedientes(main);
       }
       /* Por visitar: las personas de los locales que Semana planificó
-         por día y que aún no registran visita esta semana. */
+         por día y que aún no registran visita esta semana, agrupadas
+         por local (Idea C, como Personas). El día planificado de cada
+         persona queda dentro de su fila, así la tarjeta del local se
+         puede coordinar de una vez; quien no tiene día planificado
+         lleva esa nota en su fila. */
       function segPorVisitarHTML(gente){
         var pu = segMyPuesto();
         var lunes = mondayOfISO(TODAY);
         var plan = pu ? segPlanSemana(segOrdenDePuesto(pu), lunes) : { porDia: {}, locales: [] };
-        var h = "";
-        var enPlan = {};
-        var hay = false;
+        var enPlan = {}, entradas = [];
         for (var i = 0; i < 7; i++) {
           var dia = addDaysISO(lunes, i);
           var nombres = plan.porDia[dia] || [];
-          var filas = [];
           nombres.forEach(function(nm){
             var loc = segLocalPorNombre(nm);
             gente.forEach(function(p){
+              if (enPlan[p.id]) return;
               if (loc ? p.local_id === loc.id : normName(segLocalDe(p).nombre) === normName(nm)) {
-                if (!segVisitadaSemana(p, lunes)) { filas.push(p); enPlan[p.id] = true; }
+                if (!segVisitadaSemana(p, lunes)) { entradas.push({ persona: p, diaTxt: "Visita planificada: " + DAYS[i] + " " + fmtShort(dia) + (dia === TODAY ? " · Hoy" : "") }); enPlan[p.id] = true; }
               }
             });
           });
-          if (filas.length) {
-            hay = true;
-            h += '<p class="sgx-day">' + DAYS[i] + " " + fmtShort(dia) + (dia === TODAY ? " · Hoy" : "") + "</p><div class=\"sgx-list\">";
-            filas.forEach(function(p){
-              h += '<button type="button" class="sgx-row" data-seg-exp="' + esc(p.id) + '"><span class="sgx-main"><span class="sgx-name" style="font-size:14px">' + esc(p.nombre) + '</span><span class="sgx-sub">' + esc(segLocalDe(p).nombre) + " · Día " + Math.min(Math.max(segDia(p), 0), 90) + " de 90 · " + esc(segNextDue(p).txt) + "</span></span>" + segEstadoPill(p) + "</button>";
-            });
-            h += "</div>";
-          }
         }
-        var otros = gente.filter(function(p){ return !enPlan[p.id] && segDia(p) >= 6 && !segVisitadaSemana(p, lunes); });
-        if (otros.length) {
-          hay = true;
-          h += '<p class="sgx-day">Sin día planificado en Semana</p><div class="sgx-list">';
-          otros.forEach(function(p){
-            h += '<button type="button" class="sgx-row" data-seg-exp="' + esc(p.id) + '"><span class="sgx-main"><span class="sgx-name" style="font-size:14px">' + esc(p.nombre) + '</span><span class="sgx-sub">' + esc(segLocalDe(p).nombre) + " · Día " + Math.min(Math.max(segDia(p), 0), 90) + " de 90</span></span>" + segEstadoPill(p) + "</button>";
+        gente.forEach(function(p){
+          if (!enPlan[p.id] && segDia(p) >= 6 && !segVisitadaSemana(p, lunes)) entradas.push({ persona: p, diaTxt: "Sin día planificado en Semana" });
+        });
+        if (!entradas.length) return '<p class="sgx-note">No tienes visitas pendientes esta semana: todo tu gente planificada ya registra visita.</p>';
+        var grupos = segAgruparPorLocal(entradas, function(e){ return e.persona; });
+        var h = "";
+        grupos.forEach(function(g){
+          var items = g.items.slice().sort(function(x, y){ return String(x.persona.nombre || "").localeCompare(String(y.persona.nombre || ""), "es"); });
+          h += '<div class="sgx-loccard">' + segLocHeadHTML(g.loc, items.length + (items.length === 1 ? " persona por visitar" : " personas por visitar"));
+          items.forEach(function(e){
+            var p = e.persona;
+            h += '<div class="sgx-prow"><span class="sgx-main"><span class="sgx-name">' + esc(p.nombre) + "</span> " + segEstadoPill(p)
+              + '<span class="sgx-sub">Día ' + Math.min(Math.max(segDia(p), 0), 90) + " de 90 · " + esc(segNextDue(p).txt) + "</span>"
+              + '<span class="sgx-sub">' + esc(e.diaTxt) + "</span></span>"
+              + '<button type="button" class="chip" data-seg-exp="' + esc(p.id) + '">Expediente</button></div>';
           });
           h += "</div>";
-        }
-        if (!hay) h += '<p class="sgx-note">No tienes visitas pendientes esta semana: todo tu gente planificada ya registra visita.</p>';
+        });
         return h;
       }
 
