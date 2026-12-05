@@ -1853,6 +1853,17 @@
       .sgx-tab .n{background:var(--accent);color:#fff;border-radius:999px;padding:0 7px;font-size:11px;font-weight:900;line-height:1.5}
       .sgx-tab.on .n{background:#fff;color:var(--accent-ink)}
       .sgx-list{display:flex;flex-direction:column;gap:.5rem}
+      /* Personas agrupadas por local (Idea C): tarjeta por local con la
+         caja negra del número como dato principal del encabezado. */
+      .sgx-loccard{background:#fff;border:1px solid var(--border);border-radius:16px;margin-bottom:.9rem;overflow:hidden}
+      .sgx-lochead{display:flex;gap:.75rem;align-items:center;flex-wrap:wrap;background:var(--surface-2);padding:.75rem .9rem;border-bottom:1px solid var(--border)}
+      .sgx-loccode{min-width:4.4rem;font-size:1.4rem;padding:.55rem .45rem;border-radius:.65rem}
+      .sgx-locinfo{flex:1;min-width:9rem}
+      .sgx-locname{display:block;font-family:var(--font-display);font-weight:800;font-size:16px;line-height:1.25}
+      button.sgx-visbtn{cursor:pointer;font-family:inherit}
+      button.sgx-visbtn:hover{filter:brightness(.96)}
+      .sgx-prow{display:flex;gap:.7rem;align-items:flex-start;padding:.68rem .9rem;border-bottom:1px solid var(--border)}
+      .sgx-prow:last-child{border-bottom:0}
       .sgx-row{display:flex;gap:.7rem;align-items:flex-start;background:#fff;border:1px solid var(--border);border-radius:14px;padding:.68rem .85rem;width:100%;text-align:left}
       button.sgx-row{cursor:pointer;font-family:inherit;color:inherit}
       button.sgx-row:hover{border-color:var(--border-strong)}
@@ -8854,6 +8865,26 @@
           render();
         }).catch(writeError);
       }
+      /* Visita de todo un local (Idea C): escribe el mismo registro por
+         persona que segMarcarVisita, firmado por quien lo hace, solo
+         para las personas del local que aún no tienen la visita de hoy
+         realizada. En la vista previa «Ver como» las escrituras se
+         rechazan solas, igual que en el marcado individual. */
+      function segMarcarVisitaLocal(personas){
+        var pend = personas.filter(function(p){ var v = segVisitaHoy(p); return !(v && v.realizada); });
+        if (!pend.length) { toast("Este local ya tiene la visita de hoy marcada en todas sus personas."); return; }
+        if (!requireDb()) return;
+        var iso = new Date().toISOString();
+        Promise.all(pend.map(function(p){
+          return db.collection("seg_visitas").add({
+            persona_id: p.id, cedula: p.cedula, local_id: p.local_id, fecha: TODAY, realizada: true,
+            autor_uid: currentUser.uid, autor_nombre: myCanonicalName(), created_at: iso
+          });
+        })).then(function(){
+          toast("Visita de hoy registrada para " + pend.length + (pend.length === 1 ? " persona" : " personas") + " del local: ya cuenta en tu cumplimiento de la semana.");
+          render();
+        }).catch(writeError);
+      }
 
       /* ---------- Vista: Panel (macro) y Mi control (micro) ---------- */
       function segTabsHTML(tabs, activa, attr){
@@ -9010,29 +9041,64 @@
         var micro = segHasMicro();
         var q = normName(segPerQuery);
         var gente = segActivas().filter(function(p){
-          return !q || normName(p.nombre).indexOf(q) !== -1 || String(p.cedula).indexOf(segPerQuery) !== -1;
+          if (!q) return true;
+          if (normName(p.nombre).indexOf(q) !== -1 || String(p.cedula).indexOf(segPerQuery) !== -1) return true;
+          var locB = segLocalDe(p);
+          return normName(locB.nombre).indexOf(q) !== -1 || (locB.codigo != null && String(locB.codigo).indexOf(segPerQuery) !== -1);
         });
         var h = segHead("Personas", "users", micro
-          ? "Solo tu gente, según tu asignación. La visita se marca aquí mismo; las notas se registran únicamente en Registro rápido."
-          : "Las personas de tu alcance, con su próximo vencimiento. Toca una fila para ver su expediente (solo lectura).");
-        h += '<form id="segPerForm" class="plan-search" style="max-width:26rem">' + icon("search", 16) + '<input id="segPerQ" type="search" placeholder="Buscar por nombre o cédula…" value="' + esc(segPerQuery) + '" aria-label="Buscar persona"><button type="submit" class="chip">Buscar</button></form>';
+          ? "Solo tu gente, según tu asignación, agrupada por local. La visita se marca aquí mismo — por persona o para todo el local —; las notas se registran únicamente en Registro rápido."
+          : "Las personas de tu alcance, agrupadas por local, con su próximo vencimiento. Toca una fila para ver su expediente (solo lectura).");
+        h += '<form id="segPerForm" class="plan-search" style="max-width:26rem">' + icon("search", 16) + '<input id="segPerQ" type="search" placeholder="Buscar por nombre, cédula o local…" value="' + esc(segPerQuery) + '" aria-label="Buscar persona"><button type="submit" class="chip">Buscar</button></form>';
         if (!gente.length) h += '<p class="sgx-note">' + (segPerQuery ? "Nadie coincide con esa búsqueda en tu alcance." : "Todavía no hay personas en ruta en tu alcance. Entran desde Administración › Locales y asignaciones.") + "</p>";
-        h += '<div class="sgx-list">';
+        /* Agrupado por local (Idea C): una tarjeta por local, ordenada
+           por distrito y luego por número de local; dentro de cada
+           local, las personas van en orden alfabético. */
+        var grupos = [], gIdx = {};
         gente.forEach(function(p){
-          var nd = segNextDue(p), ult = segUltimaEval(p), vh = segVisitaHoy(p), loc = segLocalDe(p);
-          h += '<div class="sgx-row"><span class="sgx-main"><span class="sgx-name">' + esc(p.nombre) + "</span> " + segEstadoPill(p)
-            + '<span class="sgx-sub">' + esc(p.cedula) + " · " + esc(loc.nombre) + (segDistritoDe(p) ? " · Distrito " + segDistritoDe(p) : "") + (segCatDe(p) !== "operativo" ? " · " + SEG_CATS[segCatDe(p)] : "") + " · Día " + Math.min(Math.max(segDia(p), 0), 90) + " de 90</span>"
-            + '<span class="sgx-sub">Le toca: <b>' + esc(nd.txt) + "</b></span>"
-            + '<span class="sgx-sub">' + (ult ? "Nota registrada · " + ult.ev.nota + " de 5 · " + ult.ev.resultado + " (" + esc(segEvalNombre(ult.f)) + ")" : "Sin nota registrada todavía") + "</span>";
-          if (micro) {
-            if (vh) h += '<span class="sgx-sub">Visita de hoy: <b>' + (vh.realizada ? "realizada" : "marcada como no realizada") + "</b> por " + esc(vh.autor_nombre || "") + "</span>";
-            else h += '<span class="sgx-yn" style="margin-top:.35rem"><span class="lbl">¿Se realizó la visita?</span><button type="button" class="si" data-seg-vis="' + esc(p.id) + '|1">Sí</button><button type="button" class="no" data-seg-vis="' + esc(p.id) + '|0">No</button></span>';
-          } else {
-            h += '<span class="sgx-sub">Visita de hoy: <b>' + (vh ? (vh.realizada ? "realizada por " + esc(vh.autor_nombre || "") : "no realizada") : "sin registrar") + "</b></span>";
-          }
-          h += '</span><button type="button" class="chip" data-seg-exp="' + esc(p.id) + '">Expediente</button></div>';
+          var loc = segLocalDe(p);
+          var key = loc.id || ("nom:" + normName(loc.nombre));
+          if (!gIdx[key]) { gIdx[key] = { key: key, loc: loc, personas: [] }; grupos.push(gIdx[key]); }
+          gIdx[key].personas.push(p);
         });
-        h += "</div>";
+        grupos.forEach(function(g){ g.personas.sort(function(a, b){ return String(a.nombre).localeCompare(String(b.nombre), "es"); }); });
+        grupos.sort(function(a, b){
+          var da = Number(a.loc.distrito) || 99, dz = Number(b.loc.distrito) || 99;
+          if (da !== dz) return da - dz;
+          var ca = parseInt(a.loc.codigo, 10), cz = parseInt(b.loc.codigo, 10);
+          ca = isNaN(ca) ? 1e9 : ca; cz = isNaN(cz) ? 1e9 : cz;
+          if (ca !== cz) return ca - cz;
+          return String(a.loc.nombre || "").localeCompare(String(b.loc.nombre || ""), "es");
+        });
+        grupos.forEach(function(g){
+          var loc = g.loc, tot = g.personas.length;
+          var cod = loc.codigo != null && String(loc.codigo) !== "" ? String(loc.codigo) : "S/C";
+          var hechas = g.personas.filter(function(p){ var v = segVisitaHoy(p); return v && v.realizada; }).length;
+          var visTxt = hechas === tot ? "Visita: Sí" : hechas === 0 ? "Visita: No" : "Visita: Parcial (" + hechas + " de " + tot + ")";
+          var visCls = hechas === tot ? "ok" : hechas === 0 ? "mut" : "warn";
+          h += '<div class="sgx-loccard"><div class="sgx-lochead">'
+            + '<span class="org-code sgx-loccode"><small>LOCAL</small>' + esc(cod) + "</span>"
+            + '<span class="sgx-locinfo"><span class="sgx-locname">' + esc(loc.nombre) + '</span>'
+            + '<span class="sgx-sub">' + (Number(loc.distrito) ? "Distrito " + Number(loc.distrito) + " · " : "") + tot + (tot === 1 ? " persona en ruta" : " personas en ruta") + "</span></span>";
+          if (micro && hechas < tot) h += '<button type="button" class="sgx-pill sgx-visbtn ' + visCls + '" data-seg-visloc="' + esc(g.key) + '" title="Marcar la visita de hoy a todas las personas de este local que aún no la tengan">' + visTxt + "</button>";
+          else h += '<span class="sgx-pill ' + visCls + '">' + visTxt + "</span>";
+          h += "</div>";
+          g.personas.forEach(function(p){
+            var nd = segNextDue(p), ult = segUltimaEval(p), vh = segVisitaHoy(p);
+            h += '<div class="sgx-prow"><span class="sgx-main"><span class="sgx-name">' + esc(p.nombre) + "</span> " + segEstadoPill(p)
+              + '<span class="sgx-sub">' + esc(p.cedula) + (segCatDe(p) !== "operativo" ? " · " + SEG_CATS[segCatDe(p)] : "") + " · Día " + Math.min(Math.max(segDia(p), 0), 90) + " de 90</span>"
+              + '<span class="sgx-sub">Le toca: <b>' + esc(nd.txt) + "</b></span>"
+              + '<span class="sgx-sub">' + (ult ? "Nota registrada · " + ult.ev.nota + " de 5 · " + ult.ev.resultado + " (" + esc(segEvalNombre(ult.f)) + ")" : "Sin nota registrada todavía") + "</span>";
+            if (micro) {
+              if (vh) h += '<span class="sgx-sub">Visita de hoy: <b>' + (vh.realizada ? "realizada" : "marcada como no realizada") + "</b> por " + esc(vh.autor_nombre || "") + "</span>";
+              else h += '<span class="sgx-yn" style="margin-top:.35rem"><span class="lbl">¿Se realizó la visita?</span><button type="button" class="si" data-seg-vis="' + esc(p.id) + '|1">Sí</button><button type="button" class="no" data-seg-vis="' + esc(p.id) + '|0">No</button></span>';
+            } else {
+              h += '<span class="sgx-sub">Visita de hoy: <b>' + (vh ? (vh.realizada ? "realizada por " + esc(vh.autor_nombre || "") : "no realizada") : "sin registrar") + "</b></span>";
+            }
+            h += '</span><button type="button" class="chip" data-seg-exp="' + esc(p.id) + '">Expediente</button></div>';
+          });
+          h += "</div>";
+        });
         var hist = segVisiblePersonas().filter(function(p){ return p.estado !== "en_ruta"; });
         if (hist.length) {
           h += '<div class="sgx-hist" style="margin-top:1.2rem"><h3 style="margin:0 0 .5rem;font-family:var(--font-display);font-size:15px"><span class="sgx-archivo">Historial</span> Procesos cerrados</h3><div class="sgx-list">';
@@ -9047,6 +9113,12 @@
           b.addEventListener("click", function(){
             var parts = b.getAttribute("data-seg-vis").split("|");
             segMarcarVisita(parts[0], parts[1] === "1");
+          });
+        });
+        main.querySelectorAll("[data-seg-visloc]").forEach(function(b){
+          b.addEventListener("click", function(){
+            var g = gIdx[b.getAttribute("data-seg-visloc")];
+            if (g) segMarcarVisitaLocal(g.personas);
           });
         });
         segBindExpedientes(main);
