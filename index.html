@@ -2034,6 +2034,29 @@
          a mitad. --pvb lo mide pvRenderBand de la altura real. */
       html:has(body.pv-on){scroll-padding-top:calc(var(--pvb,52px) + 64px)}
       html.app-mode body.pv-on .hero-outer{background:#F7F7F9;backdrop-filter:none;-webkit-backdrop-filter:none}
+      /* Re-revisión del banner en la APP: el inset anterior quedó
+         solo en el scroller de la web (scroll-padding de html),
+         pero en el shell de la app el contenedor que realmente
+         scrollea en el teléfono es body — el overflow-x:hidden de
+         html/body en pantallas ≤640px lo convierte en el scroller
+         real — y el scroll-padding de html nunca se le aplicó: al
+         bajar, el contenido se metía bajo la banda fija y se
+         recortaba arriba (reportado de nuevo por Anthony en la
+         vista previa de formador de distrito, Mi control). Ahora,
+         con la vista previa activa, el scroller de la app mantiene
+         el inset superior persistente igual a la altura real de la
+         banda (--pvb, medida por pvRenderBand) durante todo el
+         scroll: (a) scroll-padding-top sobre el propio body, para
+         los saltos y scrollIntoView dentro de la app, y (b) el
+         mismo --pvb como espacio de flujo al frente del contenido
+         (#boardApp), para que ni en el reposo inicial ni durante
+         el scroll libre nada nazca ni pase bajo la banda; la
+         cabecera app sigue pegada justo debajo de la banda
+         (top:--pvb, como ya estaba). Aplica a todos los roles de
+         la vista previa: la clase pv-on es la misma para todos.
+         Solo presentación: sin tocar datos ni reglas. */
+      html.app-mode body.pv-on{scroll-padding-top:calc(var(--pvb,52px) + 64px)}
+      html.app-mode body.pv-on #boardApp{padding-top:var(--pvb,52px)}
       /* ---------- Compactación de encabezados (toda la app) ---------- */
       .sec-head{margin-bottom:.95rem}
       .sgx-note{margin:-.55rem 0 .75rem;line-height:1.45}
@@ -9282,21 +9305,24 @@
         if (!list.length) return '<p class="sgx-note">Nada por aquí: no hay alertas en este criterio.</p>';
         return '<div class="sgx-list">' + list.map(function(a){ return segAlertaRow(a, clicable); }).join("") + "</div>";
       }
-      /* Agrupado por local (Idea C) para Mi control: el mismo diseño
-         de tarjetas que Personas — caja negra con el número del local
-         en grande, nombre del local, distrito y conteo — reutilizado
-         por todas las pestañas por criterio de la vista compacta
+      /* Agrupado por local (Idea C), compartido por Mi control, el
+         Panel (regional y administrador) y Personas: el mismo diseño
+         de tarjetas — caja negra con el número del local en grande,
+         nombre del local, distrito, conteo de personas en ruta y la
+         marca de visita (Sí/Parcial/No) al final de la cabecera, como
+         en Personas — reutilizado por todas las pestañas por criterio
          (Incumplimientos, Por vencer, Por visitar, Controles sin
          cerrar y En refuerzo). Los locales se ordenan por distrito y
          número; las personas dentro de cada local, alfabéticamente:
          el mismo orden aplicado en Personas. Solo cambia la
          presentación: criterios, conteos y datos son los de siempre. */
-      function segLocHeadHTML(loc, detalle){
+      function segLocHeadHTML(loc, detalle, extra){
         var cod = loc.codigo != null && String(loc.codigo) !== "" ? String(loc.codigo) : "S/C";
         return '<div class="sgx-lochead">'
           + '<span class="org-code sgx-loccode"><small>LOCAL</small>' + esc(cod) + "</span>"
           + '<span class="sgx-locinfo"><span class="sgx-locname">' + esc(loc.nombre) + '</span>'
-          + '<span class="sgx-sub">' + (Number(loc.distrito) ? "Distrito " + Number(loc.distrito) + " · " : "") + esc(detalle) + "</span></span></div>";
+          + '<span class="sgx-sub">' + (Number(loc.distrito) ? "Distrito " + Number(loc.distrito) + " · " : "") + esc(detalle) + "</span></span>"
+          + (extra || "") + "</div>";
       }
       function segAgruparPorLocal(items, personaDe){
         var grupos = [], idx = {};
@@ -9324,16 +9350,23 @@
         var grupos = segAgruparPorLocal(list, function(a){ return a.persona; });
         var h = "";
         grupos.forEach(function(g){
-          var personas = {};
-          g.items.forEach(function(a){ personas[a.persona.id] = true; });
-          var nPer = Object.keys(personas).length;
-          var detalle = nPer + (nPer === 1 ? " persona" : " personas") + (g.items.length !== nPer ? " · " + g.items.length + " " + (unidad || "avisos") : "");
+          var personas = {}, plist = [];
+          g.items.forEach(function(a){ if (!personas[a.persona.id]) { personas[a.persona.id] = true; plist.push(a.persona); } });
+          var nPer = plist.length;
+          var detalle = nPer + (nPer === 1 ? " persona en ruta" : " personas en ruta") + (g.items.length !== nPer ? " · " + g.items.length + " " + (unidad || "avisos") : "");
+          /* Marca de visita de la cabecera, calculada igual que en
+             Personas: Sí si todas las personas del local registran
+             la visita de hoy como realizada, No si ninguna y
+             Parcial (h de t) en el resto de casos. */
+          var hechas = plist.filter(function(p){ var v = segVisitaHoy(p); return v && v.realizada; }).length;
+          var visTxt = hechas === nPer ? "Visita: Sí" : hechas === 0 ? "Visita: No" : "Visita: Parcial (" + hechas + " de " + nPer + ")";
+          var visCls = hechas === nPer ? "ok" : hechas === 0 ? "mut" : "warn";
           var items = g.items.slice().sort(function(x, y){
             var c = String(x.persona.nombre || "").localeCompare(String(y.persona.nombre || ""), "es");
             if (c) return c;
             return (ord[x.nivel] || 0) - (ord[y.nivel] || 0);
           });
-          h += '<div class="sgx-loccard">' + segLocHeadHTML(g.loc, detalle);
+          h += '<div class="sgx-loccard">' + segLocHeadHTML(g.loc, detalle, '<span class="sgx-pill ' + visCls + '">' + visTxt + "</span>");
           items.forEach(function(a){
             var p = a.persona;
             h += '<div class="sgx-prow"><span class="sgx-main"><span class="sgx-name">' + esc(p.nombre) + "</span> " + segEstadoPill(p) + segMotivoPill(p)
@@ -9431,8 +9464,9 @@
               h += '<div class="sgx-sub" style="display:flex;justify-content:space-between;font-size:13px;padding:.3rem 0;border-bottom:1px solid var(--border)"><span>' + b[2] + "</span><b>" + n + "</b></div>";
             });
             h += "</div>";
-          } else if (segPanelTab === "alertas") h += segListaAlertas(alertas, clicable);
-          else h += segListaAlertas(alertas.filter(function(a){ return a.tipo === segPanelTab; }), clicable);
+          } else if (segPanelTab === "alertas") h += segListaAlertasPorLocal(alertas, clicable, "avisos");
+          else if (segPanelTab === "controles") h += segListaAlertasPorLocal(alertas.filter(function(a){ return a.tipo === "controles"; }), clicable, "controles");
+          else h += segListaAlertasPorLocal(alertas.filter(function(a){ return a.tipo === segPanelTab; }), clicable, "avisos");
         }
         main.innerHTML = h + "</section>";
         main.querySelectorAll("[data-seg-ptab]").forEach(function(b){ b.addEventListener("click", function(){ segPanelTab = b.getAttribute("data-seg-ptab"); render(); }); });
