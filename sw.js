@@ -1,4 +1,10 @@
-/* Virtual Office Formación — Service Worker (PWA) — v10
+/* Virtual Office Formación — Service Worker (PWA) — v11
+   v11: receptor push CRUDO (listener «push») independiente del SDK
+   de Firebase: en iOS el handler onBackgroundMessage no pintaba la
+   notificación, así que este listener la muestra siempre, con el
+   mismo tag «ov-<seccion>» para no duplicar si el SDK también la
+   pinta. Sube la caché (v10 → v11) para que los teléfonos tomen
+   el worker nuevo al reabrir la app.
    v10: solo sube la versión de caché (v9 → v10) para forzar el
    refresco total de la app instalada: los teléfonos descartan la
    página cacheada anterior y cargan la versión actual.
@@ -26,7 +32,7 @@
      los datos en vivo siempre vienen de la red. */
 "use strict";
 
-var CACHE_NAME = "formacion-pwa-v10";
+var CACHE_NAME = "formacion-pwa-v11";
 var PAGE_URL = "./index.html";
 var CORE_ASSETS = [
   "./",
@@ -137,6 +143,40 @@ try {
     });
   });
 } catch (e) { /* sin FCM en fondo: la PWA sigue igual */ }
+
+/* ============ RECEPTOR PUSH CRUDO (v11) — SIN SDK ============
+   Independiente del handler onBackgroundMessage de arriba: escucha
+   el evento «push» directamente y muestra la notificación SIEMPRE.
+   Motivo: en iOS el SDK de Firebase no pintaba la notificación
+   (envíos FCM aceptados, token válido, permiso activo y nada en
+   pantalla). Lee el payload en JSON con respaldo a texto plano y
+   toma título/cuerpo de payload.notification o de payload.data
+   (title/body). Usa el MISMO ícono, el MISMO tag «ov-<seccion>» y
+   data.seccion que el handler del SDK: si el SDK también la
+   pintara, el mismo tag la reemplaza en vez de duplicarla; si no
+   la pinta, este listener garantiza que se muestre. */
+self.addEventListener("push", function (event) {
+  var payload = {};
+  if (event.data) {
+    try { payload = event.data.json() || {}; }
+    catch (e) {
+      try { payload = { data: { body: event.data.text() } }; }
+      catch (e2) { payload = {}; }
+    }
+  }
+  var data = (payload && payload.data) || {};
+  var n = (payload && payload.notification) || {};
+  var title = n.title || data.title || "Oficina Virtual";
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body: n.body || data.body || "",
+      icon: "./icon-192.png",
+      badge: "./icon-192.png",
+      tag: "ov-" + (data.seccion || "general"),
+      data: { seccion: data.seccion || "" }
+    })
+  );
+});
 
 /* Toque en la notificación: si ya hay una ventana de la app, se
    enfoca y se le pasa la sección por postMessage (la página escucha
