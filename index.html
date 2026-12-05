@@ -2015,6 +2015,153 @@
       @keyframes paSplashAutoHide{to{opacity:0;visibility:hidden;pointer-events:none}}
       @media(prefers-reduced-motion:reduce){.pa-splash-inner{animation:none}.pa-splash{transition:none}}
     </style>
+    <style>
+      /* ===== Pasada 2026-12-05: Ver como (área segura + scroll),
+         compactación de encabezados, motivo en Seguimiento y
+         sección Mensajes. Todo acotado a sus clases: nada de esto
+         se filtra a la sesión normal sin vista previa. ===== */
+      /* La banda «Ver como» en modo app: piso fijo de 48px sobre el
+         área segura — en el contexto donde corre la app, env()
+         puede devolver 0 o menos que el real y la primera línea
+         quedaba bajo la barra de estado del teléfono. En web se
+         mantiene el valor de siempre. */
+      html.app-mode .pv-band{padding-top:max(48px,calc(env(safe-area-inset-top,0px) + 14px))}
+      /* Desplazamiento con vista previa: el inset superior se
+         mantiene durante TODO el scroll (scroll-padding del
+         contenedor raíz = altura real de la banda + la cabecera
+         fija) y la cabecera app bajo la banda queda opaca, para
+         que el contenido que pasa por debajo no se vea cortado
+         a mitad. --pvb lo mide pvRenderBand de la altura real. */
+      html:has(body.pv-on){scroll-padding-top:calc(var(--pvb,52px) + 64px)}
+      html.app-mode body.pv-on .hero-outer{background:#F7F7F9;backdrop-filter:none;-webkit-backdrop-filter:none}
+      /* ---------- Compactación de encabezados (toda la app) ---------- */
+      .sec-head{margin-bottom:.95rem}
+      .sgx-note{margin:-.55rem 0 .75rem;line-height:1.45}
+      /* Tabla de notas de Controles en móvil: una línea por
+         evaluación (etiqueta a la izquierda, nota a la derecha),
+         menos aire entre personas; se quedan las 4 evaluaciones
+         y el resultado final. */
+      @media(max-width:700px){
+        .sgx-notes tr{padding:.3rem 0}
+        .sgx-notes td{padding:.08rem .9rem}
+        .sgx-notes td:not(:first-child){display:flex;align-items:baseline;justify-content:space-between;gap:.8rem}
+        .sgx-notes td:not(:first-child)::before{display:inline-block}
+        .sgx-notes td:first-child{padding-bottom:.15rem}
+      }
+      /* ---------- Motivo en Seguimiento ---------- */
+      .sgx-pill.motivo{background:#fff;color:#33506E;box-shadow:inset 0 0 0 1px #C7D3E0;font-weight:800}
+      .sgx-motseg{display:inline-flex;background:#ECEEF1;border-radius:999px;padding:3px;gap:2px;margin-bottom:.9rem;max-width:100%;flex-wrap:wrap}
+      .sgx-motseg-btn{border:0;background:transparent;color:#52525B;font-weight:800;font-size:12.5px;padding:.45rem .85rem;border-radius:999px;cursor:pointer;min-height:2.2rem;font-family:inherit}
+      .sgx-motseg-btn.on{background:#33506E;color:#fff;box-shadow:0 2px 8px rgba(51,80,110,.35)}
+      .gdn-badge{margin-left:auto;background:var(--accent);color:#fff;font-size:11px;font-weight:800;min-width:20px;height:20px;border-radius:99px;display:inline-flex;align-items:center;justify-content:center;padding:0 6px;flex:none}
+      /* ---------- Mensajes: chat interno del equipo ----------
+         Funciones tipo WhatsApp con el estilo propio de la app:
+         fondo claro, cabecera grafito, azul pizarra en botones y
+         burbujas propias, rojo de la casa como acento. */
+      .msg-cols{display:flex;background:#fff;border:1px solid var(--border);border-radius:16px;overflow:hidden;height:calc(100dvh - 205px);min-height:380px}
+      html.app-mode .msg-cols{height:calc(100dvh - 168px)}
+      .msg-listpane{width:340px;flex:none;border-right:1px solid var(--border);display:flex;flex-direction:column;min-height:0;background:#fff}
+      .msg-chatpane{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;background:#F7F7F9}
+      .msg-listhead{display:flex;align-items:center;gap:.5rem;padding:.7rem .8rem .4rem}
+      .msg-listhead h3{margin:0;font-family:var(--font-display);font-size:16px;font-weight:800;flex:1}
+      .msg-newbtn{display:inline-flex;align-items:center;gap:.35rem;background:#33506E;color:#fff;border:0;border-radius:999px;padding:.5rem .85rem;font-family:var(--font-display);font-size:12.5px;font-weight:800;cursor:pointer}
+      .msg-newbtn:hover{background:#26405A}
+      .msg-search{margin:.35rem .8rem .55rem;display:flex;align-items:center;gap:.45rem;background:#F1F1F4;border-radius:999px;padding:.45rem .75rem;color:var(--dim)}
+      .msg-search input{flex:1;border:0;background:transparent;outline:none;font-size:13.5px;font-family:inherit;color:var(--ink);min-width:0}
+      .msg-filters{padding:0 .8rem}
+      .msg-filters .sgx-tabs{margin-bottom:.55rem}
+      .msg-rows{flex:1;overflow-y:auto;min-height:0}
+      .msg-row{display:flex;gap:.65rem;align-items:center;width:100%;text-align:left;background:#fff;border:0;border-bottom:1px solid #F0F0F3;padding:.6rem .8rem;cursor:pointer;font-family:inherit}
+      .msg-row:hover{background:#FAFAFB}
+      .msg-row.active{background:#EAF1F8}
+      .msg-row .avatar{box-shadow:none}
+      .msg-rowmain{flex:1;min-width:0}
+      .msg-rowtop{display:flex;align-items:baseline;gap:.5rem}
+      .msg-rowname{font-weight:700;font-size:14px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+      .msg-rowtime{font-size:11px;color:var(--dim);flex:none;font-weight:600}
+      .msg-rowtime.unread{color:var(--accent-ink);font-weight:800}
+      .msg-rowprev{display:flex;align-items:center;gap:.4rem;margin-top:1px}
+      .msg-rowtxt{font-size:12.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+      .msg-rowtxt.unread{color:var(--ink);font-weight:700}
+      .msg-unread{background:var(--accent);color:#fff;font-size:10.5px;font-weight:800;min-width:19px;height:19px;border-radius:99px;display:inline-flex;align-items:center;justify-content:center;padding:0 5px;flex:none}
+      .msg-rowacts{display:flex;flex-direction:column;gap:2px;flex:none}
+      .msg-mini{width:28px;height:28px;border-radius:50%;border:0;background:transparent;color:#A1A1AA;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+      .msg-mini:hover{background:#F1F1F4;color:#33506E}
+      .msg-mini.on{color:#D97706}
+      .msg-empty{padding:2rem 1.2rem;text-align:center;color:var(--dim)}
+      .msg-empty p{margin:.4rem 0;font-size:13.5px;font-weight:600;line-height:1.5}
+      .msg-chathead{display:flex;align-items:center;gap:.6rem;background:#1F1F23;color:#fff;padding:.5rem .7rem;flex:none}
+      .msg-chathead .avatar{box-shadow:none}
+      .msg-chatname{flex:1;min-width:0}
+      .msg-chatname b{display:block;font-family:var(--font-display);font-size:14.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .msg-chatname span{display:block;font-size:11.5px;color:rgba(255,255,255,.65);font-weight:600}
+      .msg-hbtn{width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none;text-decoration:none}
+      .msg-hbtn:hover{background:rgba(255,255,255,.22)}
+      .msg-hbtn.on{background:#D97706}
+      .msg-back{display:none}
+      .msg-msgs{flex:1;overflow-y:auto;padding:.9rem .8rem;display:flex;flex-direction:column;gap:.35rem;min-height:0}
+      .msg-bwrap{display:flex;flex-direction:column;max-width:78%}
+      .msg-bwrap.me{align-self:flex-end;align-items:flex-end}
+      .msg-bwrap.them{align-self:flex-start;align-items:flex-start}
+      .msg-b{padding:.5rem .65rem .4rem;border-radius:14px;font-size:14px;line-height:1.45;word-break:break-word;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+      .msg-bwrap.me .msg-b{background:#33506E;color:#fff;border-bottom-right-radius:4px}
+      .msg-bwrap.them .msg-b{background:#fff;border:1px solid var(--border);border-bottom-left-radius:4px;color:var(--ink)}
+      .msg-b.sticker{background:transparent;border:0;box-shadow:none;font-size:52px;line-height:1.15;padding:.1rem .2rem}
+      .msg-quote{display:block;background:rgba(0,0,0,.07);border-left:3px solid var(--accent);border-radius:6px;padding:.35rem .5rem;font-size:12px;margin-bottom:.35rem;color:inherit;opacity:.92}
+      .msg-bwrap.me .msg-quote{background:rgba(255,255,255,.16)}
+      .msg-quote b{display:block;font-size:11px}
+      .msg-btxt{white-space:pre-wrap}
+      .msg-bimg{display:block;max-width:240px;width:100%;border-radius:10px;margin-bottom:.3rem}
+      .msg-bdoc{display:flex;align-items:center;gap:.55rem;color:inherit;text-decoration:none;background:rgba(0,0,0,.06);border-radius:10px;padding:.5rem .6rem;margin-bottom:.3rem}
+      .msg-bwrap.me .msg-bdoc{background:rgba(255,255,255,.15)}
+      .msg-bdoc b{font-size:12.5px;display:block;max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .msg-bdoc span{font-size:11px;opacity:.75}
+      .msg-meta{display:flex;align-items:center;gap:.3rem;justify-content:flex-end;font-size:10.5px;opacity:.72;margin-top:.2rem;font-weight:600}
+      .msg-meta .read{color:#7FB2E5}
+      .msg-btools{display:flex;gap:2px;margin-top:1px}
+      .msg-toolbtn{border:0;background:transparent;color:#A1A1AA;cursor:pointer;display:flex;align-items:center;gap:3px;font-size:11px;font-weight:700;padding:2px 5px;border-radius:99px;font-family:inherit}
+      .msg-toolbtn:hover{background:#ECECF0;color:#33506E}
+      .msg-reacts{display:flex;gap:4px;flex-wrap:wrap;margin-top:2px}
+      .msg-react{display:inline-flex;align-items:center;gap:3px;background:#fff;border:1px solid var(--border);border-radius:99px;padding:1px 7px;font-size:12px;cursor:pointer;font-family:inherit}
+      .msg-react.mine{border-color:#33506E;background:#EAF1F8}
+      .msg-reactbar{display:flex;align-items:center;gap:.35rem;background:#fff;border-top:1px solid var(--border);padding:.5rem .7rem;flex:none;flex-wrap:wrap}
+      .msg-reactbar span{font-size:12px;font-weight:700;color:var(--dim);margin-right:.2rem}
+      .msg-reactbar button{border:0;background:#F1F1F4;border-radius:50%;width:38px;height:38px;font-size:19px;cursor:pointer}
+      .msg-reactbar button:hover{background:#EAF1F8}
+      .msg-citabar{display:flex;align-items:center;gap:.6rem;background:#EFF4F9;border-top:1px solid var(--border);border-left:3px solid var(--accent);padding:.45rem .7rem;flex:none}
+      .msg-citabar div{flex:1;min-width:0}
+      .msg-citabar b{display:block;font-size:11px;color:#33506E}
+      .msg-citabar span{display:block;font-size:12.5px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .msg-panel{border-top:1px solid var(--border);background:#fff;padding:.6rem;flex:none}
+      .msg-emojis{display:grid;grid-template-columns:repeat(8,1fr);gap:.25rem}
+      .msg-emojis button{border:0;background:transparent;font-size:22px;padding:.3rem 0;cursor:pointer;border-radius:10px}
+      .msg-emojis button:hover{background:#F1F1F4}
+      .msg-stickers{display:grid;grid-template-columns:repeat(6,1fr);gap:.25rem}
+      .msg-stickers button{border:0;background:transparent;font-size:40px;padding:.35rem 0;cursor:pointer;border-radius:12px}
+      .msg-stickers button:hover{background:#F1F1F4}
+      .msg-composer{display:flex;gap:.4rem;align-items:flex-end;padding:.55rem .6rem;border-top:1px solid var(--border);background:#fff;flex:none}
+      .msg-icobtn{width:42px;height:42px;border-radius:50%;border:0;background:#F1F1F4;color:#3F3F46;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none;padding:0}
+      .msg-icobtn:hover{background:#E4E4E7}
+      .msg-icobtn.send{background:#33506E;color:#fff}
+      .msg-icobtn.send:hover{background:#26405A}
+      .msg-input{flex:1;border:1px solid var(--border-strong);border-radius:20px;padding:.6rem .85rem;font-size:14px;font-family:inherit;resize:none;max-height:110px;min-height:42px;outline:none;color:var(--ink);background:#fff}
+      .msg-input:focus{border-color:#33506E}
+      .msg-noselect{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.5rem;color:var(--dim);text-align:center;padding:2rem}
+      .msg-noselect p{margin:0;font-size:13.5px;font-weight:600;max-width:300px;line-height:1.55}
+      .msg-dirrow{display:flex;align-items:center;gap:.7rem;width:100%;text-align:left;background:#fff;border:0;border-bottom:1px solid #F0F0F3;padding:.6rem .4rem;cursor:pointer;font-family:inherit}
+      .msg-dirrow:hover{background:#FAFAFB}
+      .msg-dirrow .avatar{box-shadow:none}
+      .msg-dirrow b{font-size:14px;display:block}
+      .msg-dirrow span{font-size:12px;color:var(--dim);font-weight:600}
+      @media(max-width:860px){
+        .msg-listpane{width:100%;border-right:0}
+        .msg-chatpane{display:none}
+        .msg-cols.has-open .msg-listpane{display:none}
+        .msg-cols.has-open .msg-chatpane{display:flex}
+        .msg-back{display:flex}
+        .msg-bwrap{max-width:86%}
+      }
+    </style>
   </head>
   <body class="locked noauth">
 
@@ -4177,6 +4324,13 @@
              sin afectar al resto del tablero. */
           subscribeSeguimiento();
 
+          /* Mensajes (colecciones mensajes_chats / mensajes): chat
+             interno 1 a 1 del equipo. Suscripción tolerante a error,
+             como Seguimiento: si las reglas de Firestore aún no
+             conocen las colecciones, la sección muestra su estado
+             sin afectar al resto del tablero. */
+          if (typeof subscribeMensajes === "function") subscribeMensajes();
+
           /* Sin timeout fijo: la píldora la calcula el supervisor de
              sincronización (refreshLivePill) según el estado real de
              cada listener, con margen de 30 s antes de declarar error. */
@@ -4386,7 +4540,7 @@
         var btns = $("tabs").querySelectorAll("[data-view]");
         for (var i=0;i<btns.length;i++) btns[i].addEventListener("click", function(){ var tabId = this.getAttribute("data-view"); if (tabId === "reporte") reportSubTab = "novedades"; view = tabId; render(); });
         var fab = $("fab");
-        if (view === "equipo" || view === "reporte" || view === "datos" || view === "objetivos" || view === "guia" || view === "buzon" || view === "contactos" || view === "organigrama" || view === "orgformacion" || view === "gastos" || view === "descargar" || (APP_MODE && (view === "hoy" || view === "panel" || view === "mas" || view === "perfil"))) { fab.classList.add("hidden"); }
+        if (view === "equipo" || view === "reporte" || view === "datos" || view === "objetivos" || view === "guia" || view === "buzon" || view === "mensajes" || view === "contactos" || view === "organigrama" || view === "orgformacion" || view === "gastos" || view === "descargar" || (APP_MODE && (view === "hoy" || view === "panel" || view === "mas" || view === "perfil"))) { fab.classList.add("hidden"); }
         else {
           fab.classList.remove("hidden");
           var label = view === "temas" ? "Nuevo comunicado" : "Nueva actividad";
@@ -5039,7 +5193,7 @@
         }
         /* Restablecer contraseñas del equipo (solo admins) */
         h += '<div class="sec-head" style="margin-top:1.75rem"><h2>' + secBadge("key", true) + "Contraseñas del equipo</h2></div>"
-          + '<div class="card" style="padding:1rem 1.1rem"><p style="font-size:13.5px;font-weight:600;line-height:1.55;color:var(--dim);margin:0 0 .6rem">Marca a todos los miembros con contraseña temporal: en su próximo ingreso deberán registrar su pregunta de recuperación y crear una contraseña nueva propia antes de entrar. Los administradores y el usuario fantasma quedan fuera.</p>'
+          + '<div class="card" style="padding:1rem 1.1rem"><p style="font-size:13.5px;font-weight:600;line-height:1.55;color:var(--dim);margin:0 0 .6rem">Todos los miembros quedan con contraseña temporal: al ingresar deberán registrar su pregunta de recuperación y crear su contraseña nueva. Administradores y usuario fantasma quedan fuera.</p>'
           + '<p style="font-size:13.5px;font-weight:600;margin:0 0 .8rem">Contraseña base para comunicar al equipo: ' + (baseTempPass ? '<strong>' + esc(baseTempPass) + '</strong>' : '<strong>todavía no definida</strong>') + '</p>'
           + '<div style="display:flex;gap:.5rem;flex-wrap:wrap"><button type="button" class="btn-red" id="resetPassBtn">Restablecer contraseñas del equipo</button><button type="button" class="btn-black" id="basePassBtn">' + (baseTempPass ? "Cambiar contraseña base" : "Definir contraseña base") + '</button></div></div>';
         h += "</section>";
@@ -5148,7 +5302,7 @@
             return isAdmin() || (currentUser && r.reporter_uid === currentUser.uid);
           }).length;
         }
-        var perfilActive = ["agenda", "objetivos", "temas", "equipo", "panel", "buzon", "datos", "perfil", "mas", "contactos", "organigrama", "orgformacion", "gastos", "descargar", "segmi", "segpanel", "segpersonas", "segregistro", "segvalidacion", "segcontroles", "segformadores", "segcierre", "seglocales", "segresultados", "vercomo"].indexOf(view) !== -1;
+        var perfilActive = ["agenda", "objetivos", "temas", "mensajes", "equipo", "panel", "buzon", "datos", "perfil", "mas", "contactos", "organigrama", "orgformacion", "gastos", "descargar", "segmi", "segpanel", "segpersonas", "segregistro", "segvalidacion", "segcontroles", "segformadores", "segcierre", "seglocales", "segresultados", "vercomo"].indexOf(view) !== -1;
         var items = [
           { id: "hoy", label: "Hoy", ic: "sun", badge: badge },
           { id: "semana", label: "Semana", ic: "calendar", badge: 0 },
@@ -6593,7 +6747,7 @@
         h += '<p style="margin-top:.75rem;font-size:12.5px;font-weight:600;color:var(--dim)">Cumplimiento y completadas se calculan con las actividades de la semana que muestra el tablero; los reportes se cuentan de todo el historial cargado, por la persona que reportó.</p>';
         /* Restablecer contraseñas del equipo (solo admins) */
         h += '<div class="sec-head" style="margin-top:2rem"><h2>' + secBadge("key", true) + "Contraseñas del equipo</h2></div>"
-          + '<div class="card" style="padding:1rem 1.1rem"><p style="font-size:13.5px;font-weight:600;line-height:1.55;color:var(--dim);margin:0 0 .6rem">Marca a todos los miembros con contraseña temporal: en su próximo ingreso deberán registrar su pregunta de recuperación y crear una contraseña nueva propia antes de entrar. Los administradores y el usuario fantasma quedan fuera.</p>'
+          + '<div class="card" style="padding:1rem 1.1rem"><p style="font-size:13.5px;font-weight:600;line-height:1.55;color:var(--dim);margin:0 0 .6rem">Todos los miembros quedan con contraseña temporal: al ingresar deberán registrar su pregunta de recuperación y crear su contraseña nueva. Administradores y usuario fantasma quedan fuera.</p>'
           + '<p style="font-size:13.5px;font-weight:600;margin:0 0 .8rem">Contraseña base para comunicar al equipo: ' + (baseTempPass ? '<strong>' + esc(baseTempPass) + '</strong>' : '<strong>todavía no definida</strong>') + '</p>'
           + '<div style="display:flex;gap:.5rem;flex-wrap:wrap"><button type="button" class="btn-red" id="resetPassBtn">Restablecer contraseñas del equipo</button><button type="button" class="btn-black" id="basePassBtn">' + (baseTempPass ? "Cambiar contraseña base" : "Definir contraseña base") + '</button></div></div>';
         h += "</section>";
@@ -6746,6 +6900,7 @@
         var recItems = [];
         if (!esReclutamiento()) recItems.push({ id: "guia", label: "Guía", ic: "book" });
         recItems.push({ id: "temas", label: "Comunicados", ic: "bell" });
+        recItems.push({ id: "mensajes", label: "Mensajes", ic: "chat" });
         recItems.push({ id: "organigrama", label: "Organigrama Operaciones", ic: "layers" });
         recItems.push({ id: "orgformacion", label: "Organigrama Formación", ic: "grid" });
         recItems.push({ id: "contactos", label: "Contactos", ic: "phone" });
@@ -6779,7 +6934,7 @@
       function webViewTitle(){
         if (view === "reporte") return reportSubTab === "repositorio" ? "Repositorio de novedades" : "Reporte de novedades";
         if (view.indexOf("seg") === 0) return segViewTitle(view);
-        return { agenda: "Agenda", objetivos: "Objetivos", guia: "Guía para el Formador", temas: "Comunicados", equipo: "Equipo", panel: "Panel", buzon: "Buzón de planificación", datos: "Datos del equipo", vercomo: "Ver como", mas: "Más", contactos: "Contactos", organigrama: "Organigrama Operaciones", orgformacion: "Organigrama Formación", gastos: "Gastos de movilidad", descargar: "Descargar la app" }[view] || "";
+        return { agenda: "Agenda", objetivos: "Objetivos", guia: "Guía para el Formador", temas: "Comunicados", mensajes: "Mensajes", equipo: "Equipo", panel: "Panel", buzon: "Buzón de planificación", datos: "Datos del equipo", vercomo: "Ver como", mas: "Más", contactos: "Contactos", organigrama: "Organigrama Operaciones", orgformacion: "Organigrama Formación", gastos: "Gastos de movilidad", descargar: "Descargar la app" }[view] || "";
       }
       function webNotifications(){
         var list = [];
@@ -6827,6 +6982,7 @@
         function badgeFor(id){
           if (id === "hoy" && un) return '<span class="wside-badge">' + un + "</span>";
           if (id === "panel" && sinHoyN) return '<span class="wside-badge">' + sinHoyN + "</span>";
+          if (id === "mensajes") { var muN = (typeof msgUnreadTotal === "function") ? msgUnreadTotal() : 0; if (muN) return '<span class="wside-badge">' + muN + "</span>"; }
           if (id === "repositorio" && abiertosN) return '<span class="wside-badge">' + abiertosN + "</span>";
           if (id === "segpanel") { var sgN = segBadgeCount(); if (sgN) return '<span class="wside-badge">' + sgN + "</span>"; }
           if (id === "segvalidacion") { var sgV = seg.loaded ? segValPendientes().length : 0; if (sgV) return '<span class="wside-badge">' + sgV + "</span>"; }
@@ -8302,6 +8458,7 @@
       var segFormTab = null, segFormPeriodo = "semana", segFormMes = TODAY.slice(0, 7);
       var segResMes = TODAY.slice(0, 7), segResTab = "distritos";
       var segValTab = "cola";   /* cola | historial — vista Validación */
+      var segMotivoFiltro = "";   /* "" | "apertura" | "requerimiento" — corte superior por motivo (solo presentación) */
       var segReg = { cedula: "", personaId: null, filtro: 0, nota: 0, novedad: "no", prioridad: "media", buscado: false };
 
       /* ---------- Roles y categorías ---------- */
@@ -8488,6 +8645,38 @@
         if (d0.due === TODAY) return { txt: segEvalNombre(d0.f) + " vence hoy", clase: "warn", tipo: "hoy", f: d0.f };
         var n = diffDaysISO(TODAY, d0.due);
         return { txt: segEvalNombre(d0.f) + " · vence el " + fmtShort(d0.due), clase: n <= 7 ? "warn" : "mut", tipo: "futura", f: d0.f, dias: n };
+      }
+      /* ---------- Motivo de ingreso (Nueva Apertura / Requerimiento) ----------
+         Corte superior de presentación sobre el campo «motivo» ya
+         guardado en seg_personas: etiqueta discreta por persona y
+         control segmentado Todos / Por Apertura / Por Requerimiento
+         que filtra completas las vistas Mi control, Panel, Personas y
+         Validación. No toca datos ni conteos base: cada vista calcula
+         sus pestañas y listas sobre el subconjunto filtrado. */
+      function segMotivoDe(p){
+        var m = normName(p && p.motivo);
+        if (m === "nueva apertura") return "apertura";
+        if (m === "requerimientos" || m === "requerimiento") return "requerimiento";
+        return "";
+      }
+      function segMotivoMatch(p){ return !segMotivoFiltro || segMotivoDe(p) === segMotivoFiltro; }
+      function segMotivoPill(p){
+        var m = segMotivoDe(p);
+        if (m === "apertura") return '<span class="sgx-pill motivo">Nueva Apertura</span>';
+        if (m === "requerimiento") return '<span class="sgx-pill motivo">Requerimiento</span>';
+        return "";
+      }
+      function segMotivoSegHTML(){
+        var opts = [["", "Todos"], ["apertura", "Por Apertura"], ["requerimiento", "Por Requerimiento"]];
+        return '<div class="sgx-motseg" role="group" aria-label="Corte por motivo de ingreso">' + opts.map(function(o){
+          return '<button type="button" class="sgx-motseg-btn' + (segMotivoFiltro === o[0] ? " on" : "") + '" data-seg-motivo="' + o[0] + '" aria-pressed="' + (segMotivoFiltro === o[0]) + '">' + o[1] + "</button>";
+        }).join("") + "</div>";
+      }
+      function segBindMotivoSeg(root){
+        if (!root) return;
+        root.querySelectorAll("[data-seg-motivo]").forEach(function(b){
+          b.addEventListener("click", function(){ segMotivoFiltro = b.getAttribute("data-seg-motivo") || ""; render(); });
+        });
       }
       function segEstadoPill(p){
         if (p.estado === "cerrada") return '<span class="sgx-pill mut">CERRADA</span>';
@@ -8851,6 +9040,7 @@
         pvActive = null;
         document.body.classList.remove("pv-on");
         document.body.style.removeProperty("--pvb");
+        document.documentElement.style.removeProperty("--pvb");
         pvRenderBand();
         view = "vercomo";
         updateLockUI();
@@ -8862,7 +9052,7 @@
         pvActive = null;
         pvSaved = null;
         document.body.classList.remove("pv-on");
-        try { document.body.style.removeProperty("--pvb"); } catch (e) {}
+        try { document.body.style.removeProperty("--pvb"); document.documentElement.style.removeProperty("--pvb"); } catch (e) {}
         pvRenderBand();
       }
       function pvRenderBand(){
@@ -8882,7 +9072,7 @@
           var fit = function(){
             if (!pvActive) return;
             var hgt = b.getBoundingClientRect().height;
-            if (hgt) document.body.style.setProperty("--pvb", hgt + "px");
+            if (hgt) { document.body.style.setProperty("--pvb", hgt + "px"); document.documentElement.style.setProperty("--pvb", hgt + "px"); }
           };
           fit();
           if (window.requestAnimationFrame) requestAnimationFrame(fit);
@@ -8903,7 +9093,7 @@
       function renderVerComo(main){
         if (!isOwner() || pvActive) { segSinAcceso(main); return; }
         var h = '<section aria-label="Ver como"><div class="sec-head"><h2>' + secBadge("eye", true) + "Ver como</h2></div>"
-          + '<p class="sgx-note">Elige un rol y la app entera se muestra tal como la ve ese rol: su menú, sus vistas y sus permisos, con los datos reales. Es un espejo de solo lectura — nada de lo que hagas dentro de la vista previa se guarda — y tu sesión de propietario no cambia. Este apartado solo lo ves tú.</p>'
+          + '<p class="sgx-note">Elige un rol: la app se muestra como lo ve ese rol, con datos reales y en solo lectura. Tu sesión no cambia.</p>'
           + '<div class="pv-grid">'
           + PV_ROLES.map(function(r){
               return '<article class="pv-card"><h3><span class="pv-ic">' + icon("eye", 19, 2.1) + "</span>" + esc(r.titulo) + "</h3><p>" + esc(r.desc) + '</p><p class="pv-who">' + esc(r.who) + '</p><button type="button" class="pv-go" data-pv-role="' + r.key + '">Ver como este rol</button></article>';
@@ -8961,7 +9151,7 @@
       function segAlertaRow(a, clicable){
         var pill = '<span class="sgx-pill ' + a.nivel + '">' + (a.nivel === "alta" ? "Alta" : a.nivel === "media" ? "Media" : "Baja") + "</span>";
         var inner = '<span class="sgx-main stack"><span class="sgx-name" style="font-size:14px">' + esc(a.persona.nombre) + '</span>'
-          + segEstadoPill(a.persona)
+          + segEstadoPill(a.persona) + segMotivoPill(a.persona)
           + '<span class="sgx-sub">' + esc(a.texto) + '</span>'
           + '<span class="sgx-sub">' + esc(a.local) + (a.distrito ? " · Distrito " + a.distrito : "") + " · Día " + Math.min(Math.max(segDia(a.persona), 0), 90) + " de 90</span></span>" + pill;
         if (clicable) return '<button type="button" class="sgx-row" data-seg-exp="' + esc(a.persona.id) + '">' + inner + "</button>";
@@ -8984,6 +9174,7 @@
         h += '<p class="sgx-sub" style="font-size:13px">' + esc(p.cedula) + " · " + esc(loc.nombre)
           + (segDistritoDe(p) ? " · Distrito " + segDistritoDe(p) : "")
           + (segCatDe(p) !== "operativo" ? " · " + SEG_CATS[segCatDe(p)] : "")
+          + segMotivoPill(p)
           + "<br>Ingresó el " + fmtShort(p.fecha_ingreso) + " · Día " + Math.min(Math.max(segDia(p), 0), 90) + " de 90"
           + (p.estado !== "en_ruta" ? ' · <span class="sgx-archivo">Historial — proceso cerrado</span>' : "") + "</p>";
         if (p.estado === "cerrada" && p.cierre_resultado) h += '<p class="sgx-sub" style="font-size:13px">Cierre: <b>' + esc(p.cierre_resultado) + "</b>" + (p.cierre_fecha ? " · " + fmtShort(p.cierre_fecha) : "") + "</p>";
@@ -9124,7 +9315,7 @@
           h += '<div class="sgx-loccard">' + segLocHeadHTML(g.loc, detalle);
           items.forEach(function(a){
             var p = a.persona;
-            h += '<div class="sgx-prow"><span class="sgx-main"><span class="sgx-name">' + esc(p.nombre) + "</span> " + segEstadoPill(p)
+            h += '<div class="sgx-prow"><span class="sgx-main"><span class="sgx-name">' + esc(p.nombre) + "</span> " + segEstadoPill(p) + segMotivoPill(p)
               + '<span class="sgx-sub">' + esc(a.texto) + "</span>"
               + '<span class="sgx-sub">Día ' + Math.min(Math.max(segDia(p), 0), 90) + " de 90</span></span>"
               + '<span style="display:flex;flex-direction:column;gap:.35rem;align-items:flex-end;flex:none">'
@@ -9141,13 +9332,15 @@
         if (modo === "micro" && !segHasMicro()) { segSinAcceso(main); return; }
         if (!seg.loaded) { segCargando(main, modo === "micro" ? "Mi control" : "Panel", "chart"); return; }
         var gente = segActivas();
+        if (segMotivoFiltro) gente = gente.filter(segMotivoMatch);
         var alertas = segAlertas(gente);
         var clicable = segRole() === "control" || modo === "micro";
         var h = "";
         if (modo === "micro") {
           h += segHead("Mi control", "checkCircle", segIsJesus()
-            ? "Tu trabajo diario con Líderes y Zonales: visitas, notas por registrar y controles sin cerrar."
-            : "Tu control de campo: lo que tienes pendiente con tu gente, según tu asignación.");
+            ? "Tu día a día con Líderes y Zonales: visitas, notas y controles."
+            : "Tu control de campo: tus pendientes con tu gente.");
+          h += segMotivoSegHTML();
           var sinVer = segMyAlerts(true);
           if (sinVer.length) {
             h += '<div class="sgx-alertbox"><h3>Alertas del regional para ti</h3><div class="sgx-list">';
@@ -9168,7 +9361,7 @@
               + '<span class="k"><span>Locales visitados</span><b>' + cs.hechos + " de " + cs.total + "</b></span>"
               + '<span class="k"><span>Tu gente en ruta</span><b>' + gente.length + "</b></span></div>"
               + '<div class="sgx-bar"><div class="' + (cs.pct === 100 ? "" : cs.pct >= 50 ? "mid" : "low") + '" style="width:' + (cs.pct || 0) + '%"></div></div>'
-              + '<p class="sgx-sub" style="margin-top:.4rem">El porcentaje sale de los locales que Semana te planificó: si visitas todos es 100%; 4 de 5, 80%.</p></div>';
+              + '<p class="sgx-sub" style="margin-top:.4rem">El % sale de los locales planificados en Semana (4 de 5 = 80%).</p></div>';
             if (segIsJesus()) {
               var tmJ = segTrainerMonth(pu, TODAY.slice(0, 7));
               function critJ(lbl, c, txt){ return '<span class="k"><span>' + lbl + '</span><b>' + (c.pct === null ? "—" : c.pct + "%") + '</b></span>'; }
@@ -9193,7 +9386,8 @@
           else h += segListaAlertasPorLocal(alertas.filter(function(a){ return a.tipo === segMicroTab; }), clicable, "avisos");
         } else {
           var catsLbl = segRole() === "admin" ? "todas las categorías" : segCats().map(function(c){ return SEG_CATS[c] + "s"; }).join(" y ");
-          h += segHead("Panel", "chart", "Alertas de la región sobre las personas (" + catsLbl + "): qué venció, qué está por vencer y qué necesita refuerzo. El cumplimiento de los formadores se ve en Formadores.");
+          h += segHead("Panel", "chart", "Alertas de la región (" + catsLbl + "): vencidas, por vencer y en refuerzo.");
+          h += segMotivoSegHTML();
           var tabsP = [
             { id: "alertas", label: "Alertas", n: alertas.length },
             { id: "incumpl", label: "Incumplimientos", n: alertas.filter(function(a){ return a.tipo === "incumpl"; }).length },
@@ -9228,6 +9422,7 @@
             db.collection("seg_alertas").doc(b.getAttribute("data-seg-vista")).update({ vista: true }).then(function(){ toast("Alerta marcada como vista."); render(); }).catch(writeError);
           });
         });
+        segBindMotivoSeg(main);
         segBindExpedientes(main);
       }
       /* Por visitar: las personas de los locales que Semana planificó
@@ -9265,7 +9460,7 @@
           h += '<div class="sgx-loccard">' + segLocHeadHTML(g.loc, items.length + (items.length === 1 ? " persona por visitar" : " personas por visitar"));
           items.forEach(function(e){
             var p = e.persona;
-            h += '<div class="sgx-prow"><span class="sgx-main"><span class="sgx-name">' + esc(p.nombre) + "</span> " + segEstadoPill(p)
+            h += '<div class="sgx-prow"><span class="sgx-main"><span class="sgx-name">' + esc(p.nombre) + "</span> " + segEstadoPill(p) + segMotivoPill(p)
               + '<span class="sgx-sub">Día ' + Math.min(Math.max(segDia(p), 0), 90) + " de 90 · " + esc(segNextDue(p).txt) + "</span>"
               + '<span class="sgx-sub">' + esc(e.diaTxt) + "</span></span>"
               + '<button type="button" class="chip" data-seg-exp="' + esc(p.id) + '">Expediente</button></div>';
@@ -9283,14 +9478,16 @@
         var micro = segHasMicro();
         var q = normName(segPerQuery);
         var gente = segActivas().filter(function(p){
+          if (!segMotivoMatch(p)) return false;
           if (!q) return true;
           if (normName(p.nombre).indexOf(q) !== -1 || String(p.cedula).indexOf(segPerQuery) !== -1) return true;
           var locB = segLocalDe(p);
           return normName(locB.nombre).indexOf(q) !== -1 || (locB.codigo != null && String(locB.codigo).indexOf(segPerQuery) !== -1);
         });
         var h = segHead("Personas", "users", micro
-          ? "Solo tu gente, según tu asignación, agrupada por local. La visita se marca aquí mismo — por persona o para todo el local —; las notas se registran únicamente en Registro rápido."
-          : "Las personas de tu alcance, agrupadas por local, con su próximo vencimiento. Toca una fila para ver su expediente (solo lectura).");
+          ? "Tu gente por local. La visita se marca aquí; las notas van en Registro rápido."
+          : "Tu alcance por local, con su próximo vencimiento. Toca una fila para ver el expediente.");
+        h += segMotivoSegHTML();
         h += '<form id="segPerForm" class="plan-search" style="max-width:26rem">' + icon("search", 16) + '<input id="segPerQ" type="search" placeholder="Buscar por nombre, cédula o local…" value="' + esc(segPerQuery) + '" aria-label="Buscar persona"><button type="submit" class="chip">Buscar</button></form>';
         if (!gente.length) h += '<p class="sgx-note">' + (segPerQuery ? "Nadie coincide con esa búsqueda en tu alcance." : "Todavía no hay personas en ruta en tu alcance. Entran desde Administración › Locales y asignaciones.") + "</p>";
         /* Agrupado por local (Idea C): una tarjeta por local, ordenada
@@ -9327,7 +9524,7 @@
           h += "</div>";
           g.personas.forEach(function(p){
             var nd = segNextDue(p), ult = segUltimaEval(p), vh = segVisitaHoy(p);
-            h += '<div class="sgx-prow"><span class="sgx-main"><span class="sgx-name">' + esc(p.nombre) + "</span> " + segEstadoPill(p)
+            h += '<div class="sgx-prow"><span class="sgx-main"><span class="sgx-name">' + esc(p.nombre) + "</span> " + segEstadoPill(p) + segMotivoPill(p)
               + '<span class="sgx-sub">' + esc(p.cedula) + (segCatDe(p) !== "operativo" ? " · " + SEG_CATS[segCatDe(p)] : "") + " · Día " + Math.min(Math.max(segDia(p), 0), 90) + " de 90</span>"
               + '<span class="sgx-sub">Le toca: <b>' + esc(nd.txt) + "</b></span>"
               + '<span class="sgx-sub">' + (ult ? "Nota registrada · " + ult.ev.nota + " de 5 · " + ult.ev.resultado + " (" + esc(segEvalNombre(ult.f)) + ")" : "Sin nota registrada todavía") + "</span>";
@@ -9341,16 +9538,17 @@
           });
           h += "</div>";
         });
-        var hist = segVisiblePersonas().filter(function(p){ return p.estado !== "en_ruta"; });
+        var hist = segVisiblePersonas().filter(function(p){ return p.estado !== "en_ruta" && segMotivoMatch(p); });
         if (hist.length) {
           h += '<div class="sgx-hist" style="margin-top:1.2rem"><h3 style="margin:0 0 .5rem;font-family:var(--font-display);font-size:15px"><span class="sgx-archivo">Historial</span> Procesos cerrados</h3><div class="sgx-list">';
           hist.forEach(function(p){
-            h += '<div class="sgx-row"><span class="sgx-main"><span class="sgx-name" style="font-size:14px">' + esc(p.nombre) + '</span><span class="sgx-sub">' + esc(p.cedula) + " · " + esc(segLocalDe(p).nombre) + " · " + (p.estado === "baja" ? "Baja anticipada: " + esc(p.baja_motivo || "") + " · " + fmtShort(p.baja_fecha) : "Cierre: " + esc(p.cierre_resultado || "") + " · " + fmtShort(p.cierre_fecha)) + '</span></span><button type="button" class="chip" data-seg-exp="' + esc(p.id) + '">Expediente</button></div>';
+            h += '<div class="sgx-row"><span class="sgx-main"><span class="sgx-name" style="font-size:14px">' + esc(p.nombre) + '</span>' + segMotivoPill(p) + '<span class="sgx-sub">' + esc(p.cedula) + " · " + esc(segLocalDe(p).nombre) + " · " + (p.estado === "baja" ? "Baja anticipada: " + esc(p.baja_motivo || "") + " · " + fmtShort(p.baja_fecha) : "Cierre: " + esc(p.cierre_resultado || "") + " · " + fmtShort(p.cierre_fecha)) + '</span></span><button type="button" class="chip" data-seg-exp="' + esc(p.id) + '">Expediente</button></div>';
           });
           h += "</div></div>";
         }
         main.innerHTML = h + "</section>";
         $("segPerForm").addEventListener("submit", function(ev){ ev.preventDefault(); segPerQuery = $("segPerQ").value.trim(); render(); });
+        segBindMotivoSeg(main);
         main.querySelectorAll("[data-seg-vis]").forEach(function(b){
           b.addEventListener("click", function(){
             var parts = b.getAttribute("data-seg-vis").split("|");
@@ -9377,7 +9575,7 @@
       function renderSegRegistro(main){
         if (!segHasMicro()) { segSinAcceso(main); return; }
         if (!seg.loaded) { segCargando(main, "Registro rápido", "pencil"); return; }
-        var h = segHead("Registro rápido", "pencil", "La única puerta de notas: digita la cédula y el sistema reconoce a la persona. Al guardar también queda registrada la visita de hoy.");
+        var h = segHead("Registro rápido", "pencil", "Digita la cédula: el sistema reconoce a la persona y al guardar registra la visita de hoy.");
         h += '<form id="segRegForm" class="plan-search" style="max-width:24rem">' + icon("idcard", 16) + '<input id="segRegCed" inputmode="numeric" placeholder="Cédula de la persona…" value="' + esc(segReg.cedula) + '" aria-label="Cédula"><button type="submit" class="chip">Buscar</button></form>';
         if (segReg.buscado) {
           var p = segPersonaByCedula(segReg.cedula);
@@ -9493,7 +9691,7 @@
         var ev = it.ev, p = it.p;
         var docId = segValDocId(it);
         var h = '<div class="sgx-prow"><span class="sgx-main"><span class="sgx-name">' + esc(p.nombre) + "</span>"
-          + '<span class="sgx-valpills">' + segValPill(ev) + segResPill(ev.resultado) + "</span>"
+          + '<span class="sgx-valpills">' + segValPill(ev) + segResPill(ev.resultado) + segMotivoPill(p) + "</span>"
           + '<span class="sgx-sub"><b>' + esc(segEvalNombre(Number(ev.filtro))) + "</b> · Nota <b>" + esc(ev.nota) + " de 5</b> · " + esc(ev.resultado) + "</span>"
           + '<span class="sgx-sub">Registrada por ' + esc(ev.autor_nombre || "") + " · " + fmtShort(ev.fecha) + (segCatDe(p) !== "operativo" ? " · " + SEG_CATS[segCatDe(p)] : "") + " · Día " + Math.min(Math.max(segDia(p), 0), 90) + " de 90</span>"
           + (ev.observacion ? '<span class="sgx-sub">Observación del formador: ' + esc(ev.observacion) + "</span>" : "");
@@ -9514,14 +9712,16 @@
         if (!seg.loaded) { segCargando(main, "Validación", "checkCircle"); return; }
         var canAct = segValCanAct();
         var todos = segValItems();
+        if (segMotivoFiltro) todos = todos.filter(function(it){ return segMotivoMatch(it.p); });
         var pend = todos.filter(function(it){ return !it.ev.validacion; });
         var hist = todos.filter(function(it){ return !!it.ev.validacion; });
         /* El historial se ve de lo más reciente a lo más antiguo. */
         hist.sort(function(a, b){ return String(b.ev.validacion_fecha || b.ev.fecha || "") < String(a.ev.validacion_fecha || a.ev.fecha || "") ? -1 : 1; });
         var catsLbl = segRole() === "admin" ? "todas las categorías" : segCats().map(function(c){ return SEG_CATS[c] + "s"; }).join(" y ");
         var h = segHead("Validación", "checkCircle", canAct
-          ? "Revisa, persona por persona, las evaluaciones que registraron los formadores de tu región (" + catsLbl + "): valídalas o devuélvelas con tu observación. Al devolver, el formador recibe una alerta en su Mi control para corregirla, y al corregirla la evaluación vuelve a esta cola como pendiente."
-          : "El estado de validación de las evaluaciones de todas las categorías: qué ya validó o devolvió cada regional y qué sigue pendiente. Las acciones de validar y devolver son de los regionales.");
+          ? "Valida o devuelve las evaluaciones de tu región (" + catsLbl + "). Al devolver, el formador la corrige y vuelve a esta cola."
+          : "Estado de validación de todas las categorías. Validar y devolver es de los regionales.");
+        h += segMotivoSegHTML();
         h += segTabsHTML([
           { id: "cola", label: "Cola de validación", n: pend.length },
           { id: "historial", label: "Historial", n: hist.length }
@@ -9552,6 +9752,7 @@
             segGuardarValidacion(parts[1], parts[0], ta ? ta.value.trim() : "");
           });
         });
+        segBindMotivoSeg(main);
         segBindExpedientes(main);
       }
       /* Guardar la validación de UNA evaluación: marca el documento
@@ -9612,13 +9813,13 @@
         var nAb = filt.filter(function(c){ return c.estado === "abierta"; }).length;
         var nSeg = filt.filter(function(c){ return c.estado === "en_seguimiento"; }).length;
         var nRes = filt.filter(function(c){ return c.estado === "resuelta"; }).length;
-        var h = segHead("Controles", "report", "Solo observación: aquí se ve lo que registraron los formadores. Registrar notas y visitas es solo desde Registro rápido y Personas.");
+        var h = segHead("Controles", "report", "Solo observación: lo registrado por los formadores. Notas y visitas se registran en Registro rápido y Personas.");
         h += '<div class="sgx-card"><div class="sgx-kpirow">'
           + '<span class="k"><span>Abiertos</span><b>' + nAb + '</b></span>'
           + '<span class="k"><span>En seguimiento</span><b>' + nSeg + '</b></span>'
           + '<span class="k"><span>Resueltos</span><b>' + nRes + '</b></span>'
           + '<span class="k"><span>Registrados en total</span><b>' + filt.length + "</b></span></div>"
-          + '<p class="sgx-sub" style="margin-top:.4rem">Abiertos: recién registrados y sin gestión. En seguimiento: ya tienen refuerzo en marcha. Resueltos: cerrados con su resolución.</p></div>';
+          + '<p class="sgx-sub" style="margin-top:.4rem">Abiertos: sin gestión · En seguimiento: con refuerzo · Resueltos: cerrados.</p></div>';
         h += segTabsHTML(tabs, segCtrlDistrito, "data-seg-dtab");
         h += '<div class="sgx-list">';
         if (!filt.length) h += '<p class="sgx-note">Todavía no hay controles registrados en este alcance.</p>';
@@ -9626,7 +9827,7 @@
           var p = vis[c.persona_id];
           h += '<div class="sgx-row"><span class="sgx-main"><span class="sgx-name" style="font-size:14px">' + esc(p.nombre) + '</span> '
             + '<span class="sgx-pill ' + c.prioridad + '">' + (c.prioridad === "alta" ? "Urgente" : c.prioridad === "media" ? "Medio" : "Bajo") + "</span> "
-            + '<span class="sgx-pill ' + (c.estado === "resuelta" ? "ok" : c.estado === "en_seguimiento" ? "warn" : "bad") + '">' + (c.estado === "resuelta" ? "Resuelto" : c.estado === "en_seguimiento" ? "En seguimiento" : "Abierto") + "</span>"
+            + '<span class="sgx-pill ' + (c.estado === "resuelta" ? "ok" : c.estado === "en_seguimiento" ? "warn" : "bad") + '">' + (c.estado === "resuelta" ? "Resuelto" : c.estado === "en_seguimiento" ? "En seguimiento" : "Abierto") + "</span>" + segMotivoPill(p)
             + '<span class="sgx-sub">' + esc(c.descripcion) + "</span>"
             + (c.refuerzo ? '<span class="sgx-sub">Refuerzo: ' + esc(c.refuerzo) + "</span>" : "")
             + (c.resolucion ? '<span class="sgx-sub">Resolución: ' + esc(c.resolucion) + "</span>" : "")
@@ -9642,8 +9843,17 @@
         /* Tabla de notas */
         var min = Number(seg.config.min_nota || 70);
         var q = normName(segNotasQuery);
-        var gente = segActivas().filter(function(p){ return !q || normName(p.nombre).indexOf(q) !== -1 || String(p.cedula).indexOf(segNotasQuery) !== -1; });
-        h += '<div class="sgx-card"><h3>Tabla de notas</h3><p class="desc">La nota de cada evaluación: en rojo bajo el mínimo (' + min + '/100) y en verde sobre el mínimo. Se alimenta de Registro rápido y de la carga de Airtable.</p>'
+        /* La tabla respeta el MISMO alcance que los contadores y la
+           lista de controles: la pestaña de distrito activa
+           (segCtrlDistrito) y el buscador. Antes derivaba su gente
+           solo del buscador y la misma persona aparecía en todos los
+           distritos aunque cada quien pertenece a uno solo (el de su
+           local en seg_locales, vía segDistritoDe). */
+        var gente = segActivas().filter(function(p){
+          if (segCtrlDistrito !== "todos" && segDistritoDe(p) !== Number(segCtrlDistrito)) return false;
+          return !q || normName(p.nombre).indexOf(q) !== -1 || String(p.cedula).indexOf(segNotasQuery) !== -1;
+        });
+        h += '<div class="sgx-card"><h3>Tabla de notas</h3><p class="desc">Nota por evaluación: en rojo bajo el mínimo (' + min + '/100) y en verde sobre el mínimo.</p>'
           + '<form id="segNotasForm" class="plan-search" style="max-width:24rem">' + icon("search", 16) + '<input id="segNotasQ" type="search" placeholder="Buscar por persona…" value="' + esc(segNotasQuery) + '" aria-label="Buscar en la tabla de notas"><button type="submit" class="chip">Buscar</button></form>'
           + '<div class="web-table-wrap"><table class="web-table sgx-notes"><thead><tr><th>Persona</th>' + SEG_EVALS.map(function(e){ return "<th>" + esc(segEvalNombre(e.f)) + "</th>"; }).join("") + "<th>Resultado final</th></tr></thead><tbody>";
         if (!gente.length) h += '<tr><td colspan="6">Sin personas en ruta en este alcance.</td></tr>';
@@ -9770,7 +9980,7 @@
         var grupos = segFormGrupos();
         if (!grupos.length) { segSinAcceso(main); return; }
         if (!segFormTab || !grupos.some(function(g){ return g.key === segFormTab; })) segFormTab = grupos[0].key;
-        var h = segHead("Formadores", "trending", "El control de los formadores: cumplimiento de visitas por semana, cierre del mes en vivo y alertas registradas. La asignación de cada puesto vive en Administración › Locales y asignaciones.");
+        var h = segHead("Formadores", "trending", "Cumplimiento de visitas por semana, cierre del mes y alertas de cada formador.");
         h += '<div style="display:flex;gap:.6rem;flex-wrap:wrap;align-items:flex-end;margin-bottom:1rem"><div class="seg-view" role="group" aria-label="Período">'
           + '<button type="button" data-seg-per="semana" class="' + (segFormPeriodo === "semana" ? "on" : "") + '">Semana actual</button>'
           + '<button type="button" data-seg-per="mes" class="' + (segFormPeriodo === "mes" ? "on" : "") + '">Cierre del mes</button></div>'
@@ -9819,17 +10029,17 @@
         var listos = activas.filter(function(p){
           return segDia(p) >= 90 || (segDia(p) >= 80 && SEG_EVALS.every(function(e){ return !!segEvalOf(p, e.f); }));
         });
-        var h = segHead("Cierre de proceso", "flag", "Al día 90 la ruta se cierra con su resultado. La baja anticipada también se registra aquí: la persona sale de las listas activas y su expediente queda en el Historial, sin borrarse.");
+        var h = segHead("Cierre de proceso", "flag", "Al día 90 la ruta se cierra con su resultado; la baja anticipada también se registra aquí.");
         h += '<div class="sgx-card"><h3>Listos para el cierre de proceso</h3>';
         if (!listos.length) h += '<p class="desc">Nadie está listo todavía: aquí aparecen quienes cumplen 90 días o ya completaron sus cuatro evaluaciones desde el día 80.</p>';
         h += '<div class="sgx-list">';
         listos.forEach(function(p){
           var nEv = SEG_EVALS.filter(function(e){ return !!segEvalOf(p, e.f); }).length;
-          h += '<div class="sgx-row"><span class="sgx-main"><span class="sgx-name" style="font-size:14px">' + esc(p.nombre) + '</span><span class="sgx-sub">' + esc(segLocalDe(p).nombre) + " · Día " + Math.min(Math.max(segDia(p), 0), 90) + " de 90 · " + nEv + " de 4 evaluaciones · Resultado final: " + segResultadoFinal(p) + '</span></span>'
+          h += '<div class="sgx-row"><span class="sgx-main"><span class="sgx-name" style="font-size:14px">' + esc(p.nombre) + '</span>' + segMotivoPill(p) + '<span class="sgx-sub">' + esc(segLocalDe(p).nombre) + " · Día " + Math.min(Math.max(segDia(p), 0), 90) + " de 90 · " + nEv + " de 4 evaluaciones · Resultado final: " + segResultadoFinal(p) + '</span></span>'
             + '<span style="display:flex;flex-direction:column;gap:.35rem"><button type="button" class="chip" data-seg-cierre="' + esc(p.id) + '|Queda">Queda</button><button type="button" class="chip" data-seg-cierre="' + esc(p.id) + '|Queda con plan de mejora">Queda con plan de mejora</button><button type="button" class="chip" data-seg-cierre="' + esc(p.id) + '|No continúa">No continúa</button></span></div>';
         });
         h += "</div></div>";
-        h += '<div class="sgx-card"><h3>Baja anticipada</h3><p class="desc">Si la persona se retira antes del día 90, regístralo con motivo y fecha: sale de las listas activas y su expediente pasa al Historial.</p>'
+        h += '<div class="sgx-card"><h3>Baja anticipada</h3><p class="desc">Retiro antes del día 90: regístralo con motivo y fecha; su expediente pasa al Historial.</p>'
           + '<div class="sgx-form"><div><label class="flabel" for="segBajaPer">Persona</label><select class="input" id="segBajaPer">'
           + activas.map(function(p){ return '<option value="' + esc(p.id) + '">' + esc(p.nombre) + " · " + esc(segLocalDe(p).nombre) + "</option>"; }).join("") + "</select></div>"
           + '<div><label class="flabel" for="segBajaMotivo">Motivo</label><input class="input" id="segBajaMotivo" type="text" placeholder="Motivo de la baja…"></div>'
@@ -9840,7 +10050,7 @@
         if (!hist.length) h += '<p class="sgx-sub">Todavía no hay procesos cerrados en tu alcance.</p>';
         h += '<div class="sgx-list">';
         hist.forEach(function(p){
-          h += '<div class="sgx-row"><span class="sgx-main"><span class="sgx-name" style="font-size:14px">' + esc(p.nombre) + '</span><span class="sgx-sub">' + esc(p.cedula) + " · " + esc(segLocalDe(p).nombre) + " · " + (p.estado === "baja" ? "Baja anticipada: " + esc(p.baja_motivo || "") + " · " + fmtShort(p.baja_fecha) : "Cierre: " + esc(p.cierre_resultado || "") + " · " + fmtShort(p.cierre_fecha)) + "</span></span>"
+          h += '<div class="sgx-row"><span class="sgx-main"><span class="sgx-name" style="font-size:14px">' + esc(p.nombre) + '</span>' + segMotivoPill(p) + '<span class="sgx-sub">' + esc(p.cedula) + " · " + esc(segLocalDe(p).nombre) + " · " + (p.estado === "baja" ? "Baja anticipada: " + esc(p.baja_motivo || "") + " · " + fmtShort(p.baja_fecha) : "Cierre: " + esc(p.cierre_resultado || "") + " · " + fmtShort(p.cierre_fecha)) + "</span></span>"
             + (segRole() === "control" ? '<button type="button" class="chip" data-seg-exp="' + esc(p.id) + '">Expediente</button>' : "") + "</div>";
         });
         h += "</div></div>";
@@ -9903,7 +10113,7 @@
         if (!isAdmin()) { segSinAcceso(main); return; }
         if (!seg.loaded) { segCargando(main, "Locales y asignaciones", "pin"); return; }
         var equipoOpts = PROFILES.filter(function(p){ return p.role !== "admin"; });
-        var h = segHead("Locales y asignaciones", "pin", "Aquí se asigna quién cubre qué: puestos de formador, su alcance por territorio y etapa, los locales y las personas nuevas. Los locales y las asignaciones reales se cargan después, sin tocar el código.");
+        var h = segHead("Locales y asignaciones", "pin", "Quién cubre qué: puestos de formador, su alcance, los locales y las personas nuevas.");
         /* Rol Control de seguimiento */
         h += '<div class="sgx-card"><h3>Rol «Control de seguimiento»</h3><p class="desc">Jelexi Merchán ya es la regional de Trabajadores Operativos por su cuenta, y Jesús Menoscal el regional (y formador) de Líderes y Zonales por la suya. Si mañana cambia la persona, asigna aquí otra cuenta como regional general.</p>'
           + '<div class="sgx-form"><div><label class="flabel" for="segCtlSel">Cuenta regional adicional</label><select class="input" id="segCtlSel"><option value="">Ninguna</option>'
@@ -10210,7 +10420,7 @@
         if (!isAdmin()) { segSinAcceso(main); return; }
         if (!seg.loaded) { segCargando(main, "Resultados", "target"); return; }
         var mes = segResMes;
-        var h = segHead("Resultados", "target", "El registro mensual consolidado de Seguimiento: los formadores distritales en su pestaña y cada regional con los KPI de su función en la suya. Se alimenta del historial, que no se borra.");
+        var h = segHead("Resultados", "target", "Registro mensual: formadores distritales y los KPI de cada regional.");
         h += '<div style="margin-bottom:1rem"><label class="flabel" for="segResMes">Mes</label><input class="input" id="segResMes" type="month" value="' + mes + '" style="max-width:14rem"></div>';
         h += segTabsHTML([
           { id: "distritos", label: "Distritos" },
@@ -10255,6 +10465,7 @@
         else if (view === "agenda") renderAgenda(main);
         else if (view === "objetivos") renderObjetivos(main);
         else if (view === "temas") renderTemas(main);
+        else if (view === "mensajes") renderMensajes(main);
         else if (view === "equipo") renderEquipo(main);
         else if (view === "reporte") renderReporte(main);
         else if (view === "guia") renderGuia(main);
@@ -10623,6 +10834,7 @@
         var recItemsD = [];
         if (!esReclutamiento()) recItemsD.push({ id: "guia", label: "Guía para el Formador", ic: "book" });
         recItemsD.push({ id: "temas", label: "Comunicados", ic: "bell" });
+        recItemsD.push({ id: "mensajes", label: "Mensajes", ic: "chat" });
         recItemsD.push({ id: "organigrama", label: "Organigrama Operaciones", ic: "layers" });
         recItemsD.push({ id: "orgformacion", label: "Organigrama Formación", ic: "grid" });
         recItemsD.push({ id: "contactos", label: "Contactos", ic: "phone" });
@@ -10676,7 +10888,8 @@
               : it.id === "repositorio" ? (view === "reporte" && reportSubTab === "repositorio")
               : it.id === "reporte" ? (view === "reporte" && reportSubTab !== "repositorio")
               : view === it.id;
-            h += '<button type="button" class="gdn-item' + (active ? " active" : "") + '" data-drawer="' + it.id + '">' + icon(it.ic, 20, 2) + esc(it.label) + "</button>";
+            var gdnBadge = (it.id === "mensajes" && typeof msgUnreadTotal === "function" && msgUnreadTotal()) ? '<span class="gdn-badge">' + msgUnreadTotal() + "</span>" : "";
+            h += '<button type="button" class="gdn-item' + (active ? " active" : "") + '" data-drawer="' + it.id + '">' + icon(it.ic, 20, 2) + esc(it.label) + gdnBadge + "</button>";
           });
         });
         nav.innerHTML = h;
@@ -11563,6 +11776,580 @@
            y su botón de llamada. El flujo hacia el árbol vive solo
            dentro de la pestaña Organigrama. */
         bindOrgLocRows(main);
+      }
+    </script>
+    <script>
+      "use strict";
+      /* ============================================================
+         MENSAJES — chat interno 1 a 1 del equipo (2026-12)
+         Funciones tipo WhatsApp con el estilo propio de la app
+         (fondo claro, cabecera grafito, azul pizarra, rojo de la
+         casa). Sin grupos y sin notas de voz en esta versión; la
+         llamada abre el teléfono (tel:), no hay llamadas internas.
+         Datos en Firestore, en vivo:
+           mensajes_chats/{uidA_uidB}: participantes [uidA, uidB],
+             ultimo_texto, ultimo_de, ultimo_ts,
+             no_leidos {uid: n}, archivado {uid: bool},
+             favorito {uid: bool}
+           mensajes/{auto}: chat_id, de_uid, para_uid, texto,
+             tipo texto|foto|documento, datos (base64 si adjunto),
+             nombre (si documento), sticker (bool, solo visual),
+             cita_id, cita_texto, reacciones {emoji: [uids]},
+             ts (ISO), leido (bool)
+         Las suscripciones son tolerantes a error, como las de
+         Seguimiento: si las reglas de Firestore aún no conocen
+         estas colecciones, la sección muestra su estado vacío y
+         el resto de la Oficina sigue funcionando. En la vista
+         previa «Ver como» los envíos quedan bloqueados por el
+         envoltorio de solo lectura de siempre.
+         ============================================================ */
+      if (typeof PATHS !== "undefined") {
+        PATHS.chat = ["M7.9 20A9 9 0 1 0 4 16.1L2 22Z"];
+        PATHS.send = ["M22 2 11 13", "M22 2l-7 20-4-9-9-4Z"];
+        PATHS.clip = ["m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"];
+        PATHS.smile = ["M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z", "M8 14s1.5 2 4 2 4-2 4-2", "M9 9h.01", "M15 9h.01"];
+        PATHS.star = ["M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01Z"];
+        PATHS.archive = ["M3 3h18v5H3z", "M5 8v11a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8", "M10 12h4"];
+        PATHS.checks = ["M18 6 7 17l-5-5", "m22 10-7.5 7.5L13 16"];
+        PATHS.reply = ["M9 17l-5-5 5-5", "M20 18v-2a4 4 0 0 0-4-4H4"];
+      }
+      var MSG_EMOJIS = ["😀","😁","😂","🤣","😊","😍","😘","😎","🤩","😉","🙂","🤗","🤔","😅","😴","😮","😢","😭","😡","👍","👎","👏","🙌","🙏","💪","🔥","❤️","💯","🎉","✅","⭐","☕","⚽","🎄","🙂","👋"];
+      var MSG_STICKERS = ["👍","❤️","😂","🎉","💪","🙏","👏","🔥","😍","🤩","😎","👋","💯","⭐","🎄","😅","🤗","🙌","✅","😊","🥳","👌"];
+      var MSG_REACTS = ["❤️","😂","😮","😢","🙏","👍"];
+      var msg = {
+        loaded: false, error: false, chats: [], msgs: [],
+        openUid: null, unsubMsgs: null, unsubs: [],
+        filter: "todos", query: "", cita: null,
+        panel: "", /* "" | "emojis" | "stickers" */
+        reactFor: null, draft: ""
+      };
+      function msgMyUid(){ return currentUser ? currentUser.uid : null; }
+      function msgChatId(a, b){ return [a, b].sort().join("_"); }
+      function msgDirectory(){
+        var me = msgMyUid();
+        return PROFILES.filter(function(p){
+          return p.uid && p.uid !== me && !(typeof GHOST_EMAIL !== "undefined" && p.email === GHOST_EMAIL);
+        }).slice().sort(function(a, b){ return String(a.name).localeCompare(String(b.name), "es"); });
+      }
+      function msgPerson(uid){
+        var p = PROFILES_BY_UID[uid] || { uid: uid, name: "Persona del equipo", role: "equipo" };
+        var m = null;
+        state.members.forEach(function(mm){ if (normName(mm.name) === normName(p.name)) m = mm; });
+        return { uid: uid, name: p.name, role: m ? (m.role || "Equipo de Formación") : "Equipo de Formación", color: m ? (m.color || "#33506E") : "#33506E" };
+      }
+      function msgAvatarHTML(uid, size){
+        var per = msgPerson(uid);
+        var pf = perfiles[uid];
+        if (pf && pf.foto) return '<img class="avatar avatar-photo" src="' + esc(pf.foto) + '" alt="" style="width:' + size + "px;height:" + size + 'px" loading="lazy">';
+        return avatar({ name: per.name, color: per.color }, size);
+      }
+      function msgPhoneOf(uid){
+        var per = msgPerson(uid);
+        var c = (state.contactos || []).filter(function(x){ return normName(x.nombre) === normName(per.name); })[0];
+        if (c && c.telefono) return (typeof orgTelHref === "function") ? orgTelHref(c.telefono) : String(c.telefono).replace(/[^+\d]/g, "");
+        return "";
+      }
+      function msgChatWith(uid){
+        var cid = msgChatId(msgMyUid(), uid);
+        for (var i = 0; i < msg.chats.length; i++) if (msg.chats[i].id === cid) return msg.chats[i];
+        return null;
+      }
+      function msgUnreadTotal(){
+        var me = msgMyUid();
+        if (!me) return 0;
+        var t = 0;
+        msg.chats.forEach(function(c){ var n = (c.no_leidos || {})[me]; if (n) t += Number(n) || 0; });
+        return t;
+      }
+      function msgHora(ts){
+        if (!ts) return "";
+        var d = new Date(ts);
+        if (isNaN(d.getTime())) return "";
+        var hh = String(d.getHours()).padStart(2, "0"), mi = String(d.getMinutes()).padStart(2, "0");
+        var hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+        var dia = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+        var diff = Math.round((hoy - dia) / 86400000);
+        if (diff <= 0) return hh + ":" + mi;
+        if (diff === 1) return "Ayer";
+        if (diff < 7) return ["domingo","lunes","martes","miércoles","jueves","viernes","sábado"][d.getDay()];
+        return d.getDate() + "/" + (d.getMonth() + 1) + "/" + String(d.getFullYear()).slice(2);
+      }
+      function msgHoraCorta(ts){
+        if (!ts) return "";
+        var d = new Date(ts);
+        if (isNaN(d.getTime())) return "";
+        return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+      }
+      function msgSnippet(m){
+        if (!m) return "";
+        if (m.tipo === "foto") return "📷 Foto";
+        if (m.tipo === "documento") return "📄 " + (m.nombre || "Documento");
+        return String(m.texto || "").slice(0, 90);
+      }
+      /* ---------- Suscripciones (tolerantes a error) ---------- */
+      function subscribeMensajes(){
+        if (!db || !currentUser) return;
+        msg.unsubs.forEach(function(u){ try { u(); } catch (e) {} });
+        msg.unsubs = [];
+        var me = currentUser.uid;
+        try {
+          var un = db.collection("mensajes_chats").where("participantes", "array-contains", me).onSnapshot(function(snap){
+            var arr = [];
+            snap.forEach(function(d){ var v = d.data(); v.id = d.id; arr.push(v); });
+            arr.sort(function(a, b){ return String(b.ultimo_ts || "") < String(a.ultimo_ts || "") ? -1 : String(b.ultimo_ts || "") > String(a.ultimo_ts || "") ? 1 : 0; });
+            msg.chats = arr; msg.loaded = true; msg.error = false;
+            msgAfterChats();
+          }, function(err){ console.error(err); msg.error = true; msg.loaded = true; if (view === "mensajes") render(); });
+          msg.unsubs.push(un);
+          boardUnsubs.push(un);
+        } catch (e) { console.error(e); msg.error = true; msg.loaded = true; }
+      }
+      function msgAfterChats(){
+        if (view === "mensajes") { msgPaintRows(); msgPaintChatHead(); return; }
+        try { renderWebChrome(); } catch (e) {}
+        try { renderDrawer(); } catch (e) {}
+      }
+      function msgSubMsgs(){
+        if (msg.unsubMsgs) { try { msg.unsubMsgs(); } catch (e) {} msg.unsubMsgs = null; }
+        if (!db || !msg.openUid) return;
+        var cid = msgChatId(msgMyUid(), msg.openUid);
+        try {
+          msg.unsubMsgs = db.collection("mensajes").where("chat_id", "==", cid).onSnapshot(function(snap){
+            var arr = [];
+            snap.forEach(function(d){ var v = d.data(); v.id = d.id; arr.push(v); });
+            arr.sort(function(a, b){ return String(a.ts || "") < String(b.ts || "") ? -1 : String(a.ts || "") > String(b.ts || "") ? 1 : 0; });
+            msg.msgs = arr.slice(-300);
+            if (view === "mensajes" && msg.openUid) { msgPaintMsgs(true); msgMarcarLeidos(); }
+          }, function(err){ console.error(err); });
+        } catch (e) { console.error(e); }
+      }
+      function msgMarcarLeidos(){
+        if (pvActive || !db || !msg.openUid) return;
+        var me = msgMyUid();
+        var pend = msg.msgs.filter(function(m){ return m.para_uid === me && !m.leido; });
+        var chat = msgChatWith(msg.openUid);
+        var miUnread = chat ? Number((chat.no_leidos || {})[me] || 0) : 0;
+        if (!pend.length && !miUnread) return;
+        try {
+          var batch = db.batch();
+          pend.forEach(function(m){ batch.update(db.collection("mensajes").doc(m.id), { leido: true }); });
+          if (chat && miUnread) { var u = {}; u["no_leidos." + me] = 0; batch.update(db.collection("mensajes_chats").doc(chat.id), u); }
+          batch.commit().catch(function(err){ if (!err || !err.__pv) console.error(err); });
+        } catch (e) { console.error(e); }
+      }
+      /* ---------- Escrituras ---------- */
+      function msgGuardSend(){
+        if (pvActive) { toast("Vista previa de solo lectura: no se envió el mensaje.", true); return false; }
+        if (!requireDb()) return false;
+        if (!currentUser) return false;
+        return true;
+      }
+      function msgSendPayload(payload){
+        if (!msg.openUid || !msgGuardSend()) return;
+        var me = msgMyUid(), other = msg.openUid;
+        var cid = msgChatId(me, other);
+        var m = {
+          chat_id: cid, de_uid: me, para_uid: other,
+          texto: payload.texto || "", tipo: payload.tipo || "texto",
+          ts: new Date().toISOString(), leido: false, reacciones: {}
+        };
+        if (payload.datos) m.datos = payload.datos;
+        if (payload.nombre) m.nombre = payload.nombre;
+        if (payload.sticker) m.sticker = true;
+        if (msg.cita) { m.cita_id = msg.cita.id; m.cita_texto = msg.cita.texto; m.cita_de = msg.cita.de; }
+        var prevTxt = payload.tipo === "foto" ? "📷 Foto" : payload.tipo === "documento" ? "📄 " + (payload.nombre || "Documento") : (payload.texto || "");
+        db.collection("mensajes").add(m).then(function(){
+          var upd = { participantes: [me, other], ultimo_texto: prevTxt, ultimo_de: me, ultimo_ts: m.ts };
+          upd["no_leidos." + other] = firebase.firestore.FieldValue.increment(1);
+          upd["no_leidos." + me] = 0;
+          upd["archivado." + other] = false;
+          return db.collection("mensajes_chats").doc(cid).set(upd, { merge: true });
+        }).then(function(){
+          msg.cita = null; msg.draft = ""; msg.panel = "";
+          var ta = document.getElementById("msgInput");
+          if (ta) { ta.value = ""; ta.style.height = "auto"; }
+          msgPaintCita(); msgPaintPanel();
+        }).catch(writeError);
+      }
+      function msgSendText(){
+        var ta = document.getElementById("msgInput");
+        var txt = (ta ? ta.value : msg.draft || "").trim();
+        if (!txt) return;
+        msgSendPayload({ texto: txt, tipo: "texto" });
+      }
+      function msgToggleFavArch(uid, campo){
+        if (!msgGuardSend()) return;
+        var me = msgMyUid();
+        var chat = msgChatWith(uid);
+        var cid = msgChatId(me, uid);
+        var cur = chat ? !!(chat[campo] || {})[me] : false;
+        var u = { participantes: [me, uid] };
+        u[campo + "." + me] = !cur;
+        db.collection("mensajes_chats").doc(cid).set(u, { merge: true }).catch(writeError);
+      }
+      function msgToggleReact(m, emoji){
+        if (!msgGuardSend()) return;
+        var me = msgMyUid();
+        var rec = {};
+        var orig = m.reacciones || {};
+        Object.keys(orig).forEach(function(k){ rec[k] = (orig[k] || []).slice(); });
+        var arr = rec[emoji] || [];
+        var i = arr.indexOf(me);
+        if (i !== -1) arr.splice(i, 1); else arr.push(me);
+        if (arr.length) rec[emoji] = arr; else delete rec[emoji];
+        db.collection("mensajes").doc(m.id).update({ reacciones: rec }).then(function(){ msg.reactFor = null; msgPaintMsgs(false); }).catch(writeError);
+      }
+      /* ---------- Apertura / cierre de chat ---------- */
+      function msgOpenChat(uid){
+        msg.openUid = uid;
+        msg.cita = null; msg.panel = ""; msg.reactFor = null; msg.draft = "";
+        msg.msgs = [];
+        var chat = msgChatWith(uid);
+        if (chat && (chat.archivado || {})[msgMyUid()]) msgToggleFavArch(uid, "archivado");
+        msgSubMsgs();
+        render();
+      }
+      function msgCloseChat(){
+        msg.openUid = null; msg.msgs = [];
+        if (msg.unsubMsgs) { try { msg.unsubMsgs(); } catch (e) {} msg.unsubMsgs = null; }
+        render();
+      }
+      function msgOpenPicker(){
+        var people = msgDirectory();
+        var body = '<div style="padding:0 1.25rem 1.25rem"><p class="sgx-sub" style="font-size:13px;margin-bottom:.4rem">Elige a la persona del equipo para conversar 1 a 1.</p>';
+        if (!people.length) body += '<p class="sgx-sub">No hay más personas en el directorio.</p>';
+        people.forEach(function(p){
+          body += '<button type="button" class="msg-dirrow" data-msg-dir="' + esc(p.uid) + '">' + msgAvatarHTML(p.uid, 42) + '<span><b>' + esc(msgPerson(p.uid).name) + '</b><span>' + esc(msgPerson(p.uid).role) + "</span></span></button>";
+        });
+        body += "</div>";
+        openModal("Nuevo mensaje", body);
+        document.querySelectorAll("[data-msg-dir]").forEach(function(b){
+          b.addEventListener("click", function(){ closeModal(); msgOpenChat(b.getAttribute("data-msg-dir")); });
+        });
+      }
+      /* ---------- Lista de conversaciones ---------- */
+      function msgFilteredChats(){
+        var me = msgMyUid();
+        var q = normName(msg.query);
+        return msg.chats.filter(function(c){
+          var other = (c.participantes || []).filter(function(u){ return u !== me; })[0];
+          if (!other) return false;
+          var arch = !!((c.archivado || {})[me]);
+          var fav = !!((c.favorito || {})[me]);
+          var un = Number((c.no_leidos || {})[me] || 0);
+          if (msg.filter === "archivados") { if (!arch) return false; }
+          else {
+            if (arch) return false;
+            if (msg.filter === "noleidos" && !un) return false;
+            if (msg.filter === "favoritos" && !fav) return false;
+          }
+          if (q && normName(msgPerson(other).name).indexOf(q) === -1) return false;
+          return true;
+        });
+      }
+      function msgRowsHTML(){
+        var me = msgMyUid();
+        var list = msgFilteredChats();
+        if (msg.error && !msg.chats.length) return '<div class="msg-empty"><p><strong>Mensajes todavía no responde.</strong></p><p>La sección ya está creada: en cuanto se publiquen las reglas de las colecciones de mensajes en Firestore, tus conversaciones aparecerán aquí solas. El resto de la Oficina funciona normal.</p></div>';
+        if (!msg.loaded) return '<div class="msg-empty"><p>Cargando tus conversaciones…</p></div>';
+        if (!list.length) {
+          var t = msg.filter === "archivados" ? "No tienes conversaciones archivadas."
+            : msg.filter === "noleidos" ? "No tienes mensajes sin leer."
+            : msg.filter === "favoritos" ? "Todavía no marcas favoritos: toca la estrella de una conversación."
+            : msg.query ? "Nadie coincide con esa búsqueda."
+            : "Todavía no tienes conversaciones. Toca «Nuevo» para escribirle a alguien del equipo.";
+          return '<div class="msg-empty"><p>' + t + "</p></div>";
+        }
+        return list.map(function(c){
+          var other = (c.participantes || []).filter(function(u){ return u !== me; })[0];
+          var per = msgPerson(other);
+          var un = Number((c.no_leidos || {})[me] || 0);
+          var fav = !!((c.favorito || {})[me]);
+          var arch = !!((c.archivado || {})[me]);
+          var prev = (c.ultimo_de === me ? "Tú: " : "") + (c.ultimo_texto || "");
+          return '<div class="msg-row' + (msg.openUid === other ? " active" : "") + '" data-msg-open="' + esc(other) + '" role="button" tabindex="0" aria-label="Conversación con ' + esc(per.name) + '">'
+            + msgAvatarHTML(other, 46)
+            + '<span class="msg-rowmain"><span class="msg-rowtop"><span class="msg-rowname">' + esc(per.name) + '</span><span class="msg-rowtime' + (un ? " unread" : "") + '">' + msgHora(c.ultimo_ts) + '</span></span>'
+            + '<span class="msg-rowprev"><span class="msg-rowtxt' + (un ? " unread" : "") + '">' + esc(prev) + "</span>"
+            + (un ? '<span class="msg-unread">' + un + "</span>" : "") + "</span></span>"
+            + '<span class="msg-rowacts">'
+            + '<button type="button" class="msg-mini' + (fav ? " on" : "") + '" data-msg-fav="' + esc(other) + '" aria-label="' + (fav ? "Quitar de favoritos" : "Marcar favorito") + '">' + icon("star", 15, 2.2) + "</button>"
+            + '<button type="button" class="msg-mini" data-msg-arch="' + esc(other) + '" aria-label="' + (arch ? "Desarchivar conversación" : "Archivar conversación") + '">' + icon("archive", 15, 2.2) + "</button>"
+            + "</span></div>";
+        }).join("");
+      }
+      function msgPaintRows(){
+        var el = document.getElementById("msgRows");
+        if (!el) { if (view === "mensajes") render(); return; }
+        el.innerHTML = msgRowsHTML();
+        msgBindRows(el);
+      }
+      function msgBindRows(root){
+        root.querySelectorAll("[data-msg-open]").forEach(function(row){
+          row.addEventListener("click", function(e){
+            if (e.target.closest("[data-msg-fav],[data-msg-arch]")) return;
+            msgOpenChat(row.getAttribute("data-msg-open"));
+          });
+        });
+        root.querySelectorAll("[data-msg-fav]").forEach(function(b){
+          b.addEventListener("click", function(e){ e.stopPropagation(); msgToggleFavArch(b.getAttribute("data-msg-fav"), "favorito"); });
+        });
+        root.querySelectorAll("[data-msg-arch]").forEach(function(b){
+          b.addEventListener("click", function(e){ e.stopPropagation(); msgToggleFavArch(b.getAttribute("data-msg-arch"), "archivado"); });
+        });
+      }
+      /* ---------- Vista de chat ---------- */
+      function msgBubbleHTML(m){
+        var me = msgMyUid();
+        var mine = m.de_uid === me;
+        var h = '<div class="msg-bwrap ' + (mine ? "me" : "them") + '">';
+        if (m.sticker) {
+          h += '<div class="msg-b sticker">' + esc(m.texto || "") + "</div>";
+        } else {
+          h += '<div class="msg-b">';
+          if (m.cita_texto) h += '<span class="msg-quote"><b>' + (m.cita_de === me ? "Tú" : esc(msgPerson(m.cita_de || (mine ? m.para_uid : m.de_uid)).name.split(" ")[0])) + "</b>" + esc(m.cita_texto) + "</span>";
+          if (m.tipo === "foto" && m.datos) h += '<a href="' + m.datos + '" download="foto-mensaje.jpg"><img class="msg-bimg" src="' + m.datos + '" alt="Foto enviada en el chat"></a>';
+          if (m.tipo === "documento" && m.datos) h += '<a class="msg-bdoc" href="' + m.datos + '" download="' + esc(m.nombre || "documento") + '">' + icon("report", 22, 1.9) + "<span><b>" + esc(m.nombre || "Documento") + "</b><span>Toca para descargar</span></span>" + icon("download", 16, 2.2) + "</a>";
+          if (m.texto && !(m.tipo === "documento" && m.texto === m.nombre)) h += '<span class="msg-btxt">' + esc(m.texto) + "</span>";
+          h += '<span class="msg-meta">' + msgHoraCorta(m.ts)
+            + (mine ? (m.leido ? ' <span class="read">' + icon("checks", 15, 2.4) + "</span>" : " " + icon("check", 13, 2.6)) : "")
+            + "</span></div>";
+        }
+        var rec = m.reacciones || {};
+        var rkeys = Object.keys(rec).filter(function(k){ return (rec[k] || []).length; });
+        if (rkeys.length) {
+          h += '<span class="msg-reacts">' + rkeys.map(function(k){
+            return '<button type="button" class="msg-react' + (rec[k].indexOf(me) !== -1 ? " mine" : "") + '" data-msg-react="' + esc(m.id) + "|" + esc(k) + '">' + esc(k) + " " + rec[k].length + "</button>";
+          }).join("") + "</span>";
+        }
+        h += '<span class="msg-btools">'
+          + '<button type="button" class="msg-toolbtn" data-msg-citar="' + esc(m.id) + '">' + icon("reply", 13, 2.2) + "Responder</button>"
+          + '<button type="button" class="msg-toolbtn" data-msg-reactfor="' + esc(m.id) + '">' + icon("smile", 13, 2.2) + "Reaccionar</button>"
+          + "</span>";
+        return h + "</div>";
+      }
+      function msgMsgsHTML(){
+        if (!msg.msgs.length) return '<div class="msg-empty"><p>Esta es tu conversación con ' + esc(msgPerson(msg.openUid).name.split(" ")[0]) + '.</p><p>Escríbele el primer mensaje abajo.</p></div>';
+        return msg.msgs.map(msgBubbleHTML).join("");
+      }
+      function msgPaintMsgs(scroll){
+        var el = document.getElementById("msgMsgs");
+        if (!el) return;
+        var nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 140;
+        el.innerHTML = msgMsgsHTML();
+        msgBindMsgs(el);
+        if (scroll && nearBottom) el.scrollTop = el.scrollHeight;
+      }
+      function msgBindMsgs(root){
+        root.querySelectorAll("[data-msg-citar]").forEach(function(b){
+          b.addEventListener("click", function(){
+            var m = null;
+            msg.msgs.forEach(function(x){ if (x.id === b.getAttribute("data-msg-citar")) m = x; });
+            if (!m) return;
+            msg.cita = { id: m.id, texto: msgSnippet(m), de: m.de_uid };
+            msg.reactFor = null;
+            msgPaintCita(); msgPaintReactBar();
+            var ta = document.getElementById("msgInput"); if (ta) ta.focus();
+          });
+        });
+        root.querySelectorAll("[data-msg-reactfor]").forEach(function(b){
+          b.addEventListener("click", function(){
+            msg.reactFor = msg.reactFor === b.getAttribute("data-msg-reactfor") ? null : b.getAttribute("data-msg-reactfor");
+            msgPaintReactBar();
+          });
+        });
+        root.querySelectorAll("[data-msg-react]").forEach(function(b){
+          b.addEventListener("click", function(){
+            var parts = b.getAttribute("data-msg-react").split("|");
+            var m = null;
+            msg.msgs.forEach(function(x){ if (x.id === parts[0]) m = x; });
+            if (m) msgToggleReact(m, parts[1]);
+          });
+        });
+      }
+      function msgPaintCita(){
+        var bar = document.getElementById("msgCitaBar");
+        if (!bar) return;
+        if (!msg.cita) { bar.classList.add("hidden"); bar.innerHTML = ""; return; }
+        bar.classList.remove("hidden");
+        bar.innerHTML = "<div><b>Respondiendo a " + (msg.cita.de === msgMyUid() ? "ti" : esc(msgPerson(msg.cita.de).name.split(" ")[0])) + "</b><span>" + esc(msg.cita.texto) + '</span></div><button type="button" class="msg-mini" id="msgCitaX" aria-label="Quitar la cita">' + icon("x", 16, 2.4) + "</button>";
+        var x = document.getElementById("msgCitaX");
+        if (x) x.addEventListener("click", function(){ msg.cita = null; msgPaintCita(); });
+      }
+      function msgPaintReactBar(){
+        var bar = document.getElementById("msgReactBar");
+        if (!bar) return;
+        if (!msg.reactFor) { bar.classList.add("hidden"); bar.innerHTML = ""; return; }
+        var m = null;
+        msg.msgs.forEach(function(x){ if (x.id === msg.reactFor) m = x; });
+        if (!m) { bar.classList.add("hidden"); return; }
+        bar.classList.remove("hidden");
+        bar.innerHTML = "<span>Reacciona:</span>" + MSG_REACTS.map(function(e){
+          return '<button type="button" data-msg-reactpick="' + esc(e) + '" aria-label="Reaccionar con ' + esc(e) + '">' + esc(e) + "</button>";
+        }).join("") + '<button type="button" data-msg-reactpick="" aria-label="Cancelar" style="font-size:14px">' + icon("x", 15, 2.4) + "</button>";
+        bar.querySelectorAll("[data-msg-reactpick]").forEach(function(b){
+          b.addEventListener("click", function(){
+            var e = b.getAttribute("data-msg-reactpick");
+            if (e && m) msgToggleReact(m, e);
+            msg.reactFor = null; msgPaintReactBar();
+          });
+        });
+      }
+      function msgPaintPanel(){
+        var p = document.getElementById("msgPanel");
+        if (!p) return;
+        if (!msg.panel) { p.classList.add("hidden"); p.innerHTML = ""; return; }
+        p.classList.remove("hidden");
+        var tabs = '<div style="display:flex;gap:.4rem;margin-bottom:.5rem">'
+          + '<button type="button" class="chip' + (msg.panel === "emojis" ? " active" : "") + '" data-msg-ptab="emojis">Emojis</button>'
+          + '<button type="button" class="chip' + (msg.panel === "stickers" ? " active" : "") + '" data-msg-ptab="stickers">Stickers</button></div>';
+        if (msg.panel === "emojis") {
+          p.innerHTML = tabs + '<div class="msg-emojis">' + MSG_EMOJIS.map(function(e){ return '<button type="button" data-msg-emoji="' + esc(e) + '">' + esc(e) + "</button>"; }).join("") + "</div>";
+          p.querySelectorAll("[data-msg-emoji]").forEach(function(b){
+            b.addEventListener("click", function(){
+              var ta = document.getElementById("msgInput");
+              if (ta) { ta.value += b.getAttribute("data-msg-emoji"); msg.draft = ta.value; ta.focus(); }
+            });
+          });
+        } else {
+          p.innerHTML = tabs + '<div class="msg-stickers">' + MSG_STICKERS.map(function(e){ return '<button type="button" data-msg-sticker="' + esc(e) + '" aria-label="Enviar sticker">' + esc(e) + "</button>"; }).join("") + "</div>";
+          p.querySelectorAll("[data-msg-sticker]").forEach(function(b){
+            b.addEventListener("click", function(){ msg.panel = ""; msgPaintPanel(); msgSendPayload({ texto: b.getAttribute("data-msg-sticker"), tipo: "texto", sticker: true }); });
+          });
+        }
+        p.querySelectorAll("[data-msg-ptab]").forEach(function(b){
+          b.addEventListener("click", function(){ msg.panel = b.getAttribute("data-msg-ptab"); msgPaintPanel(); });
+        });
+      }
+      function msgPaintChatHead(){
+        var hd = document.getElementById("msgChatHead");
+        if (!hd || !msg.openUid) return;
+        var per = msgPerson(msg.openUid);
+        var chat = msgChatWith(msg.openUid);
+        var fav = chat ? !!((chat.favorito || {})[msgMyUid()]) : false;
+        var tel = msgPhoneOf(msg.openUid);
+        hd.innerHTML = '<button type="button" class="msg-hbtn msg-back" id="msgBack" aria-label="Volver a la lista">' + icon("chevL", 19, 2.3) + "</button>"
+          + msgAvatarHTML(msg.openUid, 38)
+          + '<span class="msg-chatname"><b>' + esc(per.name) + "</b><span>" + esc(per.role) + "</span></span>"
+          + (tel ? '<a class="msg-hbtn" href="tel:' + esc(tel) + '" aria-label="Llamar a ' + esc(per.name) + '">' + icon("phone", 17, 2.1) + "</a>"
+                 : '<button type="button" class="msg-hbtn" id="msgCallNone" aria-label="Llamar">' + icon("phone", 17, 2.1) + "</button>")
+          + '<button type="button" class="msg-hbtn' + (fav ? " on" : "") + '" id="msgHeadFav" aria-label="Marcar favorito">' + icon("star", 17, 2.1) + "</button>"
+          + '<button type="button" class="msg-hbtn" id="msgHeadArch" aria-label="Archivar conversación">' + icon("archive", 17, 2.1) + "</button>";
+        var bk = document.getElementById("msgBack"); if (bk) bk.addEventListener("click", msgCloseChat);
+        var cn = document.getElementById("msgCallNone"); if (cn) cn.addEventListener("click", function(){ toast("Todavía no hay un número de esta persona en Contactos.", true); });
+        var fv = document.getElementById("msgHeadFav"); if (fv) fv.addEventListener("click", function(){ msgToggleFavArch(msg.openUid, "favorito"); });
+        var ar = document.getElementById("msgHeadArch"); if (ar) ar.addEventListener("click", function(){ msgToggleFavArch(msg.openUid, "archivado"); msgCloseChat(); });
+      }
+      /* ---------- Vista completa ---------- */
+      function renderMensajes(main){
+        if (!currentProfile) { main.innerHTML = ""; return; }
+        var filters = [["todos", "Todos"], ["noleidos", "No leídos"], ["favoritos", "Favoritos"], ["archivados", "Archivados"]];
+        var h = '<section aria-label="Mensajes"><div class="sec-head"><h2>' + secBadge("chat", true) + 'Mensajes</h2></div>'
+          + '<div class="msg-cols' + (msg.openUid ? " has-open" : "") + '" id="msgCols">'
+          + '<aside class="msg-listpane"><div class="msg-listhead"><h3>Conversaciones</h3><button type="button" class="msg-newbtn" id="msgNew">' + icon("plus", 14, 2.6) + " Nuevo</button></div>"
+          + '<label class="msg-search">' + icon("search", 15, 2.2) + '<input id="msgQ" type="search" placeholder="Buscar por nombre…" aria-label="Buscar conversación" autocomplete="off" value="' + esc(msg.query) + '"></label>'
+          + '<div class="msg-filters"><div class="sgx-tabs" role="group" aria-label="Filtrar conversaciones">'
+          + filters.map(function(f){
+              var n = f[0] === "noleidos" ? msgUnreadTotal() : 0;
+              return '<button type="button" class="sgx-tab' + (msg.filter === f[0] ? " on" : "") + '" data-msg-filter="' + f[0] + '" aria-pressed="' + (msg.filter === f[0]) + '">' + f[1] + (n ? '<span class="n">' + n + "</span>" : "") + "</button>";
+            }).join("")
+          + '</div></div><div class="msg-rows" id="msgRows"></div></aside>'
+          + '<div class="msg-chatpane" id="msgChatPane">';
+        if (!msg.openUid) {
+          h += '<div class="msg-noselect">' + icon("chat", 40, 1.6) + "<p>Elige una conversación de la lista o toca «Nuevo» para escribirle a alguien del equipo.</p></div>";
+        } else {
+          h += '<div class="msg-chathead" id="msgChatHead"></div>'
+            + '<div class="msg-msgs" id="msgMsgs"></div>'
+            + '<div class="msg-reactbar hidden" id="msgReactBar"></div>'
+            + '<div class="msg-citabar hidden" id="msgCitaBar"></div>'
+            + '<div class="msg-panel hidden" id="msgPanel"></div>'
+            + '<div class="msg-composer">'
+            + '<button type="button" class="msg-icobtn" id="msgEmojiBtn" aria-label="Emojis">' + icon("smile", 20, 2) + "</button>"
+            + '<button type="button" class="msg-icobtn" id="msgClipBtn" aria-label="Adjuntar foto o documento">' + icon("clip", 19, 2) + "</button>"
+            + '<textarea class="msg-input" id="msgInput" rows="1" placeholder="Escribe un mensaje…" aria-label="Escribe un mensaje"></textarea>'
+            + '<button type="button" class="msg-icobtn send" id="msgSendBtn" aria-label="Enviar mensaje">' + icon("send", 18, 2) + "</button>"
+            + '<input type="file" id="msgFilePhoto" accept="image/*" class="hidden" tabindex="-1" aria-hidden="true">'
+            + '<input type="file" id="msgFileDoc" class="hidden" tabindex="-1" aria-hidden="true">'
+            + "</div>"
+            + '<div class="msg-attachrow" id="msgAttachRow" style="display:none;gap:.5rem;padding:.45rem .6rem;background:#fff;border-top:1px solid var(--border)">'
+            + '<button type="button" class="chip" id="msgPickPhoto">' + icon("image", 14, 2.2) + " Foto</button>"
+            + '<button type="button" class="chip" id="msgPickDoc">' + icon("report", 14, 2.2) + " Documento</button>"
+            + '<span style="font-size:11.5px;color:var(--dim);font-weight:600;align-self:center">Máx. ~700 KB por archivo</span></div>';
+        }
+        h += "</div></div></section>";
+        main.innerHTML = h;
+        msgPaintRows();
+        var q = document.getElementById("msgQ");
+        if (q) q.addEventListener("input", function(){ msg.query = q.value; msgPaintRows(); });
+        var nb = document.getElementById("msgNew");
+        if (nb) nb.addEventListener("click", msgOpenPicker);
+        main.querySelectorAll("[data-msg-filter]").forEach(function(b){
+          b.addEventListener("click", function(){
+            msg.filter = b.getAttribute("data-msg-filter");
+            main.querySelectorAll("[data-msg-filter]").forEach(function(x){ var on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on); });
+            msgPaintRows();
+          });
+        });
+        if (msg.openUid) {
+          msgPaintChatHead();
+          msgPaintMsgs(true);
+          msgPaintCita();
+          msgPaintReactBar();
+          msgPaintPanel();
+          var ta = document.getElementById("msgInput");
+          if (ta) {
+            ta.value = msg.draft || "";
+            ta.addEventListener("input", function(){
+              msg.draft = ta.value;
+              ta.style.height = "auto";
+              ta.style.height = Math.min(ta.scrollHeight, 110) + "px";
+            });
+            ta.addEventListener("keydown", function(e){
+              if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); msgSendText(); }
+            });
+          }
+          var sb = document.getElementById("msgSendBtn");
+          if (sb) sb.addEventListener("click", msgSendText);
+          var eb = document.getElementById("msgEmojiBtn");
+          if (eb) eb.addEventListener("click", function(){
+            msg.panel = msg.panel ? "" : "emojis";
+            msgPaintPanel();
+          });
+          var cb = document.getElementById("msgClipBtn");
+          if (cb) cb.addEventListener("click", function(){
+            var row = document.getElementById("msgAttachRow");
+            var open = row && row.style.display !== "none";
+            if (row) row.style.display = open ? "none" : "flex";
+          });
+          var pp = document.getElementById("msgPickPhoto");
+          if (pp) pp.addEventListener("click", function(){ var f = document.getElementById("msgFilePhoto"); if (f) f.click(); });
+          var pd = document.getElementById("msgPickDoc");
+          if (pd) pd.addEventListener("click", function(){ var f = document.getElementById("msgFileDoc"); if (f) f.click(); });
+          var fp = document.getElementById("msgFilePhoto");
+          if (fp) fp.addEventListener("change", function(){
+            var file = fp.files && fp.files[0];
+            fp.value = "";
+            if (!file) return;
+            var row = document.getElementById("msgAttachRow"); if (row) row.style.display = "none";
+            compressPhoto(file, { maxDim: 1280, maxLen: 690000 }).then(function(du){
+              var cap = (document.getElementById("msgInput") || {}).value || "";
+              msgSendPayload({ texto: cap.trim(), tipo: "foto", datos: du });
+            }).catch(function(){ toast("No se pudo procesar la foto.", true); });
+          });
+          var fd = document.getElementById("msgFileDoc");
+          if (fd) fd.addEventListener("change", function(){
+            var file = fd.files && fd.files[0];
+            fd.value = "";
+            if (!file) return;
+            var row = document.getElementById("msgAttachRow"); if (row) row.style.display = "none";
+            if (file.size > 716800) { toast("El documento supera el tamaño permitido (~700 KB).", true); return; }
+            var rd = new FileReader();
+            rd.onload = function(){ msgSendPayload({ texto: file.name, tipo: "documento", datos: String(rd.result || ""), nombre: file.name }); };
+            rd.onerror = function(){ toast("No se pudo leer el documento.", true); };
+            rd.readAsDataURL(file);
+          });
+          msgMarcarLeidos();
+        }
       }
     </script>
   </body>
