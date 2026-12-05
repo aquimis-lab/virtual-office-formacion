@@ -1880,6 +1880,19 @@
       .sgx-pill.bad{background:var(--pastel-rose);color:var(--accent-ink)}
       .sgx-pill.mut{background:var(--surface-2);color:#52525B}
       .sgx-pill.lav{background:var(--pastel-lav);color:#463A75}
+      /* Validación (regional): acciones por evaluación dentro de la
+         fila de la cola — caja de observación y botones Validado /
+         Devuelto, en columna bajo el contexto de la persona. */
+      .sgx-valpills{display:flex;gap:.35rem;flex-wrap:wrap;align-items:center}
+      .sgx-val-actions{margin-top:.55rem;display:flex;flex-direction:column;gap:.45rem}
+      .sgx-val-actions textarea{width:100%;border-radius:.65rem;border:1px solid var(--border);background:#fff;padding:.55rem .7rem;font-size:13.5px;color:var(--text);outline:none;font-family:inherit;resize:vertical;min-height:2.6rem}
+      .sgx-val-actions textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(227,6,19,.1)}
+      .sgx-val-btns{display:flex;gap:.45rem;flex-wrap:wrap}
+      .sgx-val-btns button{border-radius:999px;padding:.5rem 1rem;font-size:13px;font-weight:800;min-height:2.4rem}
+      .sgx-val-btns .ok-b{background:var(--pastel-mint);color:var(--green-ink);box-shadow:inset 0 0 0 1.5px #22A35C}
+      .sgx-val-btns .ok-b:hover{background:#CDEBD9}
+      .sgx-val-btns .dev-b{background:#fff;color:var(--accent-ink);box-shadow:inset 0 0 0 1.5px var(--accent)}
+      .sgx-val-btns .dev-b:hover{background:var(--accent-soft)}
       /* Fila de persona en las listas agrupadas por local (y en la fila
          de alerta del Panel): el bloque de la persona va en columna —
          (1) el nombre solo, a ancho completo, en su propia línea;
@@ -1953,7 +1966,7 @@
          la franja grafito cubre esa zona sin que nada interactivo
          quede bajo la hora/los iconos ni fuera del alcance táctil.
          Su altura total (con área segura) es la que mide --pvb. */
-      .pv-band{position:fixed;top:0;left:0;right:0;z-index:500;display:flex;align-items:center;gap:.7rem;background:#17171B;color:#fff;padding:calc(.55rem + env(safe-area-inset-top)) 1rem .55rem;box-shadow:0 10px 24px -12px rgba(0,0,0,.55)}
+      .pv-band{position:fixed;top:0;left:0;right:0;z-index:500;display:flex;align-items:center;gap:.7rem;background:#17171B;color:#fff;padding:calc(.55rem + 14px + env(safe-area-inset-top,0px)) 1rem .55rem;box-shadow:0 10px 24px -12px rgba(0,0,0,.55)}
       .pv-band .pv-band-ic{display:flex;color:#FCA5A5;flex:none}
       .pv-band-txt{font-size:13.5px;font-weight:600;line-height:1.35;min-width:0}
       .pv-band-txt strong{font-family:var(--font-display);font-weight:800}
@@ -1964,6 +1977,14 @@
       html:not(.app-mode) body.pv-on .wtop{top:var(--pvb,52px)}
       html.app-mode body.pv-on .hero-outer{top:var(--pvb,52px)}
       body.pv-on .gdn-drawer{top:var(--pvb,52px)}
+      /* Con la banda de vista previa activa, la franja grafito de la
+         cabecera app (.app-strip, cuya única función es cubrir la
+         zona de la barra de estado con su altura de área segura) se
+         oculta: esa zona ya la cubre la banda. Si quedara visible,
+         al pegar la cabecera bajo la banda se veía como una franja
+         negra vacía de casi un área segura completa entre la banda
+         y la fila de controles — el «hueco negro» de la captura. */
+      html.app-mode body.pv-on .app-strip{display:none}
       .pv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:1rem}
       .pv-card{background:#fff;border:1px solid var(--border);border-radius:16px;padding:1.1rem 1.15rem;display:flex;flex-direction:column;gap:.45rem}
       .pv-card h3{margin:0;font-family:var(--font-display);font-size:16.5px;font-weight:800;display:flex;align-items:center;gap:.5rem}
@@ -1972,7 +1993,7 @@
       .pv-card p.pv-who{flex:none;font-size:12.5px;color:var(--ink);font-weight:700}
       .pv-go{align-self:flex-start;background:#1F1F23;color:#fff;border:0;border-radius:999px;padding:.55rem 1rem;font-family:var(--font-display);font-size:13.5px;font-weight:800;cursor:pointer;margin-top:.35rem}
       .pv-go:hover{background:#000}
-      @media(max-width:640px){.pv-band{padding:calc(.5rem + env(safe-area-inset-top)) .7rem .5rem;gap:.55rem}.pv-band-txt{font-size:12.5px}.pv-band-btn{padding:.5rem .8rem;font-size:12.5px}}
+      @media(max-width:640px){.pv-band{padding:calc(.5rem + 14px + env(safe-area-inset-top,0px)) .7rem .5rem;gap:.55rem}.pv-band-txt{font-size:12.5px}.pv-band-btn{padding:.55rem .8rem;font-size:12.5px}}
       /* ---------- Pantalla de bienvenida PixelAndina (SOLO app instalada) ----------
          Capa visual a pantalla completa que se ve ~1 s al abrir la app
          instalada y se retira sola con un fade. En la web NUNCA aparece:
@@ -5113,7 +5134,7 @@
             return isAdmin() || (currentUser && r.reporter_uid === currentUser.uid);
           }).length;
         }
-        var perfilActive = ["agenda", "objetivos", "temas", "equipo", "panel", "buzon", "datos", "perfil", "mas", "contactos", "organigrama", "orgformacion", "gastos", "descargar", "segmi", "segpanel", "segpersonas", "segregistro", "segcontroles", "segformadores", "segcierre", "seglocales", "segresultados", "vercomo"].indexOf(view) !== -1;
+        var perfilActive = ["agenda", "objetivos", "temas", "equipo", "panel", "buzon", "datos", "perfil", "mas", "contactos", "organigrama", "orgformacion", "gastos", "descargar", "segmi", "segpanel", "segpersonas", "segregistro", "segvalidacion", "segcontroles", "segformadores", "segcierre", "seglocales", "segresultados", "vercomo"].indexOf(view) !== -1;
         var items = [
           { id: "hoy", label: "Hoy", ic: "sun", badge: badge },
           { id: "semana", label: "Semana", ic: "calendar", badge: 0 },
@@ -6775,6 +6796,10 @@
             var incN = segAlertas(segVisiblePersonas()).filter(function(a){ return a.tipo === "incumpl"; }).length;
             if (incN) list.push({ ic: "alert", title: "Seguimiento: " + incN + (incN === 1 ? " incumplimiento en la región" : " incumplimientos en la región"), sub: "El detalle está en el Panel de Seguimiento", go: "segpanel" });
           }
+          if (sgRoleN === "control" && seg.loaded) {
+            var valN = segValPendientes().length;
+            if (valN) list.push({ ic: "checkCircle", title: "Validación: " + valN + (valN === 1 ? " evaluación pendiente de validar" : " evaluaciones pendientes de validar"), sub: "Están en tu cola de Validación de Seguimiento", go: "segvalidacion" });
+          }
         } catch (e) {}
         return list;
       }
@@ -6790,6 +6815,7 @@
           if (id === "panel" && sinHoyN) return '<span class="wside-badge">' + sinHoyN + "</span>";
           if (id === "repositorio" && abiertosN) return '<span class="wside-badge">' + abiertosN + "</span>";
           if (id === "segpanel") { var sgN = segBadgeCount(); if (sgN) return '<span class="wside-badge">' + sgN + "</span>"; }
+          if (id === "segvalidacion") { var sgV = seg.loaded ? segValPendientes().length : 0; if (sgV) return '<span class="wside-badge">' + sgV + "</span>"; }
           if (id === "segcontroles") { var sgC = segControlesAbiertosCount(); if (sgC) return '<span class="wside-badge">' + sgC + "</span>"; }
           return "";
         }
@@ -8261,6 +8287,7 @@
       var segCtrlDistrito = "todos", segPerQuery = "", segNotasQuery = "";
       var segFormTab = null, segFormPeriodo = "semana", segFormMes = TODAY.slice(0, 7);
       var segResMes = TODAY.slice(0, 7), segResTab = "distritos";
+      var segValTab = "cola";   /* cola | historial — vista Validación */
       var segReg = { cedula: "", personaId: null, filtro: 0, nota: 0, novedad: "no", prioridad: "media", buscado: false };
 
       /* ---------- Roles y categorías ---------- */
@@ -8609,6 +8636,42 @@
         return seg.controles.filter(function(c){ return c.estado !== "resuelta" && vis[c.persona_id]; }).length;
       }
 
+      /* ---------- Validación: quién la ve y qué entra ----------
+         Solo el rol regional (segRole «control»: Jelexi con
+         Trabajadores Operativos, Jesús con Líderes y Zonales) y los
+         administradores. Las categorías visibles salen de segCats():
+         Jelexi solo «operativo», Jesús solo «lider»/«zonal» y los
+         administradores todas. Las acciones (Validado / Devuelto)
+         son SOLO del regional; el administrador ve el estado. Sin
+         campo «validacion» en la evaluación = pendiente de validar:
+         las evaluaciones ya registradas cuentan como pendientes sin
+         tocar ningún dato existente. */
+      function segValVisible(){ var r = segRole(); return r === "control" || r === "admin"; }
+      function segValCanAct(){ return segRole() === "control"; }
+      function segValItems(){
+        var cats = segCats(), out = [];
+        Object.keys(seg.evals).forEach(function(k){
+          var ev = seg.evals[k];
+          var p = segPersonaById(ev.persona_id);
+          if (!p) return;
+          if (cats.indexOf(segCatDe(p)) === -1) return;
+          out.push({ ev: ev, p: p, key: k });
+        });
+        out.sort(function(a, b){
+          var c = String(a.p.nombre || "").localeCompare(String(b.p.nombre || ""), "es");
+          if (c) return c;
+          return (Number(a.ev.filtro) || 0) - (Number(b.ev.filtro) || 0);
+        });
+        return out;
+      }
+      function segValPendientes(){ return segValItems().filter(function(it){ return !it.ev.validacion; }); }
+      function segValPill(ev){
+        if (!ev || !ev.validacion) return '<span class="sgx-pill warn">PENDIENTE</span>';
+        if (ev.validacion === "validado") return '<span class="sgx-pill ok">VALIDADO</span>';
+        return '<span class="sgx-pill bad">DEVUELTO</span>';
+      }
+      function segValDocId(it){ return it.ev.id || it.key; }
+
       /* ---------- Navegación del apartado ---------- */
       function segNavItems(){
         var r = segRole();
@@ -8616,6 +8679,7 @@
         var items = [];
         if (segHasMicro()) items.push({ id: "segmi", label: "Mi control", ic: "checkCircle" });
         if (segHasMacro()) items.push({ id: "segpanel", label: "Panel", ic: "chart" });
+        if (segValVisible()) items.push({ id: "segvalidacion", label: "Validación", ic: "checkCircle" });
         if (r !== "admin") items.push({ id: "segpersonas", label: "Personas", ic: "users" });
         if (segHasMicro()) items.push({ id: "segregistro", label: "Registro rápido", ic: "pencil" });
         if (segHasMacro()) {
@@ -8628,6 +8692,7 @@
       function segViewTitle(v){
         return { segmi: "Seguimiento · Mi control", segpanel: "Seguimiento · Panel", segpersonas: "Seguimiento · Personas",
           segregistro: "Seguimiento · Registro rápido", segcontroles: "Seguimiento · Controles", segformadores: "Seguimiento · Formadores",
+          segvalidacion: "Seguimiento · Validación",
           segcierre: "Seguimiento · Cierre de proceso", seglocales: "Locales y asignaciones", segresultados: "Resultados" }[v] || "";
       }
 
@@ -8697,8 +8762,8 @@
       var PV_ROLES = [
         { key: "formador", titulo: "Formador de campo", desc: "Su Mi control, sus Personas y su Registro rápido de Seguimiento, con las personas reales de su distrito.", who: "Como lo ven los formadores de tienda con distrito asignado." },
         { key: "dia5", titulo: "Formador en Valco", desc: "Solo los pendientes de la evaluación del día 5 de toda la región y el Registro rápido limitado a esa compuerta.", who: "La vista de Nayeli Medranda y Joseph Vera." },
-        { key: "regional", titulo: "Regional de Trabajadores Operativos", desc: "El Panel regional con sus alertas, Controles, Formadores y las Personas de Trabajadores Operativos.", who: "La vista de Jelexi Merchán en Seguimiento." },
-        { key: "jesus", titulo: "Regional + formador de Líderes y Zonales", desc: "La vista combinada: control regional de Líderes y Zonales y, a la vez, Mi control, Personas y Registro rápido como formador de esas categorías.", who: "La vista de Jesús Menoscal." },
+        { key: "regional", titulo: "Regional de Trabajadores Operativos", desc: "El Panel regional con sus alertas, la Validación de las evaluaciones de su región, Controles, Formadores y las Personas de Trabajadores Operativos.", who: "La vista de Jelexi Merchán en Seguimiento." },
+        { key: "jesus", titulo: "Regional + formador de Líderes y Zonales", desc: "La vista combinada: control regional de Líderes y Zonales con su Validación y, a la vez, Mi control, Personas y Registro rápido como formador de esas categorías.", who: "La vista de Jesús Menoscal." },
         { key: "reclutamiento", titulo: "Reclutamiento y Selección", desc: "El tablero del equipo sin la Guía para el Formador, sin Seguimiento y sin Administración.", who: "La vista de Ivanny Cevallos, Jennifer Bajana y Daniela Ponce." },
         { key: "general", titulo: "Miembro general del equipo", desc: "La vista de un integrante sin roles especiales: su planificación, la Guía y los recursos del equipo.", who: "Lo que ve cualquier miembro del equipo sin asignaciones de Seguimiento." }
       ];
@@ -8789,15 +8854,25 @@
         if (pvActive && pvActive.label) {
           if (txt) txt.innerHTML = "Estás viendo como: <strong>" + esc(pvActive.label) + '</strong><span class="pv-ro">Solo lectura</span>';
           b.classList.remove("hidden");
-          var fit = function(){ if (pvActive && b.offsetHeight) document.body.style.setProperty("--pvb", b.offsetHeight + "px"); };
-          if (window.requestAnimationFrame) requestAnimationFrame(fit); else fit();
-          /* Segunda medición diferida: la altura de la banda incluye
-             el área segura superior y puede cambiar al asentar la
-             fuente o el diseño; --pvb debe quedar igual a la altura
-             real para que el contenido (también en modo app, donde
-             .hero-outer se despega con top:var(--pvb)) empiece
-             exactamente debajo de la banda, sin tapar ni ser tapado. */
+          /* --pvb = EXACTAMENTE la altura real renderizada de la
+             banda (getBoundingClientRect, con decimales), ni un
+             píxel más: cualquier exceso se veía como franja negra
+             vacía bajo la banda antes del encabezado. Se mide al
+             instante, en el siguiente frame, a los 350 ms, cuando
+             la fuente Archivo termina de cargar (su llegada cambia
+             el alto del texto y una medición temprana quedaba
+             grande o chica) y al cargar la ventana completa. */
+          var fit = function(){
+            if (!pvActive) return;
+            var hgt = b.getBoundingClientRect().height;
+            if (hgt) document.body.style.setProperty("--pvb", hgt + "px");
+          };
+          fit();
+          if (window.requestAnimationFrame) requestAnimationFrame(fit);
           setTimeout(fit, 350);
+          if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit).catch(function(){});
+          if (document.readyState === "complete") setTimeout(fit, 700);
+          else window.addEventListener("load", fit);
         } else {
           b.classList.add("hidden");
         }
@@ -8902,7 +8977,10 @@
           h += '<div class="sgx-gate"><h4>' + esc(segEvalNombre(e.f)) + "</h4>";
           if (ev) {
             h += segResPill(ev.resultado) + '<p>Nota <b>' + esc(ev.nota) + " de 5</b>" + (ev.observacion ? " · " + esc(ev.observacion) : "") + "</p>"
-              + '<p>Registrada por ' + esc(ev.autor_nombre || "") + " · " + fmtShort(ev.fecha) + "</p>";
+              + '<p>Registrada por ' + esc(ev.autor_nombre || "") + " · " + fmtShort(ev.fecha) + "</p>"
+              + '<p>Validación del regional: ' + segValPill(ev)
+              + (ev.validacion ? " · " + esc(ev.validado_por_nombre || "") + (ev.validacion_fecha ? " · " + fmtShort(ev.validacion_fecha) : "") + (ev.validacion_obs ? " · " + esc(ev.validacion_obs) : "") : " · Todavía no la revisa el regional")
+              + "</p>";
           } else {
             h += '<span class="sgx-pill ' + (due < TODAY ? "bad" : "mut") + '">' + (due < TODAY ? "VENCIDA" : "SIN REGISTRAR") + "</span>"
               + "<p>Vence el " + fmtShort(due) + ".</p>";
@@ -9297,8 +9375,18 @@
             h += '<div class="sgx-card"><div class="sgx-kpirow"><span class="k"><span>Persona</span><b style="font-size:15px">' + esc(p.nombre) + '</b></span><span class="k"><span>Local</span><b style="font-size:15px">' + esc(segLocalDe(p).nombre) + '</b></span><span class="k"><span>Ruta</span><b style="font-size:15px">Día ' + Math.min(Math.max(segDia(p), 0), 90) + " de 90</b></span></div></div>";
             h += '<div class="sgx-form"><div><label class="flabel" for="segRegEval">Evaluación</label><select class="input" id="segRegEval">'
               + permitidas.map(function(e){ return '<option value="' + e.f + '"' + (e.f === segReg.filtro ? " selected" : "") + ">" + esc(segEvalNombre(e.f)) + "</option>"; }).join("") + "</select></div></div>";
-            if (ev) {
-              h += '<div class="sgx-ok">Esta evaluación ya tiene nota: no se duplica. ' + segResPill(ev.resultado) + ' <b>' + esc(ev.nota) + " de 5</b> · Registrada por " + esc(ev.autor_nombre || "") + " el " + fmtShort(ev.fecha) + (ev.observacion ? " · " + esc(ev.observacion) : "") + "</div>";
+            if (ev && ev.validacion === "devuelto") {
+              /* Devuelta por el regional: SÍ se puede corregir aquí.
+                 Al guardar, el set() reemplaza el documento y los
+                 campos de validación desaparecen: la evaluación
+                 vuelve a la cola de Validación como pendiente. */
+              h += '<div class="sgx-err">Esta evaluación fue <b>devuelta por el regional</b> y espera tu corrección. ' + segResPill(ev.resultado) + ' <b>' + esc(ev.nota) + " de 5</b> · Registrada por " + esc(ev.autor_nombre || "") + " el " + fmtShort(ev.fecha)
+                + (ev.validacion_obs ? '<br>Observación del regional (' + esc(ev.validado_por_nombre || "") + "): " + esc(ev.validacion_obs) : "")
+                + '<br>Corrige la nota abajo y guarda: vuelve a entrar como pendiente en la cola de validación.</div>';
+            }
+            if (ev && ev.validacion !== "devuelto") {
+              h += '<div class="sgx-ok">Esta evaluación ya tiene nota: no se duplica. ' + segResPill(ev.resultado) + ' <b>' + esc(ev.nota) + " de 5</b> · Registrada por " + esc(ev.autor_nombre || "") + " el " + fmtShort(ev.fecha) + (ev.observacion ? " · " + esc(ev.observacion) : "")
+                + '<br>Validación del regional: ' + segValPill(ev) + (ev.validacion ? " · " + esc(ev.validado_por_nombre || "") + (ev.validacion_obs ? " · " + esc(ev.validacion_obs) : "") : "") + "</div>";
             } else if (segReg.filtro) {
               h += '<div class="sgx-form"><div class="full"><label class="flabel">Nota (1 a 5) · el resultado sale solo: 4–5 Aprobado, 3 En refuerzo, 1–2 No aprobado</label><div class="sgx-notas-btns">'
                 + [1, 2, 3, 4, 5].map(function(n){ return '<button type="button" data-seg-nota="' + n + '"' + (segReg.nota === n ? ' class="on"' : "") + ">" + n + "</button>"; }).join("")
@@ -9345,6 +9433,13 @@
         if (!requireDb()) return;
         var obs = ($("segRegObs") ? $("segRegObs").value.trim() : "");
         var nowIso = new Date().toISOString();
+        /* Si la evaluación había sido DEVUELTA por el regional, este
+           guardado es su corrección: el set() sin merge reemplaza el
+           documento completo y los campos validacion / validacion_obs
+           / validado_por_* desaparecen, así que la evaluación vuelve
+           a entrar como PENDIENTE en la cola de Validación. */
+        var previa = segEvalOf(p, segReg.filtro);
+        var eraDevuelta = !!(previa && previa.validacion === "devuelto");
         var prom = [db.collection("seg_evaluaciones").doc(p.id + "_" + segReg.filtro).set({
           persona_id: p.id, cedula: p.cedula, filtro: segReg.filtro, nota: segReg.nota, resultado: segResNota(segReg.nota),
           observacion: obs, autor_uid: currentUser.uid, autor_nombre: myCanonicalName(), fecha: TODAY, created_at: nowIso
@@ -9363,11 +9458,124 @@
           }));
         }
         Promise.all(prom).then(function(){
-          toast("Registro guardado: la nota quedó en la compuerta del expediente y la visita de hoy registrada.");
+          toast(eraDevuelta
+            ? "Corrección guardada: la evaluación volvió a la cola de Validación como pendiente y la visita de hoy quedó registrada."
+            : "Registro guardado: la nota quedó en la compuerta del expediente y la visita de hoy registrada.");
           segReg = { cedula: "", personaId: null, filtro: 0, nota: 0, novedad: "no", prioridad: "media", buscado: false };
           render();
         }).catch(writeError);
       }
+      /* ---------- Vista: Validación (solo regional y administradores) ----------
+         Cola de evaluaciones registradas por los formadores de la
+         región/categoría del regional que todavía NO tienen campo
+         «validacion» (pendientes), agrupadas por local con el mismo
+         diseño de Personas/Mi control. El regional valida o devuelve
+         cada una; el administrador solo ve el estado. En el Historial
+         quedan las ya validadas/devueltas de su alcance. */
+      function segValRowHTML(it, conAcciones){
+        var ev = it.ev, p = it.p;
+        var docId = segValDocId(it);
+        var h = '<div class="sgx-prow"><span class="sgx-main"><span class="sgx-name">' + esc(p.nombre) + "</span>"
+          + '<span class="sgx-valpills">' + segValPill(ev) + segResPill(ev.resultado) + "</span>"
+          + '<span class="sgx-sub"><b>' + esc(segEvalNombre(Number(ev.filtro))) + "</b> · Nota <b>" + esc(ev.nota) + " de 5</b> · " + esc(ev.resultado) + "</span>"
+          + '<span class="sgx-sub">Registrada por ' + esc(ev.autor_nombre || "") + " · " + fmtShort(ev.fecha) + (segCatDe(p) !== "operativo" ? " · " + SEG_CATS[segCatDe(p)] : "") + " · Día " + Math.min(Math.max(segDia(p), 0), 90) + " de 90</span>"
+          + (ev.observacion ? '<span class="sgx-sub">Observación del formador: ' + esc(ev.observacion) + "</span>" : "");
+        if (ev.validacion) {
+          h += '<span class="sgx-sub">' + (ev.validacion === "validado" ? "Validada" : "Devuelta") + " por " + esc(ev.validado_por_nombre || "") + (ev.validacion_fecha ? " · " + fmtShort(ev.validacion_fecha) : "") + (ev.validacion_obs ? " · " + esc(ev.validacion_obs) : "") + "</span>";
+        }
+        if (conAcciones) {
+          h += '<span class="sgx-val-actions">'
+            + '<textarea data-seg-valobs="' + esc(docId) + '" rows="2" placeholder="Observación (obligatoria si devuelves la evaluación)…" aria-label="Observación de la validación de ' + esc(p.nombre) + '"></textarea>'
+            + '<span class="sgx-val-btns"><button type="button" class="ok-b" data-seg-val="validado|' + esc(docId) + '">Validado</button>'
+            + '<button type="button" class="dev-b" data-seg-val="devuelto|' + esc(docId) + '">Devuelto</button></span></span>';
+        }
+        h += '</span><button type="button" class="chip" data-seg-exp="' + esc(p.id) + '">Expediente</button></div>';
+        return h;
+      }
+      function renderSegValidacion(main){
+        if (!segValVisible()) { segSinAcceso(main); return; }
+        if (!seg.loaded) { segCargando(main, "Validación", "checkCircle"); return; }
+        var canAct = segValCanAct();
+        var todos = segValItems();
+        var pend = todos.filter(function(it){ return !it.ev.validacion; });
+        var hist = todos.filter(function(it){ return !!it.ev.validacion; });
+        /* El historial se ve de lo más reciente a lo más antiguo. */
+        hist.sort(function(a, b){ return String(b.ev.validacion_fecha || b.ev.fecha || "") < String(a.ev.validacion_fecha || a.ev.fecha || "") ? -1 : 1; });
+        var catsLbl = segRole() === "admin" ? "todas las categorías" : segCats().map(function(c){ return SEG_CATS[c] + "s"; }).join(" y ");
+        var h = segHead("Validación", "checkCircle", canAct
+          ? "Revisa, persona por persona, las evaluaciones que registraron los formadores de tu región (" + catsLbl + "): valídalas o devuélvelas con tu observación. Al devolver, el formador recibe una alerta en su Mi control para corregirla, y al corregirla la evaluación vuelve a esta cola como pendiente."
+          : "El estado de validación de las evaluaciones de todas las categorías: qué ya validó o devolvió cada regional y qué sigue pendiente. Las acciones de validar y devolver son de los regionales.");
+        h += segTabsHTML([
+          { id: "cola", label: "Cola de validación", n: pend.length },
+          { id: "historial", label: "Historial", n: hist.length }
+        ], segValTab, "data-seg-valtab");
+        var lista = segValTab === "historial" ? hist : pend;
+        if (!lista.length) {
+          h += '<p class="sgx-note">' + (segValTab === "historial"
+            ? "Todavía no hay evaluaciones validadas ni devueltas en tu alcance."
+            : "La cola está vacía: no hay evaluaciones pendientes de validar en tu alcance. Cuando un formador registre una nota, entra aquí sola.") + "</p>";
+        } else {
+          var grupos = segAgruparPorLocal(lista, function(it){ return it.p; });
+          grupos.forEach(function(g){
+            var personas = {};
+            g.items.forEach(function(it){ personas[it.p.id] = true; });
+            var nPer = Object.keys(personas).length;
+            var detalle = g.items.length + (g.items.length === 1 ? " evaluación" : " evaluaciones") + " · " + nPer + (nPer === 1 ? " persona" : " personas");
+            h += '<div class="sgx-loccard">' + segLocHeadHTML(g.loc, detalle);
+            g.items.forEach(function(it){ h += segValRowHTML(it, canAct && segValTab === "cola"); });
+            h += "</div>";
+          });
+        }
+        main.innerHTML = h + "</section>";
+        main.querySelectorAll("[data-seg-valtab]").forEach(function(b){ b.addEventListener("click", function(){ segValTab = b.getAttribute("data-seg-valtab"); render(); }); });
+        main.querySelectorAll("[data-seg-val]").forEach(function(b){
+          b.addEventListener("click", function(){
+            var parts = b.getAttribute("data-seg-val").split("|");
+            var ta = main.querySelector('[data-seg-valobs="' + parts[1] + '"]');
+            segGuardarValidacion(parts[1], parts[0], ta ? ta.value.trim() : "");
+          });
+        });
+        segBindExpedientes(main);
+      }
+      /* Guardar la validación de UNA evaluación: marca el documento
+         en seg_evaluaciones con validacion / validacion_obs /
+         validado_por_uid / validado_por_nombre / validacion_fecha.
+         Si es «devuelto», crea además la alerta en seg_alertas para
+         el formador que la registró (formador_id/formador_uid de su
+         puesto y para_uid con su uid, el formato que Mi control ya
+         lee), con persona, evaluación devuelta y la observación. */
+      function segGuardarValidacion(docId, tipo, obs){
+        if (!segValCanAct()) { toast("Solo el regional puede validar o devolver evaluaciones.", true); return; }
+        if (tipo === "devuelto" && !obs) { toast("Para devolver la evaluación, la observación es obligatoria: escribe qué debe corregir el formador.", true); return; }
+        var it = null;
+        segValItems().forEach(function(x){ if (segValDocId(x) === docId) it = x; });
+        if (!it) { toast("Esa evaluación ya no está en tu alcance.", true); return; }
+        if (!requireDb()) return;
+        var ev = it.ev, p = it.p;
+        var upd = {
+          validacion: tipo,
+          validacion_obs: obs || "",
+          validado_por_uid: currentUser.uid,
+          validado_por_nombre: myCanonicalName(),
+          validacion_fecha: TODAY
+        };
+        db.collection("seg_evaluaciones").doc(docId).update(upd).then(function(){
+          if (tipo !== "devuelto") { toast("Evaluación validada: salió de la cola y quedó en el Historial."); render(); return; }
+          var pu = null;
+          segPuestos().forEach(function(x){ if (x.uid === ev.autor_uid) pu = x; });
+          var msg = "Evaluación devuelta: " + p.nombre + " · " + segEvalNombre(Number(ev.filtro)) + " (nota " + ev.nota + " de 5). Observación del regional: " + obs + " Corrígela en Registro rápido: al guardar, vuelve a la cola de validación.";
+          return db.collection("seg_alertas").add({
+            formador_id: pu ? pu.id : "", formador_uid: ev.autor_uid || "", para_uid: ev.autor_uid || "",
+            remitente: myCanonicalName(), criterio: "validacion", mensaje: msg,
+            persona_id: p.id, filtro: Number(ev.filtro) || 0,
+            mes: TODAY.slice(0, 7), fecha: TODAY, vista: false, created_at: new Date().toISOString()
+          }).then(function(){
+            toast("Evaluación devuelta: el formador recibió la alerta en su Mi control para corregirla.");
+            render();
+          });
+        }).catch(writeError);
+      }
+
       /* ---------- Vista: Controles (solo observación) + tabla de notas ---------- */
       function renderSegControles(main){
         if (!segHasMacro()) { segSinAcceso(main); return; }
@@ -10044,6 +10252,7 @@
         else if (view === "segpanel") renderSegPanel(main, "macro");
         else if (view === "segpersonas") renderSegPersonas(main);
         else if (view === "segregistro") renderSegRegistro(main);
+        else if (view === "segvalidacion") renderSegValidacion(main);
         else if (view === "segcontroles") renderSegControles(main);
         else if (view === "segformadores") renderSegFormadores(main);
         else if (view === "segcierre") renderSegCierre(main);
