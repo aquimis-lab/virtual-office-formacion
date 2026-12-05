@@ -1,4 +1,7 @@
-/* Virtual Office Formación — Service Worker (PWA) — v9
+/* Virtual Office Formación — Service Worker (PWA) — v10
+   v10: solo sube la versión de caché (v9 → v10) para forzar el
+   refresco total de la app instalada: los teléfonos descartan la
+   página cacheada anterior y cargan la versión actual.
    v9 (notificaciones push, lado app): este mismo worker recibe los
    push de FCM en segundo plano y pinta la notificación del sistema;
    al tocarla, enfoca la ventana abierta y le pasa la sección
@@ -23,7 +26,7 @@
      los datos en vivo siempre vienen de la red. */
 "use strict";
 
-var CACHE_NAME = "formacion-pwa-v9";
+var CACHE_NAME = "formacion-pwa-v10";
 var PAGE_URL = "../index.html";
 var CORE_ASSETS = [
   "../",
