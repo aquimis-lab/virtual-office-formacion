@@ -7249,10 +7249,15 @@
         opItems.push({ id: "agenda", label: "Agenda", ic: "agenda" });
         opItems.push({ id: "objetivos", label: "Objetivos", ic: "target" });
         opItems.push({ id: "reporte", label: "Reporte", ic: "report" });
-        /* «Manual — <rol>»: el manual del rol en sesión, con la
-           misma lógica de roles de la app (manualRoleInfo). */
-        opItems.push({ id: "manual", label: "Manual — " + manualRoleInfo().label, ic: "manual" });
         var groups = [
+          /* «Manual» es un apartado INDEPENDIENTE: su propio grupo,
+             el PRIMERO del menú, por encima de «Operación» (orden de
+             Anthony, 2026-12-05). Dentro va el mismo ítem
+             «Manual — <rol>», con la misma lógica de roles de la app
+             (manualRoleInfo) y la misma vista renderManual. */
+          { label: "Manual", items: [
+            { id: "manual", label: "Manual — " + manualRoleInfo().label, ic: "manual" }
+          ] },
           { label: "Operación", items: opItems }
         ];
         /* Sección Seguimiento (2026-12): solo administradores, el rol
@@ -11411,9 +11416,13 @@
         topItems.push({ id: "agenda", label: "Agenda", ic: "agenda" });
         topItems.push({ id: "objetivos", label: "Objetivos", ic: "target" });
         topItems.push({ id: "reporte", label: "Reporte", ic: "report" });
-        /* «Manual — <rol>»: paridad total con la barra lateral web. */
-        topItems.push({ id: "manual", label: "Manual — " + manualRoleInfo().label, ic: "manual" });
         var groups = [
+          /* «Manual»: apartado INDEPENDIENTE, primer grupo del menú
+             por encima de «Operación» — paridad total con la barra
+             lateral web (webNavGroups). */
+          { label: "Manual", items: [
+            { id: "manual", label: "Manual — " + manualRoleInfo().label, ic: "manual" }
+          ] },
           { label: "Operación", items: topItems }
         ];
         var segItemsD = segNavItems();
