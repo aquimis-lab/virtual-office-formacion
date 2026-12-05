@@ -1,4 +1,10 @@
-/* Virtual Office Formación — Service Worker (PWA) — v7
+/* Virtual Office Formación — Service Worker (PWA) — v9
+   v9 (notificaciones push, lado app): este mismo worker recibe los
+   push de FCM en segundo plano y pinta la notificación del sistema;
+   al tocarla, enfoca la ventana abierta y le pasa la sección
+   (data.seccion) por postMessage, o abre la app con el hash
+   #seccion=… para que la página navegue a esa sección. Si los
+   scripts de Firebase no cargan, la PWA sigue funcionando igual.
    v7 (corrección «al descargar sale el ícono antiguo»): al activarse,
    este worker borra TODAS las cachés que no sean la suya — incluidas
    las de los workers de versiones anteriores del sitio que seguían
@@ -17,7 +23,7 @@
      los datos en vivo siempre vienen de la red. */
 "use strict";
 
-var CACHE_NAME = "formacion-pwa-v8";
+var CACHE_NAME = "formacion-pwa-v9";
 var PAGE_URL = "./index.html";
 var CORE_ASSETS = [
   "./",
@@ -88,6 +94,67 @@ self.addEventListener("fetch", function (event) {
         return res;
       }).catch(function () { return cached; });
       return cached || network;
+    })
+  );
+});
+
+/* ================= NOTIFICACIONES PUSH (FCM) — FONDO =================
+   El emisor externo debe mandar mensajes SOLO de datos:
+   data: { title, body, seccion } con seccion en
+   «mensajes» | «mi-control» | «validacion» | «comunicados».
+   Así este handler pinta la notificación una sola vez (si el
+   mensaje trajera además bloque «notification», el SDK podría
+   mostrarla por su cuenta y duplicarla). Todo va en try/catch:
+   si Firebase no carga (sin conexión la primera vez, CDN caído),
+   la PWA y su caché no se ven afectadas. */
+try {
+  importScripts("https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js");
+  importScripts("https://www.gstatic.com/firebasejs/10.12.5/firebase-messaging-compat.js");
+  if (!firebase.apps || !firebase.apps.length) {
+    firebase.initializeApp({
+      apiKey: "AIzaSyBSlEnLUPDifkN1h-NRCFnngvXFgWKkA0g",
+      authDomain: "virtual-office-formacion.firebaseapp.com",
+      projectId: "virtual-office-formacion",
+      storageBucket: "virtual-office-formacion.firebasestorage.app",
+      messagingSenderId: "1071703301344",
+      appId: "1:1071703301344:web:edcc28f0cad684ffd40485"
+    });
+  }
+  var ovMessaging = firebase.messaging();
+  ovMessaging.onBackgroundMessage(function (payload) {
+    var data = (payload && payload.data) || {};
+    var n = (payload && payload.notification) || {};
+    var title = n.title || data.title || "Oficina Virtual";
+    return self.registration.showNotification(title, {
+      body: n.body || data.body || "",
+      icon: "./icon-192.png",
+      badge: "./icon-192.png",
+      tag: "ov-" + (data.seccion || "general"),
+      data: { seccion: data.seccion || "" }
+    });
+  });
+} catch (e) { /* sin FCM en fondo: la PWA sigue igual */ }
+
+/* Toque en la notificación: si ya hay una ventana de la app, se
+   enfoca y se le pasa la sección por postMessage (la página escucha
+   «ov-notif-nav»); si no, se abre la app con el hash #seccion=…,
+   que la página lee al arrancar y convierte en navegación. */
+self.addEventListener("notificationclick", function (event) {
+  event.notification.close();
+  var data = event.notification.data || {};
+  var seccion = data.seccion || "";
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (list) {
+      for (var i = 0; i < list.length; i++) {
+        var c = list[i];
+        if (c.url.indexOf(self.registration.scope) === 0 && "focus" in c) {
+          if (seccion) { try { c.postMessage({ type: "ov-notif-nav", seccion: seccion }); } catch (e) {} }
+          return c.focus();
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(self.registration.scope + (seccion ? "#seccion=" + encodeURIComponent(seccion) : ""));
+      }
     })
   );
 });
