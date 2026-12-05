@@ -2141,8 +2141,20 @@
          Funciones tipo WhatsApp con el estilo propio de la app:
          fondo claro, cabecera grafito, azul pizarra en botones y
          burbujas propias, rojo de la casa como acento. */
-      .msg-cols{display:flex;background:#fff;border:1px solid var(--border);border-radius:16px;overflow:hidden;height:calc(100dvh - 205px);min-height:380px}
-      html.app-mode .msg-cols{height:calc(100dvh - 168px)}
+      /* Pantalla completa, sin tarjeta (2026-12-05): la lista y la
+         conversación ocupan todo el ancho y alto disponibles,
+         integradas al fondo de la app — sin borde, sin esquinas
+         redondeadas, sin márgenes ni fondo distinto alrededor. El
+         compositor queda anclado abajo como último elemento del
+         flex de la columna del chat, no flotando despegado. */
+      .msg-cols{display:flex;background:#F7F7F9;border:0;border-radius:0;box-shadow:none;overflow:hidden;height:calc(100dvh - 118px);min-height:380px;margin:0}
+      html.app-mode .msg-cols{height:calc(100dvh - 104px)}
+      body[data-view="mensajes"] #main{max-width:none;width:100%;padding-left:0;padding-right:0;padding-top:0;padding-bottom:0;margin-left:0;margin-right:0}
+      html.app-mode body[data-view="mensajes"] #main{padding-top:0;padding-bottom:0}
+      .msg-section{display:flex;flex-direction:column;height:100%}
+      .msg-err p strong{color:var(--accent-ink)}
+      .msg-retrybtn{margin-top:.6rem;display:inline-flex;align-items:center;gap:.35rem;border-radius:999px;background:#33506E;color:#fff;padding:.55rem 1.1rem;font-family:var(--font-display);font-size:13px;font-weight:800;cursor:pointer;border:0;min-height:2.4rem}
+      .msg-retrybtn:hover{background:#26405A}
       .msg-listpane{width:340px;flex:none;border-right:1px solid var(--border);display:flex;flex-direction:column;min-height:0;background:#fff}
       .msg-chatpane{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;background:#F7F7F9}
       .msg-listhead{display:flex;align-items:center;gap:.5rem;padding:.7rem .8rem .4rem}
@@ -7702,9 +7714,14 @@
           if (tu) tu.innerHTML = "";
         }
         var showWeek = view === "hoy" || view === "semana";
+        /* Mensajes (2026-12-05): la fila de título del shell («Mensajes»)
+           NO se repite dentro del apartado — el usuario ya está ahí y
+           esa franja le quita espacio útil. Se oculta solo en esta
+           vista; las demás secciones conservan su título como hoy. */
+        var hideShellTitle = showWeek || view === "mensajes";
         var cluster = $("wWeekCluster"), vt = $("wViewTitle");
         if (cluster) cluster.classList.toggle("hidden", !showWeek);
-        if (vt) { vt.classList.toggle("hidden", showWeek); vt.textContent = showWeek ? "" : webViewTitle(); }
+        if (vt) { vt.classList.toggle("hidden", hideShellTitle); vt.textContent = hideShellTitle ? "" : webViewTitle(); }
         var wt = $("wWeekTitle"); if (wt) wt.textContent = weekLabel(monday());
         var wTodayBtn = $("wWeekToday"); if (wTodayBtn) wTodayBtn.classList.toggle("hidden", weekOffset === 0);
         var notifs = webNotifications();
@@ -12704,6 +12721,12 @@
       var MSG_REACTS = ["❤️","😂","😮","😢","🙏","👍"];
       var msg = {
         loaded: false, error: false, chats: [], msgs: [],
+        /* Estado propio de la escucha de la conversación abierta:
+           msgsLoaded solo pasa a true cuando la consulta responde
+           con éxito; msgsError marca el fallo de esa escucha. El
+           texto de «primer mensaje» solo puede salir con
+           msgsLoaded && !msgsError && cero mensajes (2026-12-05). */
+        msgsLoaded: false, msgsError: false,
         openUid: null, unsubMsgs: null, unsubs: [],
         filter: "todos", query: "", cita: null,
         panel: "", /* "" | "emojis" | "stickers" */
@@ -12798,16 +12821,38 @@
       function msgSubMsgs(){
         if (msg.unsubMsgs) { try { msg.unsubMsgs(); } catch (e) {} msg.unsubMsgs = null; }
         if (!db || !msg.openUid) return;
+        /* El chat_id se construye SIEMPRE igual: los dos uid
+           ordenados y unidos con «_» (msgChatId), el mismo formato
+           con el que se guarda al enviar («uidA_uidB»). */
         var cid = msgChatId(msgMyUid(), msg.openUid);
+        msg.msgsLoaded = false; msg.msgsError = false;
         try {
           msg.unsubMsgs = db.collection("mensajes").where("chat_id", "==", cid).onSnapshot(function(snap){
             var arr = [];
             snap.forEach(function(d){ var v = d.data(); v.id = d.id; arr.push(v); });
             arr.sort(function(a, b){ return String(a.ts || "") < String(b.ts || "") ? -1 : String(a.ts || "") > String(b.ts || "") ? 1 : 0; });
             msg.msgs = arr.slice(-300);
+            msg.msgsLoaded = true; msg.msgsError = false;
             if (view === "mensajes" && msg.openUid) { msgPaintMsgs(true); msgMarcarLeidos(); }
-          }, function(err){ console.error(err); });
-        } catch (e) { console.error(e); }
+          }, function(err){
+            /* Fallo de la escucha (p. ej. cupo de lecturas agotado,
+               error 429): NUNCA se pinta el estado vacío falso; la
+               vista muestra el aviso de error con «Reintentar». */
+            console.error(err);
+            msg.msgsError = true; msg.msgsLoaded = false;
+            if (view === "mensajes" && msg.openUid) msgPaintMsgs(false);
+          });
+        } catch (e) {
+          console.error(e);
+          msg.msgsError = true; msg.msgsLoaded = false;
+          if (view === "mensajes" && msg.openUid) msgPaintMsgs(false);
+        }
+      }
+      function msgRetryMsgs(){
+        if (!msg.openUid) return;
+        msg.msgsError = false; msg.msgsLoaded = false;
+        msgPaintMsgs(false);
+        msgSubMsgs();
       }
       function msgMarcarLeidos(){
         if (pvActive || !db || !msg.openUid) return;
@@ -12863,15 +12908,23 @@
         if (!txt) return;
         msgSendPayload({ texto: txt, tipo: "texto" });
       }
-      function msgToggleFavArch(uid, campo){
+      /* Archivar / desarchivar (sin favoritos: la estrella y toda
+         su interfaz salieron de Mensajes el 2026-12-05; el campo
+         favorito.* que ya exista en documentos queda intacto en
+         los datos, pero la app ya no lo lee ni lo escribe). */
+      function msgSetArchivado(uid, val){
         if (!msgGuardSend()) return;
         var me = msgMyUid();
-        var chat = msgChatWith(uid);
         var cid = msgChatId(me, uid);
-        var cur = chat ? !!(chat[campo] || {})[me] : false;
         var u = { participantes: [me, uid] };
-        u[campo + "." + me] = !cur;
+        u["archivado." + me] = !!val;
         db.collection("mensajes_chats").doc(cid).set(u, { merge: true }).catch(writeError);
+      }
+      function msgToggleArchivado(uid){
+        var me = msgMyUid();
+        var chat = msgChatWith(uid);
+        var cur = chat ? !!((chat.archivado || {})[me]) : false;
+        msgSetArchivado(uid, !cur);
       }
       function msgToggleReact(m, emoji){
         if (!msgGuardSend()) return;
@@ -12890,13 +12943,18 @@
         msg.openUid = uid;
         msg.cita = null; msg.panel = ""; msg.reactFor = null; msg.draft = "";
         msg.msgs = [];
+        msg.msgsLoaded = false; msg.msgsError = false;
+        /* Un chat archivado para mí abre igual y muestra sus
+           mensajes: la escucha de mensajes no depende del flag
+           archivado. Al abrirlo se desarchiva, como hasta ahora. */
         var chat = msgChatWith(uid);
-        if (chat && (chat.archivado || {})[msgMyUid()]) msgToggleFavArch(uid, "archivado");
+        if (chat && (chat.archivado || {})[msgMyUid()]) msgSetArchivado(uid, false);
         msgSubMsgs();
         render();
       }
       function msgCloseChat(){
         msg.openUid = null; msg.msgs = [];
+        msg.msgsLoaded = false; msg.msgsError = false;
         if (msg.unsubMsgs) { try { msg.unsubMsgs(); } catch (e) {} msg.unsubMsgs = null; }
         render();
       }
@@ -12921,13 +12979,11 @@
           var other = (c.participantes || []).filter(function(u){ return u !== me; })[0];
           if (!other) return false;
           var arch = !!((c.archivado || {})[me]);
-          var fav = !!((c.favorito || {})[me]);
           var un = Number((c.no_leidos || {})[me] || 0);
           if (msg.filter === "archivados") { if (!arch) return false; }
           else {
             if (arch) return false;
             if (msg.filter === "noleidos" && !un) return false;
-            if (msg.filter === "favoritos" && !fav) return false;
           }
           if (q && normName(msgPerson(other).name).indexOf(q) === -1) return false;
           return true;
@@ -12941,7 +12997,6 @@
         if (!list.length) {
           var t = msg.filter === "archivados" ? "No tienes conversaciones archivadas."
             : msg.filter === "noleidos" ? "No tienes mensajes sin leer."
-            : msg.filter === "favoritos" ? "Todavía no marcas favoritos: toca la estrella de una conversación."
             : msg.query ? "Nadie coincide con esa búsqueda."
             : "Todavía no tienes conversaciones. Toca «Nuevo» para escribirle a alguien del equipo.";
           return '<div class="msg-empty"><p>' + t + "</p></div>";
@@ -12950,7 +13005,6 @@
           var other = (c.participantes || []).filter(function(u){ return u !== me; })[0];
           var per = msgPerson(other);
           var un = Number((c.no_leidos || {})[me] || 0);
-          var fav = !!((c.favorito || {})[me]);
           var arch = !!((c.archivado || {})[me]);
           var prev = (c.ultimo_de === me ? "Tú: " : "") + (c.ultimo_texto || "");
           return '<div class="msg-row' + (msg.openUid === other ? " active" : "") + '" data-msg-open="' + esc(other) + '" role="button" tabindex="0" aria-label="Conversación con ' + esc(per.name) + '">'
@@ -12959,7 +13013,6 @@
             + '<span class="msg-rowprev"><span class="msg-rowtxt' + (un ? " unread" : "") + '">' + esc(prev) + "</span>"
             + (un ? '<span class="msg-unread">' + un + "</span>" : "") + "</span></span>"
             + '<span class="msg-rowacts">'
-            + '<button type="button" class="msg-mini' + (fav ? " on" : "") + '" data-msg-fav="' + esc(other) + '" aria-label="' + (fav ? "Quitar de favoritos" : "Marcar favorito") + '">' + icon("star", 15, 2.2) + "</button>"
             + '<button type="button" class="msg-mini" data-msg-arch="' + esc(other) + '" aria-label="' + (arch ? "Desarchivar conversación" : "Archivar conversación") + '">' + icon("archive", 15, 2.2) + "</button>"
             + "</span></div>";
         }).join("");
@@ -12973,15 +13026,12 @@
       function msgBindRows(root){
         root.querySelectorAll("[data-msg-open]").forEach(function(row){
           row.addEventListener("click", function(e){
-            if (e.target.closest("[data-msg-fav],[data-msg-arch]")) return;
+            if (e.target.closest("[data-msg-arch]")) return;
             msgOpenChat(row.getAttribute("data-msg-open"));
           });
         });
-        root.querySelectorAll("[data-msg-fav]").forEach(function(b){
-          b.addEventListener("click", function(e){ e.stopPropagation(); msgToggleFavArch(b.getAttribute("data-msg-fav"), "favorito"); });
-        });
         root.querySelectorAll("[data-msg-arch]").forEach(function(b){
-          b.addEventListener("click", function(e){ e.stopPropagation(); msgToggleFavArch(b.getAttribute("data-msg-arch"), "archivado"); });
+          b.addEventListener("click", function(e){ e.stopPropagation(); msgToggleArchivado(b.getAttribute("data-msg-arch")); });
         });
       }
       /* ---------- Vista de chat ---------- */
@@ -13015,6 +13065,15 @@
         return h + "</div>";
       }
       function msgMsgsHTML(){
+        /* Error de la escucha: aviso discreto con reintento, NUNCA
+           el estado vacío falso (fue el bug del 2026-12-05: cupo
+           agotado, error 429, y la vista decía «primer mensaje»
+           habiendo ya dos mensajes guardados). */
+        if (msg.msgsError) return '<div class="msg-empty msg-err"><p><strong>No pudimos cargar la conversación.</strong></p><p>Puede ser un problema temporal de conexión. Tus mensajes están guardados; vuelve a intentarlo en un momento.</p><button type="button" class="msg-retrybtn" data-msg-retry>Reintentar</button></div>';
+        /* Todavía sin respuesta de la consulta: cargando, no vacío. */
+        if (!msg.msgsLoaded) return '<div class="msg-empty"><p>Cargando la conversación…</p></div>';
+        /* Único caso válido del texto de bienvenida: la consulta
+           respondió con éxito y devolvió cero mensajes. */
         if (!msg.msgs.length) return '<div class="msg-empty"><p>Esta es tu conversación con ' + esc(msgPerson(msg.openUid).name.split(" ")[0]) + '.</p><p>Escríbele el primer mensaje abajo.</p></div>';
         return msg.msgs.map(msgBubbleHTML).join("");
       }
@@ -13027,6 +13086,9 @@
         if (scroll && nearBottom) el.scrollTop = el.scrollHeight;
       }
       function msgBindMsgs(root){
+        root.querySelectorAll("[data-msg-retry]").forEach(function(b){
+          b.addEventListener("click", function(){ msgRetryMsgs(); });
+        });
         root.querySelectorAll("[data-msg-citar]").forEach(function(b){
           b.addEventListener("click", function(){
             var m = null;
@@ -13111,26 +13173,31 @@
         var hd = document.getElementById("msgChatHead");
         if (!hd || !msg.openUid) return;
         var per = msgPerson(msg.openUid);
-        var chat = msgChatWith(msg.openUid);
-        var fav = chat ? !!((chat.favorito || {})[msgMyUid()]) : false;
+        /* Encabezado limpio (2026-12-05): SOLO el primer nombre de
+           la persona, junto a su foto — sin el rol/área debajo y
+           sin estrella de favoritos. Quedan: atrás, llamada y
+           archivar. */
+        var firstName = String(per.name || "").trim().split(/\s+/)[0] || per.name;
         var tel = msgPhoneOf(msg.openUid);
         hd.innerHTML = '<button type="button" class="msg-hbtn msg-back" id="msgBack" aria-label="Volver a la lista">' + icon("chevL", 19, 2.3) + "</button>"
           + msgAvatarHTML(msg.openUid, 38)
-          + '<span class="msg-chatname"><b>' + esc(per.name) + "</b><span>" + esc(per.role) + "</span></span>"
-          + (tel ? '<a class="msg-hbtn" href="tel:' + esc(tel) + '" aria-label="Llamar a ' + esc(per.name) + '">' + icon("phone", 17, 2.1) + "</a>"
+          + '<span class="msg-chatname"><b>' + esc(firstName) + "</b></span>"
+          + (tel ? '<a class="msg-hbtn" href="tel:' + esc(tel) + '" aria-label="Llamar a ' + esc(firstName) + '">' + icon("phone", 17, 2.1) + "</a>"
                  : '<button type="button" class="msg-hbtn" id="msgCallNone" aria-label="Llamar">' + icon("phone", 17, 2.1) + "</button>")
-          + '<button type="button" class="msg-hbtn' + (fav ? " on" : "") + '" id="msgHeadFav" aria-label="Marcar favorito">' + icon("star", 17, 2.1) + "</button>"
           + '<button type="button" class="msg-hbtn" id="msgHeadArch" aria-label="Archivar conversación">' + icon("archive", 17, 2.1) + "</button>";
         var bk = document.getElementById("msgBack"); if (bk) bk.addEventListener("click", msgCloseChat);
         var cn = document.getElementById("msgCallNone"); if (cn) cn.addEventListener("click", function(){ toast("Todavía no hay un número de esta persona en Contactos.", true); });
-        var fv = document.getElementById("msgHeadFav"); if (fv) fv.addEventListener("click", function(){ msgToggleFavArch(msg.openUid, "favorito"); });
-        var ar = document.getElementById("msgHeadArch"); if (ar) ar.addEventListener("click", function(){ msgToggleFavArch(msg.openUid, "archivado"); msgCloseChat(); });
+        var ar = document.getElementById("msgHeadArch"); if (ar) ar.addEventListener("click", function(){ msgToggleArchivado(msg.openUid); msgCloseChat(); });
       }
       /* ---------- Vista completa ---------- */
       function renderMensajes(main){
         if (!currentProfile) { main.innerHTML = ""; return; }
-        var filters = [["todos", "Todos"], ["noleidos", "No leídos"], ["favoritos", "Favoritos"], ["archivados", "Archivados"]];
-        var h = '<section aria-label="Mensajes"><div class="sec-head"><h2>' + secBadge("chat", true) + 'Mensajes</h2></div>'
+        var filters = [["todos", "Todos"], ["noleidos", "No leídos"], ["archivados", "Archivados"]];
+        /* Sin fila de título «Mensajes» dentro del apartado
+           (2026-12-05): ya se está dentro de Mensajes y esa franja
+           quitaba espacio útil; la conversación conserva solo su
+           propio encabezado. */
+        var h = '<section aria-label="Mensajes" class="msg-section">'
           + '<div class="msg-cols' + (msg.openUid ? " has-open" : "") + '" id="msgCols">'
           + '<aside class="msg-listpane"><div class="msg-listhead"><h3>Conversaciones</h3><button type="button" class="msg-newbtn" id="msgNew">' + icon("plus", 14, 2.6) + " Nuevo</button></div>"
           + '<label class="msg-search">' + icon("search", 15, 2.2) + '<input id="msgQ" type="search" placeholder="Buscar por nombre…" aria-label="Buscar conversación" autocomplete="off" value="' + esc(msg.query) + '"></label>'
