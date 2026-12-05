@@ -2305,13 +2305,25 @@
         dennise: "Dennise Johana Pico Minda",
         ivanny: "Ivanny Paola Cevallos Moina",
         jennifer: "Jennifer Estefania Bajana Gomez",
-        daniela: "Daniela Yarisbeth Ponce Pibaque"
+        daniela: "Daniela Yarisbeth Ponce Pibaque",
+        /* Hay DOS Danielas en el equipo (Ponce, de Reclutamiento, y
+           Solis, de Trabajo Social, alta 2026-12-05): la clave por
+           primer nombre «daniela» sigue siendo la de Ponce y la de
+           Solis se resuelve con las claves largas de abajo, que
+           canonicalMemberName prueba ANTES que la del primer nombre. */
+        "daniela solis": "Daniela Ariana Solis Muniz",
+        "daniela ariana solis muniz": "Daniela Ariana Solis Muniz",
+        lourdes: "Lourdes Abigail Suarez Tomala"
       };
       function canonicalMemberName(raw){
         var v = String(raw || "").trim();
         if (!v) return v;
-        var first = v.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").split(/\s+/)[0];
-        return CANONICAL_MEMBER_NAMES[first] || v;
+        var parts = v.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").split(/\s+/);
+        var full = parts.join(" ");
+        return CANONICAL_MEMBER_NAMES[full]
+          || (parts.length > 1 ? CANONICAL_MEMBER_NAMES[parts[0] + " " + parts[1]] : undefined)
+          || CANONICAL_MEMBER_NAMES[parts[0]]
+          || v;
       }
       function withCanonicalName(m){
         if (!m) return m;
@@ -2658,7 +2670,9 @@
         { uid:"inKQBPajqfSjEi40y3fKMSzf1Ek2", email:"dennise.pico@formacion.ec", name:"Dennise Johana Pico Minda", role:"equipo" },
         { uid:"6eZCMC4bnhUySeZGLfAE5eGdRwl2", email:"ivanny.cevallos@formacion.ec", name:"Ivanny Paola Cevallos Moina", role:"equipo" },
         { uid:"7jXV5g5eCphMzPSGBws8ct4i6ez1", email:"jennifer.bajana@formacion.ec", name:"Jennifer Estefania Bajana Gomez", role:"equipo" },
-        { uid:"TcxYh5qYzJMuz9UamIpBomNsab42", email:"daniela.ponce@formacion.ec", name:"Daniela Yarisbeth Ponce Pibaque", role:"equipo" }
+        { uid:"TcxYh5qYzJMuz9UamIpBomNsab42", email:"daniela.ponce@formacion.ec", name:"Daniela Yarisbeth Ponce Pibaque", role:"equipo" },
+        { uid:"ct2kwnVgFrexLtmWkHQKiRqNhGJ3", email:"daniela.solis@formacion.ec", name:"Daniela Ariana Solis Muniz", role:"equipo" },
+        { uid:"obGnVBOI6jYPqpGDTVYDDsJMnmP2", email:"lourdes.suarez@formacion.ec", name:"Lourdes Abigail Suarez Tomala", role:"equipo" }
       ];
       var PROFILES_BY_UID = {};
       PROFILES.forEach(function(p){ PROFILES_BY_UID[p.uid] = p; });
@@ -8299,13 +8313,16 @@
         if (seg.config.control_uid && currentUser.uid === seg.config.control_uid) return ["operativo", "lider", "zonal"];
         return null;
       }
-      /* Cargo «Reclutamiento y Selección…»: vista de miembro normal
-         del equipo, pero sin la «Guía para el Formador» en los menús. */
+      /* Cargos «Reclutamiento y Selección…» y «Trabajo Social»:
+         vista de miembro normal del equipo, pero sin la
+         «Guía para el Formador» en los menús (web y app usan esta
+         misma comprobación: webNavGroups y gdnDrawerItems). */
       function esReclutamiento(){
         if (!currentProfile) return false;
         var m = memberByOrden(myMemberOrden());
         if (!m) return false;
-        return normName(m.role).indexOf("reclutamiento y seleccion") === 0;
+        var r = normName(m.role);
+        return r.indexOf("reclutamiento y seleccion") === 0 || r.indexOf("trabajo social") === 0;
       }
       function segRole(){
         if (!currentProfile) return null;
