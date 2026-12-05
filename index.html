@@ -1880,6 +1880,14 @@
       .sgx-pill.bad{background:var(--pastel-rose);color:var(--accent-ink)}
       .sgx-pill.mut{background:var(--surface-2);color:#52525B}
       .sgx-pill.lav{background:var(--pastel-lav);color:#463A75}
+      /* Fila de persona en las listas agrupadas por local (y en la fila
+         de alerta del Panel): el bloque de la persona va en columna —
+         (1) el nombre solo, a ancho completo, en su propia línea;
+         (2) la píldora de estado DEBAJO del nombre, en su propia línea;
+         (3) el texto de contexto DEBAJO de la píldora. La prioridad y
+         el botón Expediente van fuera de .sgx-main y no cambian. */
+      .sgx-prow .sgx-main,.sgx-main.stack{display:flex;flex-direction:column;gap:.18rem}
+      .sgx-prow .sgx-main>.sgx-pill,.sgx-main.stack>.sgx-pill{align-self:flex-start}
       .sgx-bar{height:7px;border-radius:99px;background:var(--surface-2);overflow:hidden;margin-top:.35rem}
       .sgx-bar>div{height:100%;background:#22A35C;border-radius:99px}
       .sgx-bar>div.mid{background:#E8A33D}
@@ -1889,6 +1897,15 @@
       .sgx-yn button{border-radius:999px;padding:.42rem .95rem;font-size:13px;font-weight:800;min-height:2.3rem;background:#fff;box-shadow:inset 0 0 0 1.5px var(--border-strong);color:#3F3F46}
       .sgx-yn button.si.on{background:var(--pastel-mint);box-shadow:inset 0 0 0 1.5px #22A35C;color:var(--green-ink)}
       .sgx-yn button.no.on{background:var(--pastel-rose);box-shadow:inset 0 0 0 1.5px var(--accent);color:var(--accent-ink)}
+      /* En la fila de Personas (agrupada por local) el control de
+         visita va en UNA sola línea: «¿Se realizó la visita? [Sí]
+         [No]» — el contenedor no salta de fila y los botones nunca
+         bajan uno debajo del otro; si el ancho aprieta, se acorta
+         la etiqueta, no los botones. Solo dentro de .sgx-prow: el
+         mismo control en Registro rápido conserva su ajuste. */
+      .sgx-prow .sgx-yn{flex-wrap:nowrap}
+      .sgx-prow .sgx-yn .lbl{flex:0 1 auto;min-width:0}
+      .sgx-prow .sgx-yn button{flex:none;padding:.42rem .8rem}
       .sgx-notas-btns{display:flex;gap:.45rem;flex-wrap:wrap}
       .sgx-notas-btns button{width:2.9rem;height:2.9rem;border-radius:12px;font-family:var(--font-display);font-size:17px;font-weight:900;background:#fff;box-shadow:inset 0 0 0 1.5px var(--border-strong);color:#3F3F46}
       .sgx-notas-btns button.on{background:var(--slate);color:#fff;box-shadow:none}
@@ -1930,7 +1947,13 @@
         .sgx-notes td:first-child::before{display:none}
       }
       /* ---------- Ver como: banda de vista previa y tarjetas de rol ---------- */
-      .pv-band{position:fixed;top:0;left:0;right:0;z-index:500;display:flex;align-items:center;gap:.7rem;background:#17171B;color:#fff;padding:.55rem 1rem;box-shadow:0 10px 24px -12px rgba(0,0,0,.55)}
+      /* La banda va fija arriba pero su contenido (texto y botón
+         «Volver a mi vista») empieza DEBAJO de la barra de estado:
+         el relleno superior suma el área segura del teléfono, así
+         la franja grafito cubre esa zona sin que nada interactivo
+         quede bajo la hora/los iconos ni fuera del alcance táctil.
+         Su altura total (con área segura) es la que mide --pvb. */
+      .pv-band{position:fixed;top:0;left:0;right:0;z-index:500;display:flex;align-items:center;gap:.7rem;background:#17171B;color:#fff;padding:calc(.55rem + env(safe-area-inset-top)) 1rem .55rem;box-shadow:0 10px 24px -12px rgba(0,0,0,.55)}
       .pv-band .pv-band-ic{display:flex;color:#FCA5A5;flex:none}
       .pv-band-txt{font-size:13.5px;font-weight:600;line-height:1.35;min-width:0}
       .pv-band-txt strong{font-family:var(--font-display);font-weight:800}
@@ -1949,7 +1972,7 @@
       .pv-card p.pv-who{flex:none;font-size:12.5px;color:var(--ink);font-weight:700}
       .pv-go{align-self:flex-start;background:#1F1F23;color:#fff;border:0;border-radius:999px;padding:.55rem 1rem;font-family:var(--font-display);font-size:13.5px;font-weight:800;cursor:pointer;margin-top:.35rem}
       .pv-go:hover{background:#000}
-      @media(max-width:640px){.pv-band{padding:.5rem .7rem;gap:.55rem}.pv-band-txt{font-size:12.5px}.pv-band-btn{padding:.5rem .8rem;font-size:12.5px}}
+      @media(max-width:640px){.pv-band{padding:calc(.5rem + env(safe-area-inset-top)) .7rem .5rem;gap:.55rem}.pv-band-txt{font-size:12.5px}.pv-band-btn{padding:.5rem .8rem;font-size:12.5px}}
       /* ---------- Pantalla de bienvenida PixelAndina (SOLO app instalada) ----------
          Capa visual a pantalla completa que se ve ~1 s al abrir la app
          instalada y se retira sola con un fade. En la web NUNCA aparece:
@@ -8768,6 +8791,13 @@
           b.classList.remove("hidden");
           var fit = function(){ if (pvActive && b.offsetHeight) document.body.style.setProperty("--pvb", b.offsetHeight + "px"); };
           if (window.requestAnimationFrame) requestAnimationFrame(fit); else fit();
+          /* Segunda medición diferida: la altura de la banda incluye
+             el área segura superior y puede cambiar al asentar la
+             fuente o el diseño; --pvb debe quedar igual a la altura
+             real para que el contenido (también en modo app, donde
+             .hero-outer se despega con top:var(--pvb)) empiece
+             exactamente debajo de la banda, sin tapar ni ser tapado. */
+          setTimeout(fit, 350);
         } else {
           b.classList.add("hidden");
         }
@@ -8775,6 +8805,7 @@
       var pvExitBtn = $("previewExitBtn");
       if (pvExitBtn) pvExitBtn.addEventListener("click", function(){ pvExit(); });
       window.addEventListener("resize", function(){ if (pvActive) pvRenderBand(); });
+      window.addEventListener("orientationchange", function(){ if (pvActive) pvRenderBand(); });
 
       /* ---------- Vista «Ver como»: la lista de roles ---------- */
       function renderVerComo(main){
@@ -8837,7 +8868,8 @@
       }
       function segAlertaRow(a, clicable){
         var pill = '<span class="sgx-pill ' + a.nivel + '">' + (a.nivel === "alta" ? "Alta" : a.nivel === "media" ? "Media" : "Baja") + "</span>";
-        var inner = '<span class="sgx-main"><span class="sgx-name" style="font-size:14px">' + esc(a.persona.nombre) + '</span>'
+        var inner = '<span class="sgx-main stack"><span class="sgx-name" style="font-size:14px">' + esc(a.persona.nombre) + '</span>'
+          + segEstadoPill(a.persona)
           + '<span class="sgx-sub">' + esc(a.texto) + '</span>'
           + '<span class="sgx-sub">' + esc(a.local) + (a.distrito ? " · Distrito " + a.distrito : "") + " · Día " + Math.min(Math.max(segDia(a.persona), 0), 90) + " de 90</span></span>" + pill;
         if (clicable) return '<button type="button" class="sgx-row" data-seg-exp="' + esc(a.persona.id) + '">' + inner + "</button>";
