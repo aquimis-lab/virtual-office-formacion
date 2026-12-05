@@ -2570,6 +2570,11 @@
       var perfilFotoDraft = "";     /* foto en edición dentro del modal Mi perfil */
       var weekOffset = 0;
       var memberFilter = null;
+      /* Alcance de la vista Semana: "equipo" = Planificación (todo el
+         equipo, con el filtro de persona opcional) | "mio" = Mi
+         planificación (SOLO las actividades del usuario en sesión,
+         member_id === su orden; nunca se amplía al equipo). */
+      var semanaScope = "equipo";
       var agendaMonthOffset = 0;
       var selectedDay = TODAY;
       var phrasePlanMonthOffset = 0; /* mes que se está planificando en el modal de frases */
@@ -4553,7 +4558,7 @@
 
       /* ---------- shared bits ---------- */
       function filterBarHTML(actsForFilter){
-        if (!isAdmin()) {
+        if (!isAdmin() || (view === "semana" && semanaScope === "mio")) {
           var meP = memberById(myMemberOrden());
           return '<div class="filterbar"><span class="flabel">' + icon("users", 14) + ' Tu planificación</span><span class="chip-person active">' + (meP ? avatar(meP, 24) + esc(meP.name) : esc(currentProfile ? currentProfile.name : "")) + "</span></div>";
         }
@@ -4940,9 +4945,15 @@
         if (APP_MODE) { renderSemanaApp(main); return; }
         var mo = monday();
         var wa = weekActs();
-        if (!isAdmin()) memberFilter = myMemberOrden();
-        if (memberFilter != null && !wa.some(function(a){return a.member_id===memberFilter;})) memberFilter = null;
-        var visible = memberFilter == null ? wa : wa.filter(function(a){return a.member_id===memberFilter;});
+        /* «Mi planificación»: alcance personal FIJO — solo las
+           actividades cuyo member_id es el orden del usuario en
+           sesión. No aplica el reseteo del filtro compartido (que
+           volvía a mostrar todo el equipo cuando la persona no
+           tenía actividades en la semana mostrada). */
+        var mineOnly = semanaScope === "mio";
+        if (!isAdmin() || mineOnly) memberFilter = myMemberOrden();
+        if (!mineOnly && memberFilter != null && !wa.some(function(a){return a.member_id===memberFilter;})) memberFilter = null;
+        var visible = mineOnly ? wa.filter(function(a){return a.member_id===myMemberOrden();}) : (memberFilter == null ? wa : wa.filter(function(a){return a.member_id===memberFilter;}));
         /* Rediseño web: la misma semana en Tabla o en Kanban de
            aperturas/huella, con los mismos datos y el mismo filtro de
            persona ya aplicado. El modo app nunca entra aquí. */
@@ -4990,7 +5001,7 @@
           h += "</div></section>";
         }
         if (visible.length === 0 && ov.length === 0) {
-          h += '<div class="empty"><span class="empty-ico">'+icon("calendar",30,1.9)+'</span><p class="t">Esta semana todavía no tiene actividades</p><p class="d">' + (isAdmin() ? "Pulsa «Nueva actividad» para agregar la primera." : "Sin actividades programadas para esta semana.") + '</p></div>';
+          h += '<div class="empty"><span class="empty-ico">'+icon("calendar",30,1.9)+'</span><p class="t">' + (mineOnly ? "No tienes actividades esta semana" : "Esta semana todavía no tiene actividades") + '</p><p class="d">' + (mineOnly ? "Tu planificación personal está vacía en esta semana." : isAdmin() ? "Pulsa «Nueva actividad» para agregar la primera." : "Sin actividades programadas para esta semana.") + '</p></div>';
         } else {
           DAYS.forEach(function(dayName, i){
             var dateISO = addDaysISO(mo, i);
@@ -5038,6 +5049,7 @@
         for (var i = 0; i < gs.length; i++) gs[i].addEventListener("click", function(){
           if (this.getAttribute("data-repo")) reportSubTab = "repositorio";
           else if (this.getAttribute("data-goto") === "reporte") reportSubTab = "novedades";
+          if (this.getAttribute("data-goto") === "semana") semanaScope = "equipo";
           view = this.getAttribute("data-goto");
           window.scrollTo(0, 0);
           render();
@@ -5050,13 +5062,18 @@
          todo el equipo, como siempre (visibleActivities/weekActs). */
       function renderSemanaApp(main){
         var mo = monday();
+        /* «Mi planificación» también en la app: la semana se acota a
+           las actividades del usuario en sesión (member_id === su
+           orden) antes de pintar días, buscador y conteos. */
+        var mineOnly = semanaScope === "mio";
         var wa = weekActs();
+        if (mineOnly) { var myOrd = myMemberOrden(); wa = wa.filter(function(a){ return a.member_id === myOrd; }); }
         var days = [];
         for (var i = 0; i < 7; i++) days.push(addDaysISO(mo, i));
         if (!appSemanaDay || days.indexOf(appSemanaDay) === -1) appSemanaDay = days.indexOf(TODAY) !== -1 ? TODAY : mo;
         var sel = appSemanaDay;
         var selIdx = days.indexOf(sel);
-        var h = '<section aria-label="Semana"><div class="view-head-app"><h2>Semana</h2><p>' + (isAdmin() ? "Toda la planificación del equipo." : "Solo tus actividades.") + "</p></div>";
+        var h = '<section aria-label="' + (mineOnly ? "Mi planificación" : "Semana") + '"><div class="view-head-app"><h2>' + (mineOnly ? "Mi planificación" : "Semana") + '</h2><p>' + (mineOnly || !isAdmin() ? "Solo tus actividades." : "Toda la planificación del equipo.") + "</p></div>";
         if (!isAdmin()) {
           var un = unmarkedActionable();
           if (un.length > 0) {
@@ -5311,11 +5328,11 @@
           { id: "perfil", label: "Perfil", ic: "user", badge: 0 }
         ];
         nav.innerHTML = items.map(function(it){
-          var active = it.id === "perfil" ? perfilActive : view === it.id;
+          var active = it.id === "perfil" ? perfilActive : it.id === "semana" ? (view === "semana" && semanaScope !== "mio") : view === it.id;
           return '<button type="button" class="app-nav-btn' + (active ? " active" : "") + '" data-appnav="' + it.id + '" aria-pressed="' + active + '">' + icon(it.ic, 21, 2.1) + "<span>" + it.label + "</span>" + (it.badge ? '<span class="app-nav-badge">' + it.badge + "</span>" : "") + "</button>";
         }).join("");
         var btns = nav.querySelectorAll("[data-appnav]");
-        for (var i = 0; i < btns.length; i++) btns[i].addEventListener("click", function(){ var navId = this.getAttribute("data-appnav"); if (navId === "reporte") reportSubTab = "novedades"; view = navId; window.scrollTo(0, 0); render(); });
+        for (var i = 0; i < btns.length; i++) btns[i].addEventListener("click", function(){ var navId = this.getAttribute("data-appnav"); if (navId === "reporte") reportSubTab = "novedades"; if (navId === "semana") semanaScope = "equipo"; view = navId; window.scrollTo(0, 0); render(); });
       }
 
       /* ---------- view: Agenda ---------- */
@@ -6994,6 +7011,8 @@
             if (it.subhead) return '<p class="wside-subgroup">' + it.subhead + "</p>";
             var active = it.id === "repositorio" ? (view === "reporte" && reportSubTab === "repositorio")
               : it.id === "reporte" ? (view === "reporte" && reportSubTab !== "repositorio")
+              : it.id === "miplan" ? (view === "semana" && semanaScope === "mio")
+              : it.id === "semana" ? (view === "semana" && semanaScope !== "mio")
               : view === it.id;
             return '<button type="button" class="wside-item' + (active ? " active" : "") + '" data-wnav="' + it.id + '" title="' + it.label + '">' + icon(it.ic, 18, 2.1) + '<span class="wside-item-label">' + it.label + "</span>" + badgeFor(it.id) + "</button>";
           }).join("");
@@ -7002,8 +7021,8 @@
         for (var i = 0; i < navBtns.length; i++) navBtns[i].addEventListener("click", function(){
           var id = this.getAttribute("data-wnav");
           if (id === "repositorio") { reportSubTab = "repositorio"; view = "reporte"; }
-          else if (id === "miplan") { memberFilter = myMemberOrden(); view = "semana"; }
-          else if (id === "semana") { memberFilter = null; view = "semana"; }
+          else if (id === "miplan") { semanaScope = "mio"; memberFilter = myMemberOrden(); view = "semana"; }
+          else if (id === "semana") { semanaScope = "equipo"; memberFilter = null; view = "semana"; }
           else { if (id === "reporte") reportSubTab = "novedades"; view = id; }
           webNotifOpen = false;
           webUserOpen = false;
@@ -7118,6 +7137,7 @@
           if (r.kind === "act") {
             weekOffset = Math.round((parseISO(mondayOfISO(r.a.date)) - parseISO(mondayOfISO(TODAY))) / 604800000);
             if (isAdmin()) memberFilter = r.a.member_id;
+            semanaScope = "equipo";
             semWebMode = "cal";
             view = "semana";
           } else if (r.kind === "member") view = "equipo";
@@ -9023,6 +9043,7 @@
         currentUser = { uid: t.profile.uid, email: t.profile.email, __pv: true };
         currentProfile = { uid: t.profile.uid, email: t.profile.email, name: t.profile.name, role: "equipo" };
         memberFilter = null;
+        semanaScope = "equipo";
         weekOffset = 0;
         view = "hoy";
         document.body.classList.add("pv-on");
@@ -10884,7 +10905,8 @@
           if (g.label) h += '<p class="gdn-group">' + esc(g.label) + "</p>";
           g.items.forEach(function(it){
             if (it.subhead) { h += '<p class="gdn-subgroup">' + esc(it.subhead) + "</p>"; return; }
-            var active = it.id === "miplan" ? false
+            var active = it.id === "miplan" ? (view === "semana" && semanaScope === "mio")
+              : it.id === "semana" ? (view === "semana" && semanaScope !== "mio")
               : it.id === "repositorio" ? (view === "reporte" && reportSubTab === "repositorio")
               : it.id === "reporte" ? (view === "reporte" && reportSubTab !== "repositorio")
               : view === it.id;
@@ -10898,8 +10920,8 @@
         for (var i = 0; i < btns.length; i++) btns[i].addEventListener("click", function(){
           var id = this.getAttribute("data-drawer");
           closeDrawer();
-          if (id === "miplan") { if (isAdmin()) memberFilter = myMemberOrden(); view = "semana"; }
-          else if (id === "semana") { if (isAdmin()) memberFilter = null; view = "semana"; }
+          if (id === "miplan") { semanaScope = "mio"; if (isAdmin()) memberFilter = myMemberOrden(); view = "semana"; }
+          else if (id === "semana") { semanaScope = "equipo"; if (isAdmin()) memberFilter = null; view = "semana"; }
           else if (id === "repositorio") { reportSubTab = "repositorio"; view = "reporte"; }
           else if (id === "reporte") { reportSubTab = "novedades"; view = "reporte"; }
           else view = id;
