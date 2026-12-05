@@ -21,7 +21,7 @@
    así la instalación y la navegación pasan a la versión actual.
    Este archivo se sirve desde assets/, así que TODAS las rutas de
    abajo son relativas a assets/: la página principal es «../» /
-   «../index.html» y el manifiesto y los íconos viven junto a este
+   «./index.html» y el manifiesto y los íconos viven junto a este
    archivo («./…»). Antes las rutas apuntaban a un index.html dentro
    de assets/ que no existe, y la copia sin conexión nunca se guardaba.
    Estrategia segura para un tablero en vivo:

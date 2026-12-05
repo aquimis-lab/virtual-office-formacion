@@ -2057,7 +2057,7 @@
       .pa-splash{transition:opacity .32s ease}
       .pa-splash.pa-splash--out{opacity:0;pointer-events:none}
       .pa-splash-inner{display:flex;flex-direction:column;align-items:center;text-align:center;animation:paSplashIn .45s ease both}
-      .pa-splash-mark{display:block;width:132px;height:auto}
+      .pa-splash-mark{display:block;width:132px;height:auto;transform-origin:center;animation:paSplashPulse 2.2s ease-in-out infinite}
       .pa-splash-name{margin:1.1rem 0 0;font-family:var(--font-display);font-size:30px;font-weight:800;letter-spacing:.01em;line-height:1.15;color:#141419}
       .pa-splash-off{display:none;flex-direction:column;align-items:center;text-align:center;max-width:20rem}
       .pa-splash.is-offline .pa-splash-inner{display:none}
@@ -2067,7 +2067,13 @@
       .pa-splash-retry{margin-top:1.25rem;background:#E30613;color:#fff;border:0;border-radius:999px;padding:.7rem 1.6rem;font-family:var(--font-display);font-size:15px;font-weight:800;cursor:pointer}
       .pa-splash-retry:hover{background:#B8050F}
       @keyframes paSplashIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
-      @media(prefers-reduced-motion:reduce){.pa-splash-inner{animation:none}.pa-splash{transition:none}}
+      /* «Latido» de espera: el logo de la pantalla de espera hace zoom
+         grande y retorna a su tamaño, en bucle suave y continuo,
+         mientras la compuerta esté visible. Solo este logo: ningún
+         otro logo de la app lleva esta animación. Al retirarse la
+         capa (acceso liberado) la animación desaparece con ella. */
+      @keyframes paSplashPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.14)}}
+      @media(prefers-reduced-motion:reduce){.pa-splash-inner{animation:none}.pa-splash-mark{animation:none}.pa-splash{transition:none}}
     </style>
     <style>
       /* ===== Pasada 2026-12-05: Ver como (área segura + scroll),
@@ -2289,12 +2295,35 @@
          llega dentro del plazo (25 s desde que arranca el tablero;
          30 s desde la carga si ni el ingreso ni el tablero aparecen):
          la capa se reemplaza por «Sin conexión» + «Reintentar»
-         (recarga la app). Nunca queda eterna. */
+         (recarga la app). Nunca queda eterna.
+       Corrección (2026-12-05): la compuerta ya no depende SOLO del
+       aviso de cambio. Al armarse —en la fase de ingreso
+       (__syncGateLogin) y al arrancar el tablero (__syncGateBoard)—
+       consulta también el ESTADO ACTUAL de la conexión
+       (window.__syncStatus, el mismo que pinta el punto y publica
+       setLiveStatus en cada cálculo): si YA está en verde, se libera
+       en el acto, sin esperar un cambio que quizá nunca llegue
+       porque los listeners se conectaron durante el ingreso (era el
+       defecto reportado: con wifi conectado, vencía el plazo y caía
+       en «Sin conexión» estando la app sincronizada). El panel
+       «Sin conexión» queda solo para el rojo genuino o para el verde
+       que de verdad nunca llega dentro del plazo. */
     (function(){
       var el=document.getElementById("paSplash"); if(!el) return;
       var done=false, boardWait=false, offShown=false;
       var loadTimer=setTimeout(showOffline,30000);
       var boardTimer=null;
+      /* Estado ACTUAL de la conexión (el que pinta el punto): si al
+         armar la compuerta ya está en verde, libera de inmediato;
+         si ya está en rojo con el tablero en marcha, muestra el
+         aviso sin esperar al plazo. */
+      function checkCurrent(){
+        if(done) return;
+        var s=null;
+        try { s=window.__syncStatus; } catch(e) {}
+        if(s==="live") dismiss();
+        else if(s==="error" && boardWait) showOffline();
+      }
       function remove(){ if(el.parentNode) el.parentNode.removeChild(el); }
       function showOffline(){
         if(done||offShown) return;
@@ -2321,6 +2350,11 @@
       };
       window.__syncGateLogin=function(){
         if(done) return;
+        /* Si la conexión YA está en verde al llegar el ingreso, la
+           compuerta se libera de una vez (la capa se retira igual
+           que apartándose, pero ya no vuelve a cubrir el tablero). */
+        checkCurrent();
+        if(done) return;
         clearTimeout(loadTimer);
         el.style.display="none";
       };
@@ -2332,6 +2366,10 @@
         clearTimeout(loadTimer);
         clearTimeout(boardTimer);
         boardTimer=setTimeout(showOffline,25000);
+        /* Recién armada, consulta el estado ACTUAL: si los listeners
+           ya sincronizaron durante el ingreso, el verde ya está y la
+           compuerta se libera en el acto, sin esperar un cambio. */
+        checkCurrent();
       };
     })();</script>
 
@@ -4303,7 +4341,13 @@
            engancha a ESTE MISMO estado que pinta el punto: verde
            libera el acceso, rojo (con el tablero en marcha) muestra
            «Sin conexión» en la pantalla de espera. Liberada la
-           compuerta, los cambios de mitad de sesión no la afectan. */
+           compuerta, los cambios de mitad de sesión no la afectan.
+           El estado vigente queda publicado en window.__syncStatus
+           para que la compuerta, al armarse (ingreso o tablero),
+           pueda consultarlo tal cual está — sin depender solo del
+           aviso de cambio de abajo: si ya está en verde cuando el
+           tablero arranca, la entrada se libera en el acto. */
+        window.__syncStatus = status;
         try { if (window.__syncGateNote) window.__syncGateNote(status); } catch(e) {}
         var pill = $("livePill"), txt = $("liveText");
         if (!pill) return;
@@ -4324,11 +4368,16 @@
          tiene su propio estado dentro del supervisor:
            - si un listener falla, se vuelve a suscribir solo, con
              esperas crecientes (2 s → 5 s → 10 s → 20 s → 40 s → 60 s);
-           - la píldora solo dice «En vivo · Sincronizado» cuando TODOS
-             los listeners supervisados están activos y los dos centrales
-             (equipo y actividades) ya entregaron al menos una respuesta
-             DEL SERVIDOR (snap.metadata.fromCache === false), no una
-             copia de la caché local;
+           - la píldora dice «En vivo · Sincronizado» con la
+             confirmación ESENCIAL: los dos centrales (equipo y
+             actividades) activos y confirmados DEL SERVIDOR
+             (snap.metadata.fromCache === false), no con copias de la
+             caché local. Los secundarios (temas, reportes, buzón,
+             gastos) ya no retienen el verde ni la entrada: terminan
+             de asentarse dentro de la app (corrección 2026-12-05:
+             esperar a todos demoraba la entrada y podía dejar la
+             compuerta en «Sin conexión» con lo esencial ya
+             sincronizado);
            - mientras un listener se está recuperando dice
              «Reconectando…», y solo pasa a «Sin conexión con Firestore»
              si un listener central lleva más de 30 s caído o sin
@@ -4497,12 +4546,21 @@
           now = Date.now();
         }
         var allLive = true, anyDown = false, coreBroken = false, coreActive = 0, coreServerOk = false;
+        /* Confirmación ESENCIAL: TODAS las escuchas centrales (equipo
+           y actividades) activas y confirmadas DESDE EL SERVIDOR. Es
+           lo que la primera pantalla necesita para verse completa y
+           actualizada, y es lo que libera la entrada (ver el cierre
+           de esta función): los secundarios (temas, reportes, buzón,
+           gastos) ya no demoran el verde ni la entrada; terminan de
+           asentarse dentro de la app, sin bloquear a nadie. */
+        var coreSynced = true;
         names.forEach(function(n){
           var L = liveListeners[n];
           if (!L) return;
           if (L.state === "denied") return; /* fuera del cálculo: el servidor respondió, solo que ese rol no lee esa colección */
           if (L.core) coreActive++;
           if (L.core && L.serverOk) coreServerOk = true;
+          if (L.core && (L.state !== "ok" || !L.serverOk)) coreSynced = false;
           if (L.state === "down") {
             anyDown = true; allLive = false;
             if (L.core && L.downAt && now - L.downAt > 30000) coreBroken = true;
@@ -4521,7 +4579,21 @@
           if (L.core && L.state === "wait" && L.bornAt && now - L.bornAt > 45000) coreBroken = true;
         });
         if (!coreActive || !coreServerOk) allLive = false;
-        if (allLive) setLiveStatus("live");
+        /* El VERDE —y con él la liberación de la compuerta de
+           entrada— llega con la PRIMERA confirmación esencial
+           (centrales activas y confirmadas desde el servidor), no
+           cuando termina de asentarse la última escucha secundaria:
+           esperar a TODAS demoraba la entrada ~10 s y, si una
+           secundaria se quedaba esperando, el verde nunca llegaba y
+           la compuerta caía en «Sin conexión» con la app ya
+           sincronizada en lo esencial. El punto se ve en verde al
+           liberarse la entrada, coherente con lo que la compuerta
+           confirma; los secundarios siguen cargando dentro (el
+           supervisor los sigue vigilando y reintentando igual) sin
+           que la persona vea el ámbar por ellos. El rojo sigue
+           exigiendo una central rota de verdad (coreBroken). */
+        var essentialLive = coreActive > 0 && coreSynced;
+        if (essentialLive) setLiveStatus("live");
         else if (coreBroken) setLiveStatus("error");
         else if (anyDown) setLiveStatus("connecting", "Reconectando…");
         else setLiveStatus("connecting");
