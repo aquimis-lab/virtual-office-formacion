@@ -8626,7 +8626,7 @@
       /* ---------- Los seis roles que se pueden espiar ---------- */
       var PV_ROLES = [
         { key: "formador", titulo: "Formador de campo", desc: "Su Mi control, sus Personas y su Registro rápido de Seguimiento, con las personas reales de su distrito.", who: "Como lo ven los formadores de tienda con distrito asignado." },
-        { key: "dia5", titulo: "Registro día 5", desc: "Solo los pendientes de la evaluación del día 5 de toda la región y el Registro rápido limitado a esa compuerta.", who: "La vista de Nayeli Medranda y Joseph Vera." },
+        { key: "dia5", titulo: "Formador en Valco", desc: "Solo los pendientes de la evaluación del día 5 de toda la región y el Registro rápido limitado a esa compuerta.", who: "La vista de Nayeli Medranda y Joseph Vera." },
         { key: "regional", titulo: "Regional de Trabajadores Operativos", desc: "El Panel regional con sus alertas, Controles, Formadores y las Personas de Trabajadores Operativos.", who: "La vista de Jelexi Merchán en Seguimiento." },
         { key: "jesus", titulo: "Regional + formador de Líderes y Zonales", desc: "La vista combinada: control regional de Líderes y Zonales y, a la vez, Mi control, Personas y Registro rápido como formador de esas categorías.", who: "La vista de Jesús Menoscal." },
         { key: "reclutamiento", titulo: "Reclutamiento y Selección", desc: "El tablero del equipo sin la Guía para el Formador, sin Seguimiento y sin Administración.", who: "La vista de Ivanny Cevallos, Jennifer Bajana y Daniela Ponce." },
@@ -8652,7 +8652,7 @@
           var josue = pvProfileByUid("yUWBx9xknwQFpsCQe0KPSQPZpfs2");
           return josue ? { profile: josue, label: "Formador de campo · Distrito 1 (ejemplo)" } : null;
         }
-        if (key === "dia5") { var n = pvProfileByUid("sIoSfhxRhUYakOD98bvzwtJjqnI2"); return n ? { profile: n, label: "Registro día 5" } : null; }
+        if (key === "dia5") { var n = pvProfileByUid("sIoSfhxRhUYakOD98bvzwtJjqnI2"); return n ? { profile: n, label: "Formador en Valco" } : null; }
         if (key === "regional") { var jx = pvProfileByUid(SEG_JELEXI_UID); return jx ? { profile: jx, label: "Regional de Trabajadores Operativos" } : null; }
         if (key === "jesus") { var jm = pvProfileByUid(SEG_JESUS_UID); return jm ? { profile: jm, label: "Regional + formador de Líderes y Zonales" } : null; }
         if (key === "reclutamiento") { var iv = pvProfileByUid("6eZCMC4bnhUySeZGLfAE5eGdRwl2"); return iv ? { profile: iv, label: "Reclutamiento y Selección" } : null; }
@@ -9615,7 +9615,7 @@
           + '<div class="sgx-list">';
         if (!seg.formadores.length) h += '<p class="sgx-note">Todavía no hay puestos creados.</p>';
         seg.formadores.forEach(function(f){
-          var tipoLbl = f.tipo === "distrito" ? "Distrito " + f.distrito + " · Operativos" : f.tipo === "escuela" ? "Escuela Inicial · Región" : f.tipo === "lideres" ? "Líderes · Región" : f.tipo === "registro" ? "Escuela Inicial · Registro día 5" : "Zonales · Región";
+          var tipoLbl = f.tipo === "distrito" ? "Distrito " + f.distrito + " · Operativos" : f.tipo === "escuela" ? "Escuela Inicial · Región" : f.tipo === "lideres" ? "Líderes · Región" : f.tipo === "registro" ? "Formador en Valco" : "Zonales · Región";
           h += '<div class="sgx-row"><span class="sgx-main"><span class="sgx-name" style="font-size:14px">' + esc(f.etiqueta || f.nombre) + '</span><span class="sgx-sub">' + esc(f.nombre || "") + " · " + tipoLbl + " · Alcance: " + (segScopesOf(f).map(segDescScope).join(" · ") || "sin asignar") + '</span></span><button type="button" class="chip" data-seg-del-puesto="' + esc(f.id) + '">Quitar</button></div>';
         });
         h += "</div></div>";
