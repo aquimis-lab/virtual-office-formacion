@@ -1950,9 +1950,56 @@
       .pv-go{align-self:flex-start;background:#1F1F23;color:#fff;border:0;border-radius:999px;padding:.55rem 1rem;font-family:var(--font-display);font-size:13.5px;font-weight:800;cursor:pointer;margin-top:.35rem}
       .pv-go:hover{background:#000}
       @media(max-width:640px){.pv-band{padding:.5rem .7rem;gap:.55rem}.pv-band-txt{font-size:12.5px}.pv-band-btn{padding:.5rem .8rem;font-size:12.5px}}
+      /* ---------- Pantalla de bienvenida PixelAndina (SOLO app instalada) ----------
+         Capa visual a pantalla completa que se ve ~1 s al abrir la app
+         instalada y se retira sola con un fade. En la web NUNCA aparece:
+         por defecto está oculta y solo html.app-mode (standalone,
+         navigator.standalone o ?app=1, el mismo criterio de siempre) la
+         muestra. Triple seguro anti-bloqueo: el script junto a la capa la
+         desvanece a los ~1,05 s y la elimina del DOM; un segundo temporizador
+         la quita a los 2 s sí o sí; y si hasta el script fallara, la
+         animación CSS paSplashAutoHide la oculta a los 2 s. No toca
+         sesión, listeners ni datos: es solo una capa por encima. */
+      .pa-splash{display:none}
+      html.app-mode .pa-splash{display:flex;position:fixed;inset:0;z-index:9999;align-items:center;justify-content:center;background:#fdfdfd;overflow:hidden;padding:calc(1.5rem + env(safe-area-inset-top)) 1.5rem calc(1.5rem + env(safe-area-inset-bottom));animation:paSplashAutoHide .35s ease 1.65s forwards}
+      .pa-splash{transition:opacity .32s ease}
+      .pa-splash.pa-splash--out{opacity:0;pointer-events:none}
+      .pa-splash-inner{display:flex;flex-direction:column;align-items:center;text-align:center;animation:paSplashIn .45s ease both}
+      .pa-splash-mark{display:block;width:132px;height:auto}
+      .pa-splash-name{margin:1.1rem 0 0;font-family:var(--font-display);font-size:30px;font-weight:800;letter-spacing:.01em;line-height:1.15;color:#141419}
+      @keyframes paSplashIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
+      @keyframes paSplashAutoHide{to{opacity:0;visibility:hidden;pointer-events:none}}
+      @media(prefers-reduced-motion:reduce){.pa-splash-inner{animation:none}.pa-splash{transition:none}}
     </style>
   </head>
   <body class="locked noauth">
+
+    <!-- Pantalla de bienvenida PixelAndina: SOLO app instalada.
+         Es la primera capa del body para que se pinte al instante;
+         en la web el CSS la mantiene oculta y este script la retira.
+         Marca «Dos cumbres»: dos picos (grafito y gris claro, como la
+         firma PixelAndina del pie de Inicio) con el píxel rojo de la
+         firma, y el nombre «Pixel Andina» debajo. Sin textos extra. -->
+    <div class="pa-splash" id="paSplash" aria-hidden="true">
+      <div class="pa-splash-inner">
+        <svg class="pa-splash-mark" viewBox="0 0 144 88" fill="none" aria-hidden="true" focusable="false">
+          <path d="M70 80 L108 30 L140 80 Z" fill="#C3C7D1"/>
+          <path d="M108 30 L114.5 40.5 L109.5 36.8 L105 42.5 L100.5 39.8 Z" fill="#FDFDFD"/>
+          <path d="M4 80 L50 8 L96 80 Z" fill="#1B1B21"/>
+          <path d="M50 8 L59 22.5 L52.5 17.8 L48 24.5 L41 22.5 Z" fill="#FDFDFD"/>
+          <rect x="0" y="80" width="144" height="3" rx="1.5" fill="#1B1B21" opacity="0.12"/>
+          <rect x="124" y="6" width="10" height="10" rx="2.5" fill="#E30613"/>
+        </svg>
+        <p class="pa-splash-name">Pixel Andina</p>
+      </div>
+    </div>
+    <script>/* Bienvenida PixelAndina: solo en modo app instalada
+       (window.__APP_MODE__, definido en el head con el criterio de
+       siempre). En la web la capa se elimina al instante y nunca se
+       ve. En la app: ~1,05 s visible, fade suave y fuera del DOM;
+       pase lo que pase, a los 2 s ya no está. No bloquea la sesión
+       ni la carga: la app sigue arrancando por debajo. */
+    (function(){var el=document.getElementById("paSplash");if(!el)return;if(!window.__APP_MODE__){if(el.parentNode)el.parentNode.removeChild(el);return;}var done=false;function remove(){if(done)return;done=true;if(el.parentNode)el.parentNode.removeChild(el);}function dismiss(){if(done)return;el.classList.add("pa-splash--out");setTimeout(remove,360);setTimeout(remove,750);}setTimeout(dismiss,1050);setTimeout(remove,2000);})();</script>
 
     <!-- Banda fija de la vista previa «Ver como»: solo aparece cuando
          el propietario está mirando la app como otro rol. -->
