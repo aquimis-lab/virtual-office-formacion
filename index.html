@@ -6198,19 +6198,38 @@
           rest = line.replace(/(?:local(?:es)?\s*)?\d{3,4}\b\s*[:\-–—\.]?\s*/i, "").trim();
           rest = rest.replace(/^[\-\–—:\|·•\s]+/, "").trim();
         }
+        /* Además de la etiqueta clásica «Fecha de apertura:», la línea puede
+           traer «Fecha de apertura tentativa:» e «Implantación:» (formato del
+           comunicado de locales por aperturar). Ambas se extraen ANTES del
+           manejo clásico y su segmento se retira del texto de trabajo, para
+           que el nombre quede limpio; nunca se interpreta como fecha ninguna
+           otra parte del nombre (p. ej. «6 de Marzo» es calle, no fecha). */
+        var work = rest;
+        var tentativa = null, implantacion = null;
+        var tentMatch = work.match(/fecha\s+de\s+apertura\s+tentativa\s*:\s*([^·•]+)/i);
+        if (tentMatch) {
+          tentativa = tentMatch[1].trim().replace(/[\s·•,;.]+$/, "").trim() || null;
+          work = work.replace(tentMatch[0], "");
+        }
+        var implMatch = work.match(/implantaci[oó]n\s*:\s*([^·•]+)/i);
+        if (implMatch) {
+          implantacion = implMatch[1].trim().replace(/[\s·•,;.]+$/, "").trim() || null;
+          work = work.replace(implMatch[0], "");
+        }
+        if (tentMatch || implMatch) work = work.replace(/[\s·•\-–—:;,]+$/, "").trim();
         /* La fecha de apertura se toma SOLO de lo que sigue a la etiqueta
            «Fecha de apertura:». Nunca se interpreta como fecha ninguna otra
            parte del nombre del local: p. ej. en «Cuenca y 6 de Marzo» el
            «6 de Marzo» es parte del nombre del local 855, no su fecha
            (su fecha es la que diga la etiqueta: 4 dic). Sin etiqueta, el
            local se muestra sin fecha y con el nombre completo. */
-        var labelMatch = rest.match(/fecha\s+de\s+apertura\s*:\s*(.+)$/i);
+        var labelMatch = work.match(/fecha\s+de\s+apertura\s*:\s*(.+)$/i);
         if (labelMatch) {
           var fecha = labelMatch[1].trim().replace(/[\s·•,;.]+$/, "").trim();
-          var name = rest.slice(0, labelMatch.index).replace(/[\s·•\-–—:;,]+$/, "").trim();
-          return { code: code, name: name, fecha: fecha || null, raw: line };
+          var name = work.slice(0, labelMatch.index).replace(/[\s·•\-–—:;,]+$/, "").trim();
+          return { code: code, name: name, fecha: fecha || null, tentativa: tentativa, implantacion: implantacion, raw: line };
         }
-        return { code: code, name: rest, fecha: null, raw: line };
+        return { code: code, name: work, fecha: null, tentativa: tentativa, implantacion: implantacion, raw: line };
       }
       function isAperturasTopic(t, lines){
         if (/apertura/i.test(String(t.title || ""))) return true;
@@ -6255,7 +6274,9 @@
             var lineName = p.name || (!p.fecha ? p.raw : "");
             out += esc(lineName);
             out += "</p>";
+            if (p.tentativa) out += '<p class="apertura-fecha-line">Fecha de apertura tentativa: ' + esc(p.tentativa) + "</p>";
             if (p.fecha) out += '<p class="apertura-fecha-line">Fecha de apertura: ' + esc(p.fecha) + "</p>";
+            if (p.implantacion) out += '<p class="apertura-fecha-line">Implantación: ' + esc(p.implantacion) + "</p>";
             out += "</div>";
           });
           out += "</div>";
