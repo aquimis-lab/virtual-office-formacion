@@ -1,4 +1,18 @@
-/* Virtual Office Formación — Service Worker (PWA) — v11
+/* Virtual Office Formación — Service Worker (PWA) — v17
+   v17: publicación en GitHub Pages con «Por facilitador» en
+   Semana, «Locales visitados» en Gastos, apertura con la copia
+   local de Firestore (la app entra con lo guardado y sincroniza
+   por detrás) y registro del worker desde la raíz (sw.js) para
+   que por fin controle la página y fuerce la actualización al
+   abrir. Sube la caché (v16 → v17) para descartar toda copia
+   anterior en los teléfonos del equipo.
+   v16: solo sube la versión de caché (v15 → v16) para forzar el
+   refresco total de la app instalada: los teléfonos descartan la
+   página guardada anterior y cargan la versión actual, que trae
+   «Por facilitador» en Semana y «Locales visitados» en Gastos
+   (publicado, pero varios equipos seguían viendo la copia vieja).
+   La página, además, recarga una vez cuando el worker nuevo toma
+   el control, así el cambio se ve en la misma apertura.
    v11: receptor push CRUDO (listener «push») independiente del SDK
    de Firebase: en iOS el handler onBackgroundMessage no pintaba la
    notificación, así que este listener la muestra siempre, con el
@@ -32,7 +46,7 @@
      los datos en vivo siempre vienen de la red. */
 "use strict";
 
-var CACHE_NAME = "formacion-pwa-v15";
+var CACHE_NAME = "formacion-pwa-v17";
 var PAGE_URL = "../index.html";
 var CORE_ASSETS = [
   "../",

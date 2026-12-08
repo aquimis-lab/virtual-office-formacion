@@ -1,29 +1,34 @@
-/* Virtual Office Formación — Service Worker (PWA) — v11
+/* Virtual Office Formación — Service Worker (PWA) — v17
+   v17: publicación en GitHub Pages con «Por facilitador» en
+   Semana, «Locales visitados» en Gastos, apertura con la copia
+   local de Firestore (la app entra con lo guardado y sincroniza
+   por detrás) y registro del worker desde la raíz (sw.js) para
+   que por fin controle la página y fuerce la actualización al
+   abrir. Sube la caché (v16 → v17) para descartar toda copia
+   anterior en los teléfonos del equipo.
+   v16: solo sube la versión de caché a formacion-pwa-v17, igual
+   que assets/sw.js, para forzar el refresco total de la app
+   instalada: los teléfonos descartan la página guardada anterior
+   y cargan la versión actual (con «Por facilitador» en Semana y
+   «Locales visitados» en Gastos), que varios equipos seguían sin
+   ver por quedarse con la copia vieja.
    v11: receptor push CRUDO (listener «push») independiente del SDK
-   de Firebase: en iOS el handler onBackgroundMessage no pintaba la
-   notificación, así que este listener la muestra siempre, con el
-   mismo tag «ov-<seccion>» para no duplicar si el SDK también la
-   pinta. Sube la caché (v10 → v11) para que los teléfonos tomen
-   el worker nuevo al reabrir la app.
-   v10: solo sube la versión de caché (v9 → v10) para forzar el
-   refresco total de la app instalada: los teléfonos descartan la
-   página cacheada anterior y cargan la versión actual.
-   v9 (notificaciones push, lado app): este mismo worker recibe los
-   push de FCM en segundo plano y pinta la notificación del sistema;
-   al tocarla, enfoca la ventana abierta y le pasa la sección
-   (data.seccion) por postMessage, o abre la app con el hash
-   #seccion=… para que la página navegue a esa sección. Si los
-   scripts de Firebase no cargan, la PWA sigue funcionando igual.
-   v7 (corrección «al descargar sale el ícono antiguo»): al activarse,
-   este worker borra TODAS las cachés que no sean la suya — incluidas
-   las de los workers de versiones anteriores del sitio que seguían
-   registrados en los celulares del equipo — y reclama los clientes,
-   así la instalación y la navegación pasan a la versión actual.
-   Este archivo se sirve desde assets/, así que TODAS las rutas de
-   abajo son relativas a assets/: la página principal es «../» /
-   «./index.html» y el manifiesto y los íconos viven junto a este
-   archivo («./…»). Antes las rutas apuntaban a un index.html dentro
-   de assets/ que no existe, y la copia sin conexión nunca se guardaba.
+   de Firebase, igual que assets/sw.js: en iOS el handler
+   onBackgroundMessage no pintaba la notificación, así que este
+   listener la muestra siempre, con el mismo tag «ov-<seccion>»
+   para no duplicar si el SDK también la pinta. Sube la caché a
+   formacion-pwa-v11 para que los teléfonos tomen el worker nuevo.
+   v10: solo sube la versión de caché a formacion-pwa-v10, igual que
+   assets/sw.js, para forzar el refresco total de la app instalada.
+   v8 (notificaciones push, lado app): espejo de assets/sw.js —
+   recibe los push de FCM en segundo plano, pinta la notificación
+   del sistema y, al tocarla, enfoca la ventana abierta pasándole
+   la sección (data.seccion) por postMessage, o abre la app con el
+   hash #seccion=… para que la página navegue a esa sección.
+   Copia de la RAÍZ del sitio publicado (GitHub Pages): sustituye al
+   worker antiguo que seguía registrado en los celulares del equipo
+   sirviendo la versión anterior (la del ícono «OV»). Al activarse
+   borra todas las demás cachés y reclama los clientes.
    Estrategia segura para un tablero en vivo:
    - Navegaciones: primero red (siempre la versión más nueva del tablero);
      sin conexión, se sirve la última copia guardada.
@@ -32,13 +37,11 @@
      los datos en vivo siempre vienen de la red. */
 "use strict";
 
-var CACHE_NAME = "formacion-pwa-v15";
-var PAGE_URL = "./index.html";
+var CACHE_NAME = "formacion-pwa-v17";
 var CORE_ASSETS = [
   "./",
-  PAGE_URL,
+  "./index.html",
   "./manifest.webmanifest",
-  "./apple-touch-icon.png",
   "./icon-180.png",
   "./icon-192.png",
   "./icon-512.png",
@@ -81,11 +84,11 @@ self.addEventListener("fetch", function (event) {
     event.respondWith(
       fetch(req).then(function (res) {
         var copy = res.clone();
-        caches.open(CACHE_NAME).then(function (cache) { cache.put(PAGE_URL, copy); });
+        caches.open(CACHE_NAME).then(function (cache) { cache.put("./index.html", copy); });
         return res;
       }).catch(function () {
-        return caches.match(PAGE_URL).then(function (cached) {
-          return cached || caches.match("../");
+        return caches.match("./index.html").then(function (cached) {
+          return cached || caches.match("./");
         });
       })
     );
@@ -108,14 +111,10 @@ self.addEventListener("fetch", function (event) {
 });
 
 /* ================= NOTIFICACIONES PUSH (FCM) — FONDO =================
-   El emisor externo debe mandar mensajes SOLO de datos:
-   data: { title, body, seccion } con seccion en
-   «mensajes» | «mi-control» | «validacion» | «comunicados».
-   Así este handler pinta la notificación una sola vez (si el
-   mensaje trajera además bloque «notification», el SDK podría
-   mostrarla por su cuenta y duplicarla). Todo va en try/catch:
-   si Firebase no carga (sin conexión la primera vez, CDN caído),
-   la PWA y su caché no se ven afectadas. */
+   Espejo de assets/sw.js: el emisor externo debe mandar mensajes
+   SOLO de datos (data: { title, body, seccion }) para que este
+   handler pinte la notificación una sola vez. Todo en try/catch:
+   si Firebase no carga, la PWA y su caché no se ven afectadas. */
 try {
   importScripts("https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js");
   importScripts("https://www.gstatic.com/firebasejs/10.12.5/firebase-messaging-compat.js");
@@ -145,16 +144,16 @@ try {
 } catch (e) { /* sin FCM en fondo: la PWA sigue igual */ }
 
 /* ============ RECEPTOR PUSH CRUDO (v11) — SIN SDK ============
-   Independiente del handler onBackgroundMessage de arriba: escucha
-   el evento «push» directamente y muestra la notificación SIEMPRE.
-   Motivo: en iOS el SDK de Firebase no pintaba la notificación
-   (envíos FCM aceptados, token válido, permiso activo y nada en
-   pantalla). Lee el payload en JSON con respaldo a texto plano y
-   toma título/cuerpo de payload.notification o de payload.data
-   (title/body). Usa el MISMO ícono, el MISMO tag «ov-<seccion>» y
-   data.seccion que el handler del SDK: si el SDK también la
-   pintara, el mismo tag la reemplaza en vez de duplicarla; si no
-   la pinta, este listener garantiza que se muestre. */
+   Espejo de assets/sw.js: independiente del handler
+   onBackgroundMessage de arriba, escucha el evento «push»
+   directamente y muestra la notificación SIEMPRE (en iOS el SDK
+   no la pintaba). Lee el payload en JSON con respaldo a texto
+   plano y toma título/cuerpo de payload.notification o de
+   payload.data (title/body). Usa el MISMO ícono, el MISMO tag
+   «ov-<seccion>» y data.seccion que el handler del SDK: si el
+   SDK también la pintara, el mismo tag la reemplaza en vez de
+   duplicarla; si no la pinta, este listener garantiza que se
+   muestre. */
 self.addEventListener("push", function (event) {
   var payload = {};
   if (event.data) {
@@ -178,10 +177,9 @@ self.addEventListener("push", function (event) {
   );
 });
 
-/* Toque en la notificación: si ya hay una ventana de la app, se
-   enfoca y se le pasa la sección por postMessage (la página escucha
-   «ov-notif-nav»); si no, se abre la app con el hash #seccion=…,
-   que la página lee al arrancar y convierte en navegación. */
+/* Toque en la notificación: enfoca la ventana abierta y le pasa la
+   sección por postMessage («ov-notif-nav»); si no hay ventana,
+   abre la app con el hash #seccion=…, que la página lee al arrancar. */
 self.addEventListener("notificationclick", function (event) {
   event.notification.close();
   var data = event.notification.data || {};
