@@ -4,7 +4,16 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
     <meta name="color-scheme" content="light" />
-    <meta name="theme-color" content="#DCEFFA" />
+    <meta name="theme-color" content="#f4f4f5" />
+    <style>/* Fondo claro desde el PRIMER fotograma (corrección
+       2026-12-07, «pantalla negra ~3 s al abrir»): este estilo va
+       antes de cualquier script o carga, así el lienzo se pinta del
+       color de fondo de la app en cuanto el navegador parsea las
+       primeras líneas, sin esperar a los SDK ni a la hoja principal.
+       También cubre el fotograma de la recarga que dispara el
+       service worker al tomar el control con una versión nueva:
+       la página nueva nace clara, nunca negra. */
+    html,body{background:#f4f4f5}</style>
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -846,6 +855,11 @@
       .hoy-bar{margin-top:.6rem;height:10px;border-radius:999px;background:var(--surface-2);overflow:hidden}
       .hoy-bar>div{height:100%;border-radius:999px;background:var(--accent);transition:width .3s}
       .hoy-bar>div.full{background:#000}
+      /* Barra en estado de CARGA (sin datos reales todavía): una
+         porción que se desliza en bucle, para que la tarjeta diga
+         «estoy cargando» y no un 0 % falso. */
+      .hoy-bar.loading>div{background:var(--dim-2);animation:hoyBarLoad 1.15s ease-in-out infinite}
+      @keyframes hoyBarLoad{0%{transform:translateX(-110%)}100%{transform:translateX(290%)}}
       .hoy-progress-note{margin-top:.5rem;font-size:12.5px;font-weight:700;color:var(--dim)}
       .hoy-help{display:flex;align-items:center;gap:.5rem;border-radius:.75rem;background:var(--surface-2);padding:.65rem .8rem;font-size:12.5px;font-weight:700;color:#52525b;margin-bottom:1rem}
       .hoy-help svg{color:var(--accent);flex-shrink:0}
@@ -2771,6 +2785,19 @@
           topics: SEED_TOPICS.map(function(t){var c={};for(var k in t){if(k!=="docId")c[k]=t[k];}c.id=t.docId;return c;}),
           reportsResumen: [],
           orgLoaded: false,
+          /* «Datos reales ya llegaron»: el estado arranca con datos
+             de ejemplo (seed) cuyas fechas no son las de hoy, así que
+             pintar el tablero antes de la primera entrega REAL lo
+             muestra vacío falso («0 de 0», «Hoy no hay actividades»)
+             como si fuera el estado verdadero. Estas banderas las
+             enciende la primera entrega confiable de cada colección
+             central: una entrega con datos, o una entrega DEL
+             SERVIDOR aunque venga vacía. Una entrega vacía de la
+             copia local NO cuenta: la copia recién creada está vacía
+             y eso no dice nada del servidor. Mientras estén apagadas,
+             las vistas muestran «Cargando…», nunca ceros como reales. */
+          actsLoaded: false,
+          teamLoaded: false,
           datosEquipo: {},
           guiaDoc: null,
           buzon: [],
@@ -4465,7 +4492,7 @@
         var pill = $("livePill"), txt = $("liveText");
         if (!pill) return;
         pill.classList.remove("connecting","error");
-        if (status === "live") { txt.textContent = "En vivo · Sincronizado"; }
+        if (status === "live") { txt.textContent = label || "En vivo · Sincronizado"; }
         else if (status === "error") { pill.classList.add("error"); txt.textContent = "Sin conexión con Firestore"; }
         else { pill.classList.add("connecting"); txt.textContent = label || "Conectando en vivo…"; }
       }
@@ -4484,8 +4511,12 @@
            - la píldora dice «En vivo · Sincronizado» con la
              confirmación ESENCIAL: los dos centrales (equipo y
              actividades) activos y confirmados DEL SERVIDOR
-             (snap.metadata.fromCache === false), no con copias de la
-             caché local. Los secundarios (temas, reportes, buzón,
+             (snap.metadata.fromCache === false). Corrección
+             2026-12-07: si las centrales ya entregaron desde la
+             copia local, la píldora va en VERDE con la etiqueta
+             «En vivo · Actualizando…» mientras el servidor confirma
+             — el tablero en pantalla es válido y el ámbar prolongado
+             decía lo contrario (llegó a durar minutos). Los secundarios (temas, reportes, buzón,
              gastos) ya no retienen el verde ni la entrada: terminan
              de asentarse dentro de la app (corrección 2026-12-05:
              esperar a todos demoraba la entrada y podía dejar la
@@ -4640,11 +4671,20 @@
         /* Vigilante de canales colgados: una suscripción que lleva
            más de 30 s sin entregar ninguna respuesta y sin fallar
            tiene el canal colgado (vuelta de segundo plano, red móvil
-           inestable) y se reconstruye sola; igual una central que
-           lleva 45 s entregando solo copias de la caché local sin
-           confirmación del servidor. Sin esto, esa escucha quedaba
-           «esperando» el resto de la sesión: el punto nunca volvía
-           a verde aunque todo lo demás funcionara. */
+           inestable) y se reconstruye sola.
+           Corrección 2026-12-07 (ámbar de MINUTOS con el tablero ya
+           pintado): la segunda regla antigua —reconstruir a los
+           45 s una central que ya entregó datos de la copia local
+           pero aún no confirma el servidor— se fue a 180 s y es el
+           último recurso. Reconstruir una escucha SANA a los 45 s
+           rompía el canal justo cuando la confirmación venía en
+           camino (red lenta): cada reconstrucción volvía a empezar
+           la espera y el punto se quedaba en ámbar minutos, con los
+           datos ya en pantalla. Una escucha que ya entregó tiene el
+           canal vivo: el SDK reintenta por dentro y la confirmación
+           llega sola; solo si en 3 minutos no llega NADA del
+           servidor se reconstruye, por si el canal murió en silencio
+           después de entregar la copia. */
         if (!livePillBusy) {
           livePillBusy = true;
           try {
@@ -4652,7 +4692,7 @@
               var L = liveListeners[n];
               if (!L || L.state === "denied") return;
               if (L.state === "wait" && L.waitAt && now - L.waitAt > 30000) liveRestart(n);
-              else if (L.core && L.state === "ok" && !L.serverOk && L.waitAt && now - L.waitAt > 45000) liveRestart(n);
+              else if (L.core && L.state === "ok" && !L.serverOk && L.waitAt && now - L.waitAt > 180000) liveRestart(n);
             });
           } catch(e) { console.error(e); }
           livePillBusy = false;
@@ -4665,14 +4705,26 @@
            actualizada, y es lo que libera la entrada (ver el cierre
            de esta función): los secundarios (temas, reportes, buzón,
            gastos) ya no demoran el verde ni la entrada; terminan de
-           asentarse dentro de la app, sin bloquear a nadie. */
+           asentarse dentro de la app, sin bloquear a nadie.
+           Corrección 2026-12-07: «esencial» ya no es la única forma
+           de verde. Con la copia local activa, una central que ya
+           ENTREGÓ datos (aunque sean de la copia) deja el tablero
+           válido en pantalla: eso se marca con corePending en falso
+           y el punto pasa a verde «Actualizando…» mientras el
+           servidor confirma (ver el cierre). Antes, sin serverOk el
+           punto se quedaba en ÁMBAR aunque el tablero estuviera
+           completo en pantalla — y en una red lenta eso duró
+           MINUTOS, con la persona mirando sus datos y un punto que
+           decía que no llegaban. */
         var coreSynced = true;
+        var corePending = false;
         names.forEach(function(n){
           var L = liveListeners[n];
           if (!L) return;
           if (L.state === "denied") return; /* fuera del cálculo: el servidor respondió, solo que ese rol no lee esa colección */
           if (L.core) coreActive++;
           if (L.core && L.serverOk) coreServerOk = true;
+          if (L.core && L.state !== "ok") corePending = true;
           if (L.core && (L.state !== "ok" || !L.serverOk)) coreSynced = false;
           if (L.state === "down") {
             anyDown = true; allLive = false;
@@ -4706,7 +4758,15 @@
            que la persona vea el ámbar por ellos. El rojo sigue
            exigiendo una central rota de verdad (coreBroken). */
         var essentialLive = coreActive > 0 && coreSynced;
+        /* Tablero válido en pantalla: TODAS las centrales ya
+           entregaron (copia local o servidor). El punto va en verde
+           con la etiqueta «Actualizando…» hasta que el servidor
+           confirme, y la compuerta se libera igual que con el verde
+           pleno: la persona entra con su tablero y la confirmación
+           termina por detrás, sin minutos de ámbar engañoso. */
+        var boardReady = coreActive > 0 && !corePending;
         if (essentialLive) setLiveStatus("live");
+        else if (boardReady) setLiveStatus("live", "En vivo · Actualizando…");
         else if (coreBroken) setLiveStatus("error");
         else if (anyDown) setLiveStatus("connecting", "Reconectando…");
         else setLiveStatus("connecting");
@@ -4781,8 +4841,21 @@
              privado o varias pestañas en conflicto), se sigue sin
              copia y la app funciona como antes. Debe activarse ANTES
              de cualquier lectura o listener de Firestore: por eso va
-             aquí, en el arranque, apenas creada la app de Firebase. */
-          try { var fsBoot = firebase.firestore(); if (fsBoot && fsBoot.enablePersistence) { var ppBoot = fsBoot.enablePersistence({ synchronizeTabs: true }); if (ppBoot && ppBoot.catch) ppBoot.catch(function(){}); } } catch(e) {}
+             aquí, en el arranque, apenas creada la app de Firebase.
+             Corrección 2026-12-07 (ámbar de MINUTOS en la primera
+             apertura): synchronizeTabs queda en FALSE. Con varias
+             pestañas, la copia se comparte por elección de un
+             «principal» entre instancias; si el principal es una
+             instancia zombie (p. ej. la página que el service worker
+             acababa de reemplazar con su recarga), la instancia nueva
+             espera como secundaria y la confirmación del servidor se
+             demora minutos. El uso real es UNA app por persona en SU
+             teléfono: pestaña única es la configuración simple y
+             rápida. Si otra instancia ya tuviera la copia tomada, la
+             promesa se rechaza y esta instancia sigue SIN copia pero
+             con listeners directos al servidor (confirmación más
+             rápida, no más lenta). */
+          try { var fsBoot = firebase.firestore(); if (fsBoot && fsBoot.enablePersistence) { var ppBoot = fsBoot.enablePersistence({ synchronizeTabs: false }); if (ppBoot && ppBoot.catch) ppBoot.catch(function(){}); } } catch(e) {}
           if (typeof firebase.auth === "function") { auth = firebase.auth(); initAuth(); }
           else setGateError("El acceso no se cargó. Recarga la página e inténtalo de nuevo.");
         } catch(e) { console.error(e); setGateError("No se pudo iniciar el acceso. Recarga la página."); }
@@ -4813,9 +4886,14 @@
               q = q.where("member_id", "==", mine != null ? mine : -1);
             }
             return q.onSnapshot(function(snap){
+              /* Misma regla que en equipo: la bandera de «datos
+                 reales» se enciende con una entrega con datos o con
+                 una entrega del servidor; la copia local vacía de la
+                 primera apertura no cuenta ni dispara semillas. */
+              if (!snap.empty || !snap.metadata.fromCache) state.actsLoaded = true;
               if (snap.empty) {
                 if (isAdmin()) {
-                  seedCollection("actividades", SEED_ACTIVITIES, function(s){ return { title:s.title, detail:s.detail, member_id:s.member_id, date:s.date, place:s.place, deliverable:s.deliverable, status:s.status, priority:s.priority }; });
+                  if (!snap.metadata.fromCache) seedCollection("actividades", SEED_ACTIVITIES, function(s){ return { title:s.title, detail:s.detail, member_id:s.member_id, date:s.date, place:s.place, deliverable:s.deliverable, status:s.status, priority:s.priority }; });
                 } else {
                   state.activities = [];
                 }
@@ -4838,8 +4916,15 @@
           function subscribeEquipo(){
             return db.collection("equipo").onSnapshot(function(snap){
               listenersReady++;
+              /* Entrega confiable: con datos, o del servidor aunque
+                 venga vacía. Una entrega vacía de la copia local (la
+                 primera apertura la trae vacía) no enciende la
+                 bandera ni dispara semillas: la copia vacía no dice
+                 que el servidor esté vacío, y sembrar desde ella
+                 ESCRIBIRÍA los datos de ejemplo sobre la base real. */
+              if (!snap.empty || !snap.metadata.fromCache) state.teamLoaded = true;
               if (snap.empty) {
-                seedCollection("equipo", SEED_MEMBERS, function(s){ return { orden:s.orden, name:s.name, role:s.role, color:s.color }; });
+                if (!snap.metadata.fromCache) seedCollection("equipo", SEED_MEMBERS, function(s){ return { orden:s.orden, name:s.name, role:s.role, color:s.color }; });
               } else {
                 var arr = [];
                 snap.forEach(function(d){ var v=d.data(); arr.push({ id:d.id, orden:v.orden!=null?v.orden:999, name:canonicalMemberName(v.name||""), role:v.role||"", color:v.color||"#0A0A0A" }); });
@@ -4855,7 +4940,7 @@
 
           boardUnsubs.push(db.collection("objetivos").onSnapshot(function(snap){
             if (snap.empty) {
-              seedCollection("objetivos", SEED_OBJECTIVES, function(s){ return { title:s.title, detail:s.detail, due_date:s.due_date, progress:s.progress, status:s.status, project:s.project||"" }; });
+              if (!snap.metadata.fromCache) seedCollection("objetivos", SEED_OBJECTIVES, function(s){ return { title:s.title, detail:s.detail, due_date:s.due_date, progress:s.progress, status:s.status, project:s.project||"" }; });
             } else {
               var arr = [];
               snap.forEach(function(d){ var v=d.data(); arr.push({ id:d.id, title:v.title||"", detail:v.detail||"", due_date:v.due_date||"", progress:v.progress!=null?Number(v.progress):0, status:v.status||"activo", project:v.project||v.proyecto||v.project_name||"" }); });
@@ -4870,7 +4955,7 @@
           function subscribeTemas(){
             return db.collection("temas").onSnapshot(function(snap){
               if (snap.empty) {
-                seedCollection("temas", SEED_TOPICS, function(s){ return { title:s.title, detail:s.detail, pinned:!!s.pinned }; });
+                if (!snap.metadata.fromCache) seedCollection("temas", SEED_TOPICS, function(s){ return { title:s.title, detail:s.detail, pinned:!!s.pinned }; });
               } else {
                 var arr = [];
                 snap.forEach(function(d){ var v=d.data(); arr.push({ id:d.id, title:v.title||"", detail:v.detail||"", pinned:!!v.pinned }); });
@@ -4887,7 +4972,11 @@
 
           boardUnsubs.push(db.collection("config").doc("frase").onSnapshot(function(docSnap){
             if (!docSnap.exists) {
-              if (!seedAttempted["frase"] && db && canEdit()) {
+              /* Sembrar solo si el SERVIDOR confirma que el documento
+                 no existe: una lectura de la copia local recién
+                 creada dice «no existe» de todo, y sembrar desde
+                 ella sobrescribiría la frase real de la base. */
+              if (!docSnap.metadata.fromCache && !seedAttempted["frase"] && db && canEdit()) {
                 seedAttempted["frase"]=true;
                 var seedMap = {};
                 for (var sk in FIXED_MONTH_PHRASES) seedMap[sk] = FIXED_MONTH_PHRASES[sk];
@@ -6019,13 +6108,26 @@
         var todayActs = (isAdmin() && memberFilter != null) ? allToday.filter(function(a){ return a.member_id === memberFilter; }) : allToday;
         var done = todayActs.filter(function(a){ return a.status === "completada"; }).length;
         var pct = todayActs.length ? Math.round(done / todayActs.length * 100) : 0;
-        var aviso = isAdmin()
+        /* Sin datos reales todavía no hay aviso que mostrar: el
+           estado de ejemplo daría recordatorios falsos. */
+        var aviso = !state.actsLoaded ? [] : (isAdmin()
           ? todayActs.filter(function(a){ return !isClosedAct(a); })
-          : unmarkedActionable();
+          : unmarkedActionable());
         var fullName = myCanonicalName() || (currentProfile ? currentProfile.name : "");
         var h = '<section aria-label="Hoy">' + xmasSnowHTML() + '<div class="hoy-greet inicio-greet"><h2 class="inicio-hola">Hola, ' + esc(fullName) + '</h2><p class="inicio-sub">¡Qué bueno verte de nuevo!</p></div>';
         h += inicioCarouselHTML();
-        h += '<div class="hoy-progress"><div class="hoy-progress-top"><span>' + (isAdmin() ? "Actividades del equipo hoy" : "Tus actividades de hoy") + "</span><strong>" + done + " de " + todayActs.length + '</strong></div><div class="hoy-bar"><div class="' + (pct === 100 && todayActs.length ? "full" : "") + '" style="width:' + pct + '%"></div></div><p class="hoy-progress-note">' + (todayActs.length ? "Progreso del día: " + pct + "% completado." : "Hoy no hay actividades programadas.") + "</p></div>";
+        /* Sin la primera entrega REAL de actividades, la tarjeta se
+           pinta en CARGA («Cargando tu planificación…», barra en
+           movimiento): NUNCA «0 de 0» ni «Hoy no hay actividades»
+           como si fueran el estado verdadero. Es lo que se vio el
+           2026-12-07 durante minutos en la primera apertura con la
+           copia local: el estado inicial es de ejemplo (sus fechas
+           no caen en hoy) y la tarjeta lo presentaba como real. */
+        if (!state.actsLoaded) {
+          h += '<div class="hoy-progress"><div class="hoy-progress-top"><span>' + (isAdmin() ? "Actividades del equipo hoy" : "Tus actividades de hoy") + '</span><strong>…</strong></div><div class="hoy-bar loading"><div style="width:36%"></div></div><p class="hoy-progress-note">Cargando tu planificación…</p></div>';
+        } else {
+          h += '<div class="hoy-progress"><div class="hoy-progress-top"><span>' + (isAdmin() ? "Actividades del equipo hoy" : "Tus actividades de hoy") + "</span><strong>" + done + " de " + todayActs.length + '</strong></div><div class="hoy-bar"><div class="' + (pct === 100 && todayActs.length ? "full" : "") + '" style="width:' + pct + '%"></div></div><p class="hoy-progress-note">' + (todayActs.length ? "Progreso del día: " + pct + "% completado." : "Hoy no hay actividades programadas.") + "</p></div>";
+        }
         if (aviso.length > 0) {
           h += '<div class="reminder-banner" role="note"><span class="rb-ico">' + icon("bell", 17) + '</span><div class="rb-body"><p class="rb-title">' + (isAdmin() ? "Actividades de hoy sin cerrar" : "Recuerda marcar como completa tu actividad") + '</p><p class="rb-text">' + (isAdmin()
             ? "Quedan " + aviso.length + (aviso.length === 1 ? " actividad de hoy" : " actividades de hoy") + " sin marcar como Completada o No Completado."
@@ -6053,10 +6155,12 @@
         var wDone = wa.filter(function(a){ return a.status === "completada"; }).length;
         var wPct = wa.length ? Math.round(wDone / wa.length * 100) : 0;
         var h = '<section aria-label="Panel"><div class="sec-head"><h2>' + secBadge("chart", true) + "Panel</h2></div>";
+        /* Sin datos reales todavía, los KPI de hoy/semana muestran
+           «…» en vez de ceros calculados desde el estado de ejemplo. */
         h += '<div class="kpi-grid">'
-          + '<div class="kpi"><p class="num' + (sinMarcarHoy.length ? " red" : "") + '">' + sinMarcarHoy.length + '</p><p class="lbl">Sin marcar hoy</p></div>'
+          + '<div class="kpi"><p class="num' + (state.actsLoaded && sinMarcarHoy.length ? " red" : "") + '">' + (state.actsLoaded ? sinMarcarHoy.length : "…") + '</p><p class="lbl">Sin marcar hoy</p></div>'
           + '<div class="kpi"><p class="num' + (abiertos.length ? " red" : "") + '">' + abiertos.length + '</p><p class="lbl">Reportes abiertos</p></div>'
-          + '<div class="kpi"><p class="num">' + wPct + '%</p><p class="lbl">Cumplimiento de la semana</p></div></div>';
+          + '<div class="kpi"><p class="num">' + (state.actsLoaded ? wPct + "%" : "…") + '</p><p class="lbl">Cumplimiento de la semana</p></div></div>';
         if (!markHourReached()) h += '<div class="hoy-help">' + icon("clock", 15) + "<span>El marcado de hoy se abre a las 18:00.</span></div>";
         /* Quién no ha marcado hoy */
         h += '<div class="sec-head"><h2>' + secBadge("users") + "Quién no ha marcado hoy</h2></div>";
@@ -6069,7 +6173,7 @@
           alguien = true;
           h += '<div class="panel-row">' + avatar(m, 34) + '<span class="pr-main"><strong>' + esc(m.name) + '</strong></span><span class="panel-count">' + n + (n === 1 ? " sin marcar" : " sin marcar") + "</span></div>";
         });
-        if (!alguien) h += '<p style="font-size:13.5px;font-weight:600;color:var(--dim);margin:-.5rem 0 1.25rem">' + (todayAll.length ? "Todas las actividades de hoy ya están marcadas." : "Hoy no hay actividades programadas.") + "</p>";
+        if (!alguien) h += '<p style="font-size:13.5px;font-weight:600;color:var(--dim);margin:-.5rem 0 1.25rem">' + (!state.actsLoaded ? "Cargando la planificación de hoy…" : (todayAll.length ? "Todas las actividades de hoy ya están marcadas." : "Hoy no hay actividades programadas.")) + "</p>";
         /* Reportes abiertos por gravedad */
         h += '<div class="sec-head" style="margin-top:1.75rem"><h2>' + secBadge("report", true) + "Reportes abiertos por gravedad</h2></div>";
         REPORT_GRAVEDADES.slice().reverse().forEach(function(g){
@@ -6895,6 +6999,16 @@
         var h = '<section aria-label="Hoy">' + xmasSnowHTML() + '<div class="hoy-greet inicio-greet"><h2 class="inicio-hola">Hola, ' + esc(fullName) + '</h2><p class="inicio-sub">¡Qué bueno verte de nuevo!</p></div>';
         h += inicioCarouselHTML();
         if (isAdmin()) {
+          /* Sin datos reales todavía: estado de carga, nunca KPIs
+             en cero calculados desde los datos de ejemplo. */
+          if (!state.actsLoaded) {
+            h += '<div class="hoy-progress"><div class="hoy-progress-top"><span>Actividades del equipo hoy</span><strong>…</strong></div><div class="hoy-bar loading"><div style="width:36%"></div></div><p class="hoy-progress-note">Cargando tu planificación…</p></div>';
+            h += '<p class="pixel-signature">PixelAndina</p></section>';
+            main.innerHTML = h;
+            bindGoto(main);
+            bindInicioCarousel(main);
+            return;
+          }
           var allToday = state.activities.filter(function(a){ return a.date === TODAY; });
           var doneT = allToday.filter(function(a){ return a.status === "completada"; }).length;
           var sinMarcar = allToday.filter(function(a){ return !isClosedAct(a); });
@@ -6952,13 +7066,22 @@
         var todayActs = visibleActivities().filter(function(a){ return a.date === TODAY; });
         var done = todayActs.filter(function(a){ return a.status === "completada"; }).length;
         var pct = todayActs.length ? Math.round(done / todayActs.length * 100) : 0;
-        var aviso = unmarkedActionable();
-        h += '<div class="hoy-progress"><div class="hoy-progress-top"><span>Tus actividades de hoy</span><strong>' + done + " de " + todayActs.length + '</strong></div><div class="hoy-bar"><div class="' + (pct === 100 && todayActs.length ? "full" : "") + '" style="width:' + pct + '%"></div></div><p class="hoy-progress-note">' + (todayActs.length ? "Progreso del día: " + pct + "% completado." : "Hoy no hay actividades programadas.") + "</p></div>";
+        var aviso = !state.actsLoaded ? [] : unmarkedActionable();
+        /* Misma regla que en la app: sin datos reales, tarjeta en
+           carga y nada de «0 de 0» ni «día de descanso» falsos. */
+        if (!state.actsLoaded) {
+          h += '<div class="hoy-progress"><div class="hoy-progress-top"><span>Tus actividades de hoy</span><strong>…</strong></div><div class="hoy-bar loading"><div style="width:36%"></div></div><p class="hoy-progress-note">Cargando tu planificación…</p></div>';
+        } else {
+          h += '<div class="hoy-progress"><div class="hoy-progress-top"><span>Tus actividades de hoy</span><strong>' + done + " de " + todayActs.length + '</strong></div><div class="hoy-bar"><div class="' + (pct === 100 && todayActs.length ? "full" : "") + '" style="width:' + pct + '%"></div></div><p class="hoy-progress-note">' + (todayActs.length ? "Progreso del día: " + pct + "% completado." : "Hoy no hay actividades programadas.") + "</p></div>";
+        }
         if (aviso.length > 0) {
           h += '<div class="reminder-banner" role="note"><span class="rb-ico">' + icon("bell", 17) + '</span><div class="rb-body"><p class="rb-title">Recuerda marcar como completa tu actividad</p><p class="rb-text">Tienes ' + aviso.length + (aviso.length === 1 ? " actividad" : " actividades") + ' sin marcar. En cada tarjeta elige <strong>Completado</strong> o <strong>No Completado</strong>.</p></div><span class="rb-count">' + aviso.length + " sin marcar</span></div>";
         }
         h += '<button type="button" class="btn-red hoy-report-btn" data-goto="reporte">' + icon("report", 16, 2.2) + "Reportar una novedad</button>";
-        if (!todayActs.length) {
+        if (!state.actsLoaded) {
+          /* En carga: ni el «día de descanso» ni tarjetas del estado
+             de ejemplo; la lista real llega con la primera entrega. */
+        } else if (!todayActs.length) {
           h += emptyHTML("sun", "Hoy no hay actividades", "No tienes actividades programadas para hoy. ¡Día de descanso!", true);
         } else {
           h += '<div class="grid-2">';
@@ -11663,11 +11786,16 @@
         /* Rediseño web: barra lateral y encabezado se repintan con la
            vista final (algunas vistas corrigen `view` al renderizar). */
         if (WEB_MODE) renderWebChrome();
-        /* Si el tablero ya pintó datos reales (del servidor o de la
-           copia local guardada), la compuerta de sincronización se
-           libera: la app entra con lo que hay y sigue sincronizando
-           por detrás, sin tapar la pantalla con «Sin conexión». */
-        try { if (window.__syncGateHasContent && ((state.activities && state.activities.length) || (state.members && state.members.length))) window.__syncGateHasContent(); } catch(e) {}
+        /* Si el tablero ya recibió datos REALES (del servidor o de
+           la copia local guardada), la compuerta de sincronización
+           se libera: la app entra con lo que hay y sigue
+           sincronizando por detrás, sin tapar la pantalla con «Sin
+           conexión». OJO: la condición son las banderas actsLoaded /
+           teamLoaded, NO el largo de los arreglos: el estado arranca
+           con datos de EJEMPLO (seed) de largo mayor que cero, y
+           liberar la compuerta por ellos dejaba entrar a un tablero
+           que aún no era el real. */
+        try { if (window.__syncGateHasContent && (state.actsLoaded || state.teamLoaded)) window.__syncGateHasContent(); } catch(e) {}
       }
       /* El encabezado ya no lleva flechas de semana ni botón «Hoy»:
          el cambio entre esta semana y la próxima se hace con las

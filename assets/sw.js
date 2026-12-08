@@ -1,4 +1,13 @@
-/* Virtual Office Formación — Service Worker (PWA) — v17
+/* Virtual Office Formación — Service Worker (PWA) — v18
+   v18: corrección de la primera apertura con copia local —
+   fondo claro desde el primer fotograma (nada de pantalla
+   negra al abrir), el Inicio ya no pinta «0 de 0» falso
+   mientras carga (muestra «Cargando tu planificación…»), el
+   punto pasa a verde con los datos de la copia sin minutos de
+   ámbar, la persistencia de Firestore va en pestaña única y
+   las semillas ya no se disparan desde entregas de la copia
+   local. Sube la caché (v17 → v18) para que los teléfonos
+   tomen el arreglo en la próxima apertura.
    v17: publicación en GitHub Pages con «Por facilitador» en
    Semana, «Locales visitados» en Gastos, apertura con la copia
    local de Firestore (la app entra con lo guardado y sincroniza
@@ -46,7 +55,7 @@
      los datos en vivo siempre vienen de la red. */
 "use strict";
 
-var CACHE_NAME = "formacion-pwa-v17";
+var CACHE_NAME = "formacion-pwa-v18";
 var PAGE_URL = "../index.html";
 var CORE_ASSETS = [
   "../",
