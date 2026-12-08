@@ -1,4 +1,12 @@
-/* Virtual Office Formación — Service Worker (PWA) — v18
+/* Virtual Office Formación — Service Worker (PWA) — v19
+   v19: endurecimiento para uso concurrente del equipo (10+
+   personas a la vez): las escuchas de Seguimiento y de
+   Mensajes se re-suscriben solas con espera creciente si caen
+   (una escucha muerta ya no congela el apartado hasta
+   recargar), y al cerrar sesión el estado de suscripción de
+   Seguimiento/Mensajes se reinicia de verdad (antes, al
+   reingresar sin recargar, Seguimiento quedaba congelado con
+   los datos de la sesión anterior). Sube la caché (v18 → v19).
    v18: corrección de la primera apertura con copia local —
    fondo claro desde el primer fotograma (nada de pantalla
    negra al abrir), el Inicio ya no pinta «0 de 0» falso
@@ -46,7 +54,7 @@
      los datos en vivo siempre vienen de la red. */
 "use strict";
 
-var CACHE_NAME = "formacion-pwa-v18";
+var CACHE_NAME = "formacion-pwa-v19";
 var CORE_ASSETS = [
   "./",
   "./index.html",

@@ -4806,6 +4806,30 @@
         boardStarted = false;
         actListenerStarted = false;
         liveBoardStartAt = 0;
+        /* Seguimiento y Mensajes guardan su «ya suscrito» en su
+           propio estado (seg.started / las suscripciones de msg):
+           hay que reiniciarlo AQUÍ, con la sesión. Sus escuchas
+           acaban de morir con boardUnsubs, pero sin este reinicio
+           subscribeSeguimiento se rendía al reingresar («ya
+           arrancó») y Seguimiento quedaba congelado con los datos
+           de la sesión anterior hasta recargar la app; y un
+           reintento de Mensajes pendiente podía despertar dentro de
+           la sesión de OTRA cuenta. */
+        try {
+          if (typeof seg !== "undefined" && seg) {
+            if (seg.retryTimers) { for (var rk in seg.retryTimers) clearTimeout(seg.retryTimers[rk]); seg.retryTimers = {}; }
+            seg.started = false; seg.loaded = false; seg.error = false;
+          }
+        } catch(e) {}
+        try {
+          if (typeof msg !== "undefined" && msg) {
+            if (msg.retryTimer) { clearTimeout(msg.retryTimer); msg.retryTimer = null; }
+            msg.retryWait = 5000;
+            msg.loaded = false; msg.error = false; msg.chats = [];
+            if (msg.unsubMsgs) { try { msg.unsubMsgs(); } catch(e) {} msg.unsubMsgs = null; }
+            msg.openUid = null;
+          }
+        } catch(e) {}
         setLiveStatus("connecting");
       }
       function toast(msg, isErr){
@@ -9528,6 +9552,7 @@
       ];
       var SEG_CATS = { operativo: "Trabajador Operativo", lider: "Líder", zonal: "Zonal" };
       var seg = { started: false, loaded: false, error: false,
+        retryTimers: {},
         config: { min_nota: 70, control_uid: "" },
         locales: [], formadores: [], scopes: [], personas: [], evals: {},
         visitas: [], controles: [], notas: [], alertas: [] };
@@ -10393,17 +10418,61 @@
           if (view.indexOf("seg") === 0 || view === "orgformacion") render();
           else { try { renderWebChrome(); } catch (e) {} try { renderDrawer(); } catch (e) {} }
         }
+        /* Re-suscripción con espera creciente ante error: una
+           escucha de Firestore que cae en su callback de error queda
+           MUERTA (el SDK no la reintenta) y, sin esto, un corte de
+           red dejaba Seguimiento congelado con datos viejos el resto
+           de la sesión — con 10+ personas entrando y saliendo, eso
+           era cuestión de tiempo. Si la colección ya había entregado,
+           la vista sigue con la última copia mientras la escucha
+           vuelve; el aviso de error (seg.error) solo se levanta
+           cuando aún no hay NADA cargado. Los temporizadores se
+           apagan al cerrar sesión (teardownLive resetea seg). */
         function sub(coll, fn){
-          boardUnsubs.push(db.collection(coll).onSnapshot(function(snap){
-            var arr = [];
-            snap.forEach(function(d){ var v = d.data(); v.id = d.id; arr.push(v); });
-            fn(arr); seg.loaded = true; after();
-          }, function(err){ console.error(err); seg.error = true; after(); }));
+          var delay = 5000;
+          function arm(){
+            var un = db.collection(coll).onSnapshot(function(snap){
+              var arr = [];
+              snap.forEach(function(d){ var v = d.data(); v.id = d.id; arr.push(v); });
+              delay = 5000;
+              fn(arr); seg.loaded = true; seg.error = false; after();
+            }, function(err){
+              console.error(err);
+              try { un(); } catch(e) {}
+              if (!seg.loaded) { seg.error = true; after(); }
+              if (seg.retryTimers[coll]) clearTimeout(seg.retryTimers[coll]);
+              seg.retryTimers[coll] = setTimeout(function(){
+                if (!seg.started || !boardStarted) return;
+                arm();
+              }, delay);
+              delay = Math.min(delay * 2, 60000);
+            });
+            boardUnsubs.push(un);
+          }
+          arm();
         }
-        boardUnsubs.push(db.collection("seg_config").doc("general").onSnapshot(function(d){
-          if (d.exists) { var v = d.data(); seg.config = { min_nota: v.min_nota != null ? Number(v.min_nota) : 70, control_uid: v.control_uid || "" }; }
-          seg.loaded = true; after();
-        }, function(err){ console.error(err); seg.error = true; }));
+        (function(){
+          var delay = 5000;
+          function arm(){
+            var un = db.collection("seg_config").doc("general").onSnapshot(function(d){
+              delay = 5000;
+              if (d.exists) { var v = d.data(); seg.config = { min_nota: v.min_nota != null ? Number(v.min_nota) : 70, control_uid: v.control_uid || "" }; }
+              seg.loaded = true; seg.error = false; after();
+            }, function(err){
+              console.error(err);
+              try { un(); } catch(e) {}
+              if (!seg.loaded) seg.error = true;
+              if (seg.retryTimers["seg_config"]) clearTimeout(seg.retryTimers["seg_config"]);
+              seg.retryTimers["seg_config"] = setTimeout(function(){
+                if (!seg.started || !boardStarted) return;
+                arm();
+              }, delay);
+              delay = Math.min(delay * 2, 60000);
+            });
+            boardUnsubs.push(un);
+          }
+          arm();
+        })();
         sub("seg_locales", function(a){ seg.locales = a.sort(function(x, y){ return String(x.nombre || "").localeCompare(String(y.nombre || ""), "es"); }); });
         sub("seg_formadores", function(a){ seg.formadores = a; });
         sub("seg_asignaciones", function(a){ seg.scopes = a; });
@@ -13141,6 +13210,7 @@
            msgsLoaded && !msgsError && cero mensajes (2026-12-05). */
         msgsLoaded: false, msgsError: false,
         openUid: null, unsubMsgs: null, unsubs: [],
+        retryTimer: null, retryWait: 5000,
         filter: "todos", query: "", cita: null,
         panel: "", /* "" | "emojis" | "stickers" */
         reactFor: null, draft: ""
@@ -13220,8 +13290,26 @@
             snap.forEach(function(d){ var v = d.data(); v.id = d.id; arr.push(v); });
             arr.sort(function(a, b){ return String(b.ultimo_ts || "") < String(a.ultimo_ts || "") ? -1 : String(b.ultimo_ts || "") > String(a.ultimo_ts || "") ? 1 : 0; });
             msg.chats = arr; msg.loaded = true; msg.error = false;
+            msg.retryWait = 5000;
             msgAfterChats();
-          }, function(err){ console.error(err); msg.error = true; msg.loaded = true; if (view === "mensajes") render(); });
+          }, function(err){
+            console.error(err);
+            msg.error = true; msg.loaded = true;
+            if (view === "mensajes") render();
+            /* La escucha caída no se reintenta sola (el SDK la da
+               por muerta): se re-suscribe con espera creciente para
+               que Mensajes se recupere sin recargar la app. El
+               temporizador se apaga al cerrar sesión (teardownLive)
+               y el guardia de sesión evita despertar en otra cuenta. */
+            if (msg.retryTimer) clearTimeout(msg.retryTimer);
+            var wait = msg.retryWait || 5000;
+            msg.retryWait = Math.min(wait * 2, 60000);
+            msg.retryTimer = setTimeout(function(){
+              msg.retryTimer = null;
+              if (!db || !currentUser || !boardStarted) return;
+              subscribeMensajes();
+            }, wait);
+          });
           msg.unsubs.push(un);
           boardUnsubs.push(un);
         } catch (e) { console.error(e); msg.error = true; msg.loaded = true; }
