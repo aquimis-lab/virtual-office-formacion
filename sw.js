@@ -1,4 +1,4 @@
-/* Virtual Office Formación — Service Worker (PWA) — v20 UX 2026-12-10
+/* Virtual Office Formación — Service Worker (PWA) — v21 observaciones y Feedback 2026-12-10
    v19: endurecimiento para uso concurrente del equipo (10+
    personas a la vez): las escuchas de Seguimiento y de
    Mensajes se re-suscriben solas con espera creciente si caen
@@ -54,7 +54,7 @@
      los datos en vivo siempre vienen de la red. */
 "use strict";
 
-var CACHE_NAME = "formacion-pwa-v20";
+var CACHE_NAME = "formacion-pwa-v21";
 var CORE_ASSETS = [
   "./",
   "./index.html",

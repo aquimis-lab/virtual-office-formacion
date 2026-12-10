@@ -2324,6 +2324,76 @@
       .ux-warn{background:#fff7e6;border:1px solid #d97706;color:#5c2e00;border-radius:14px;padding:12px 14px;margin:0 0 12px;font-size:14px}
       @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}.xmas-snow{display:none!important}}
       @media (max-width:520px){.sgx-row,.sgx-prow,.gs-row{flex-wrap:wrap}.kpi-grid,.kpi-grid.four{grid-template-columns:repeat(2,minmax(0,1fr))!important}.web-table-wrap{overflow-x:auto}body{overflow-x:hidden}}
+      /* ===== PARCHE A 2026-12-10: inicio / filtros / perfil =====
+         Una sola linea bajo la barra: la de .hero-outer (app) o
+         .wtop (web). La segunda era el border-top de la frase,
+         que vivia SOBRE el contenido; ahora la frase va al pie
+         del Inicio (ovPlacePhrase), como decia su propio CSS. */
+      .inicio-greet{margin-bottom:.75rem}
+      .inicio-car{margin:0 0 1rem}
+      .ov-filter{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;margin:0 0 .9rem;max-width:34rem}
+      .ov-filter-lbl{font-size:13px;font-weight:800;color:var(--dim);white-space:nowrap}
+      .ov-filter-sel{flex:1 1 12rem;min-width:0;max-width:100%;min-height:48px;border:1.5px solid var(--border);border-radius:12px;background:#fff;color:var(--ink);font-family:inherit;font-weight:700;padding:.55rem .7rem}
+      .ov-filter-row{display:flex;align-items:flex-end;gap:.6rem;flex-wrap:wrap;margin:0 0 .9rem}
+      .ov-filter-row .ov-filter{flex:1 1 16rem;margin:0}
+      .ov-filter-csv{flex:none;font-size:13px}
+      .ov-perfil-sec{margin-top:1.4rem}
+      /* ===== fin PARCHE A ===== */
+    </style>
+    <style id="obs20261210-b">
+      /* B: cuerpo ancho completo; acciones al pie (o icono en el encabezado);
+         título/subtítulo siempre en bloque; estados juntos; sin desborde. */
+      .sgx-main,.sgx-prow .sgx-main,.sgx-main.stack{display:block;flex:none;width:100%;min-width:0}
+      .sgx-name,.sgx-sub,.ct-name,.ct-sub,.ct-num,.hist-title,.hist-brief,.org-node-name,.org-node-sub,.org-loc-name,.org-loc-sub,.gs-name,.gs-sub,.kb-meta,.bh-main strong{display:block;overflow-wrap:break-word}
+      .sgx-sub{margin-top:.3rem}.sgx-main>.sgx-pill{margin:.4rem .35rem .1rem 0;vertical-align:top}
+      .sgx-row,.sgx-prow{display:flex;flex-direction:column;align-items:stretch;gap:.65rem}
+      .sgx-row>:not(.sgx-main),.sgx-prow>:not(.sgx-main){align-self:flex-start;max-width:100%}
+      .sgx-row>span:not(.sgx-main),.sgx-prow>span:not(.sgx-main){display:flex!important;flex-direction:row!important;flex-wrap:wrap;align-items:center;gap:.5rem!important}
+      .sgx-valpills,.b-states{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin-top:.45rem}
+      .sgx-pill{white-space:normal;text-align:center}
+      .b-eval{display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:center;justify-content:space-between;margin-top:.65rem;padding:.65rem .75rem;border-radius:12px;background:var(--surface-2)}
+      .b-eval>span{min-width:min(13rem,100%);flex:1}.b-eval b{display:block}.b-eval small{display:block;font-size:14px!important;color:var(--dim);font-weight:600}
+      .b-score{font-family:var(--font-display);font-size:2rem;line-height:1;white-space:nowrap}.b-score small{display:inline;font-size:1rem!important;color:var(--dim)}
+      .b-author,.b-person{display:block;margin-top:.55rem;padding:.55rem .7rem;border-left:4px solid var(--accent);border-radius:8px;background:var(--accent-soft);font-size:14px;font-weight:650;overflow-wrap:break-word}
+      .b-obs{display:block;margin-top:.55rem;padding:.65rem .75rem;border:1px solid var(--border);border-radius:12px;font-size:14px;line-height:1.5;overflow-wrap:break-word;white-space:pre-line}
+      .b-obs b{display:block}
+      .sgx-kpirow{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr));gap:.6rem}
+      .sgx-kpirow .k{min-width:0;padding:.7rem;border-radius:12px;background:var(--surface-2);overflow-wrap:break-word}
+      .sgx-kpirow .k b{display:block;margin-top:.2rem;overflow-wrap:break-word}
+      .kpi-grid,.kpi-grid.four{grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr))!important}
+      .kpi{min-width:0;overflow-wrap:break-word}
+      .sgx-card div[style*="justify-content:space-between"]{flex-wrap:wrap;align-items:flex-start}
+      .sgx-card div[style*="justify-content:space-between"]>*{min-width:0;overflow-wrap:break-word}
+      .sgx-gates{grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr))}
+      .sgx-gate,.sgx-card,.sgx-loccard{min-width:0;overflow-wrap:break-word}
+      .sgx-lochead{gap:.6rem}.sgx-locinfo{flex:1 1 11rem;min-width:min(11rem,100%)}
+      .sgx-yn,.sgx-prow .sgx-yn{display:flex;flex-wrap:wrap;margin-top:.55rem}
+      .sgx-tl-main{overflow-wrap:break-word}
+      .gs-row{flex-wrap:wrap;align-items:flex-start}.gs-main{flex:1 1 calc(100% - 3.6rem);min-width:min(12rem,100%)}
+      .gs-amt{order:3;font-size:1.3rem;padding-top:.35rem}.gs-actions{order:4;margin-left:auto}
+      .gs-total-row,.gs-total-sub,.gs-subtotal{flex-wrap:wrap}.gs-subtotal>*{min-width:0}
+      .hist-item{flex-wrap:wrap}.hist-main{flex:1 1 12rem;min-width:min(12rem,100%)}
+      .hist-item>.age-tag{flex-basis:100%;width:max-content;white-space:normal}
+      .repo-item{flex-direction:column;align-items:stretch}.repo-item .hist-main-btn{width:100%;flex-wrap:wrap}
+      .repo-del{align-self:flex-start}
+      .hist-meta .pill{white-space:normal;overflow-wrap:break-word}
+      .agenda-row{flex-wrap:wrap;align-items:flex-start}.agenda-row-main{flex:1 1 calc(100% - 7rem);min-width:min(11rem,100%)}
+      .agenda-row>.status-pill,.agenda-row>.mark-btn,.agenda-row>.agenda-nocomp-btn{order:3}
+      .card-main,.app-card-head h4,.card h4{min-width:0;overflow-wrap:break-word}
+      .app-card-head{flex-wrap:wrap}.app-state-chip{white-space:normal}
+      .panel-row,.panel-person,.buzon-hist-row,.ct-row,.org-node,.org-admin-row{flex-wrap:wrap}
+      .pr-main,.pp-main,.bh-main,.ct-main,.org-node-txt{flex:1 1 12rem;min-width:min(12rem,100%);overflow-wrap:break-word}
+      .panel-row>.chip,.buzon-hist-row>.buzon-ver-btn{margin-left:auto}
+      .obj-pending li{flex-wrap:wrap}.obj-pending li .ptitle{flex:1 1 12rem}.obj-pending li .pmeta{white-space:normal}
+      .kb-card{overflow-wrap:break-word}.kb-kind{display:block;width:max-content;max-width:100%}
+      .org-loc{flex-wrap:wrap}.org-loc-main{flex:1 1 14rem;min-width:min(14rem,100%)}.org-count{margin-left:auto;white-space:normal;text-align:center}
+      .org-node.zonal{width:calc(100% - 1.1rem)}
+      .ct-nav{flex-wrap:wrap}.who-name,.agenda-meta .who{font-weight:850;color:var(--ink)}
+      @media(max-width:520px){
+        .org-loc{margin-left:.7rem}.org-loc.org-loc-flat{margin-left:0}
+        .sgx-row>button.chip,.sgx-prow>button.chip,.repo-del{min-height:48px}
+        .b-eval{align-items:flex-start}.agenda-row-main{flex-basis:calc(100% - 6.5rem)}
+      }
     </style>
     <script>
       window.ovSkeleton=function(txt){return '<div class="ov-skel" role="status" aria-label="'+String(txt||"Cargando")+'"><i></i><i></i><i></i><p class="sgx-note">'+String(txt||"Cargando…")+'</p></div>';};
@@ -2339,6 +2409,30 @@
       };
       window.addEventListener("load",function(){var f=function(){var im=document.getElementById("loginIllus");if(im&&im.offsetParent!==null)window.__ovCargarImagenes(document);};if(window.requestIdleCallback)requestIdleCallback(f,{timeout:2500});else setTimeout(f,800);});
     </script>
+    <style id="feedbackStyle">
+      /* Feedback: tarjetas a ancho completo, sin columna lateral;
+         estado y tipo juntos arriba, autor en línea propia,
+         descripción en bloque aparte y acciones al final. */
+      .fb-form{display:grid;gap:12px;margin-bottom:20px}
+      .fb-form h3,.fb-list-head h3{margin:0;font-family:var(--font-display);font-size:16px;font-weight:800}
+      .fb-field{display:grid;gap:6px}
+      .fb-field>span{font-size:14px;font-weight:800}
+      .fb-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+      .fb-list-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:4px 0 10px}
+      .fb-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px}
+      .fb-cards{display:grid;gap:12px}
+      .fb-card{display:grid;gap:8px}
+      .fb-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+      .fb-top h4{flex:1 1 160px;min-width:0}
+      .fb-who{margin:0;font-size:14px;color:var(--dim)}
+      .fb-who strong{display:block;color:var(--ink,#111);font-size:15px}
+      .fb-desc{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}
+      .fb-resp{margin:0;padding:10px 12px;border-radius:12px;background:var(--surface-2);white-space:pre-wrap;overflow-wrap:anywhere}
+      .fb-meta{margin:0;font-size:14px;color:var(--dim);font-weight:600}
+      .fb-admin{display:grid;gap:10px;border-top:1px solid var(--border);padding-top:12px}
+      .fb-err{border:1px solid #d97706;background:#fff7e6;color:#5c2e00;border-radius:14px;padding:14px;display:grid;gap:10px}
+      .fb-err p{margin:0}
+    </style>
   </head>
   <body class="locked noauth">
 
@@ -3152,6 +3246,16 @@
         return false;
       }
       function normName(v){ return String(v || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim(); }
+      function ovBTitulo(v){ return esc(v).replace(/(Distrito|Zona|Día|Dia|Código|Codigo|Local)\s+(\d+)/gi, "$1&nbsp;$2"); }
+      function ovBMeta(titulo, partes){
+        var t = normName(titulo), vistos = {}, out = [];
+        (partes || []).forEach(function(parte){ String(parte || "").split(" · ").forEach(function(seg){
+          seg = seg.trim(); var k = normName(seg);
+          if (!k || vistos[k] || t === k || t.indexOf(k) !== -1) return;
+          vistos[k] = true; out.push(seg);
+        }); });
+        return ovBTitulo(out.join(" · "));
+      }
       /* La persona logueada se cruza con el roster cargado de Firestore
          por nombre normalizado (sin asumir IDs): coincidencia exacta o,
          si no, mismo primer nombre y mayor cantidad de apellidos en
@@ -5453,7 +5557,7 @@
         var btns = $("tabs").querySelectorAll("[data-view]");
         for (var i=0;i<btns.length;i++) btns[i].addEventListener("click", function(){ var tabId = this.getAttribute("data-view"); if (tabId === "reporte") reportSubTab = "novedades"; view = tabId; render(); });
         var fab = $("fab");
-        if (view === "equipo" || view === "reporte" || view === "datos" || view === "objetivos" || view === "guia" || view === "manual" || view === "buzon" || view === "mensajes" || view === "contactos" || view === "organigrama" || view === "orgformacion" || view === "gastos" || view === "descargar" || (APP_MODE && (view === "hoy" || view === "panel" || view === "mas" || view === "perfil"))) { fab.classList.add("hidden"); }
+        if (view === "equipo" || view === "reporte" || view === "datos" || view === "objetivos" || view === "guia" || view === "manual" || view === "buzon" || view === "mensajes" || view === "contactos" || view === "organigrama" || view === "orgformacion" || view === "gastos" || view === "descargar" || view === "feedback" || (APP_MODE && (view === "hoy" || view === "panel" || view === "mas" || view === "perfil"))) { fab.classList.add("hidden"); }
         else {
           fab.classList.remove("hidden");
           var label = view === "temas" ? "Nuevo comunicado" : "Nueva actividad";
@@ -5465,6 +5569,41 @@
       function agendaMonthKey(){ var a = agendaAnchorDate(); return a.getFullYear()+"-"+String(a.getMonth()+1).padStart(2,"0"); }
 
       /* ---------- shared bits ---------- */
+      /* PARCHE A: primer nombre, selector compacto nativo y sitio
+         de la frase. opts: [{id,label,n}] (n = conteo o % opcional,
+         se muestra tambien si es 0). El <select> lleva
+         data-ov-select="<clave>"; bindOvSelect escucha "change". */
+      function ovFirstName(n){ return String(n || "").trim().split(/\s+/)[0] || ""; }
+      function ovSelectHTML(label, clave, opts, actual){
+        return '<div class="ov-filter"><label class="ov-filter-lbl" for="ov-' + clave + '">' + esc(label) + '</label>'
+          + '<select class="ov-filter-sel" id="ov-' + clave + '" data-ov-select="' + clave + '">'
+          + opts.map(function(o){
+              return '<option value="' + esc(String(o.id)) + '"' + (String(o.id) === String(actual == null ? "" : actual) ? " selected" : "") + '>'
+                + esc(o.label) + ((o.n !== undefined && o.n !== null && o.n !== "") ? " (" + esc(String(o.n)) + ")" : "") + "</option>";
+            }).join("") + "</select></div>";
+      }
+      function bindOvSelect(root, clave, fn){
+        var s = root && root.querySelector('[data-ov-select="' + clave + '"]');
+        if (s) s.addEventListener("change", function(){ fn(s.value); });
+      }
+      /* La frase/Plan del mes se rescata ANTES de repintar #main
+         (innerHTML la destruiria si quedo dentro) y en el Inicio
+         se recoloca al pie, antes de la firma: saludo -> comunicado
+         -> resto -> frase. Fuera del Inicio vuelve a su sitio
+         original (antes de #tabs; visible solo donde ya lo era). */
+      function ovRescuePhrase(){
+        var pb = document.getElementById("phraseBox"), tabs = document.getElementById("tabs");
+        if (pb && tabs && tabs.parentNode && pb.parentNode !== tabs.parentNode) tabs.parentNode.insertBefore(pb, tabs);
+      }
+      function ovPlacePhrase(){
+        var pb = document.getElementById("phraseBox");
+        if (!pb) return;
+        if (view === "hoy") {
+          var sec = document.querySelector("#main section");
+          if (sec) { var sig = sec.querySelector(".pixel-signature"); if (sig) sec.insertBefore(pb, sig); else sec.appendChild(pb); return; }
+        }
+        ovRescuePhrase();
+      }
       function filterBarHTML(actsForFilter){
         if (!isAdmin() || (view === "semana" && semanaScope === "mio")) {
           var meP = memberById(myMemberOrden());
@@ -5475,12 +5614,9 @@
         sourceActs.forEach(function(a){ if (a.member_id != null) counts[a.member_id] = (counts[a.member_id] || 0) + 1; });
         var people = state.members.filter(function(m){ return counts[m.orden] > 0; });
         people.sort(function(x, y){ return (counts[y.orden] - counts[x.orden]) || (x.name < y.name ? -1 : 1); });
-        var h = '<div class="filterbar"><span class="flabel">'+icon("users",14)+' Por facilitador</span>';
-        h += '<button type="button" class="chip'+(memberFilter==null?" active":"")+'" data-filter="" aria-pressed="'+(memberFilter==null)+'" aria-label="Ver las actividades de todo el equipo">Todos <span class="fac-count">'+sourceActs.length+'</span></button>';
-        people.forEach(function(m){
-          h += '<button type="button" class="chip-person'+(memberFilter===m.orden?" active":"")+'" data-filter="'+m.orden+'" aria-pressed="'+(memberFilter===m.orden)+'" aria-label="Ver solo las actividades de '+esc(m.name)+'">'+avatar(m,24)+esc(m.name.split(" ")[0])+' <span class="fac-count">'+counts[m.orden]+'</span></button>';
-        });
-        return h + "</div>";
+        return ovSelectHTML("Por facilitador", "facilitador",
+          [{ id: "", label: "Todos", n: sourceActs.length }].concat(people.map(function(m){ return { id: m.orden, label: m.name, n: counts[m.orden] }; })),
+          memberFilter == null ? "" : memberFilter);
       }
       /* Fila «Por facilitador» del modo app (Semana): mismo filtro
          compartido (memberFilter) y mismos botones data-filter que la
@@ -5497,24 +5633,14 @@
         if (!people.length) return "";
         people.sort(function(x, y){ return (counts[y.orden] - counts[x.orden]) || (x.name < y.name ? -1 : 1); });
         var selM = memberFilter != null ? memberByOrden(memberFilter) : null;
-        var h = '<div class="fac-filter" role="group" aria-label="Filtrar actividades por facilitador"><div class="fac-filter-head"><strong>Por facilitador</strong><span>Toca un nombre para ver solo sus actividades</span></div><div class="fac-filter-list">';
-        h += '<button type="button" class="chip'+(memberFilter==null?" active":"")+'" data-filter="" aria-pressed="'+(memberFilter==null)+'" aria-label="Ver las actividades de todo el equipo">Todos <span class="fac-count">'+sourceActs.length+'</span></button>';
-        people.forEach(function(m){
-          h += '<button type="button" class="chip-person'+(memberFilter===m.orden?" active":"")+'" data-filter="'+m.orden+'" aria-pressed="'+(memberFilter===m.orden)+'" aria-label="Ver solo las actividades de '+esc(m.name)+'">'+avatar(m,24)+esc(m.name.split(" ")[0])+' <span class="fac-count">'+counts[m.orden]+'</span></button>';
-        });
-        h += "</div>";
-        if (selM) h += '<p class="fac-filter-note">Viendo solo a '+esc(selM.name)+'. Toca su botón de nuevo o «Todos» para ver al equipo completo.</p>';
-        return h + "</div>";
+        var h = ovSelectHTML("Por facilitador", "facilitador",
+          [{ id: "", label: "Todos", n: sourceActs.length }].concat(people.map(function(m){ return { id: m.orden, label: m.name, n: counts[m.orden] }; })),
+          memberFilter == null ? "" : memberFilter);
+        if (selM) h += '<p class="fac-filter-note">Viendo solo a '+esc(selM.name)+'. Elige «Todos» para ver al equipo completo.</p>';
+        return h;
       }
       function bindFilterBar(root){
-        var btns = root.querySelectorAll("[data-filter]");
-        for (var i=0;i<btns.length;i++) btns[i].addEventListener("click", function(){
-          var v = this.getAttribute("data-filter");
-          var id = v === "" ? null : Number(v);
-          memberFilter = (memberFilter === id) ? null : id;
-          if (id === null) memberFilter = null;
-          render();
-        });
+        bindOvSelect(root, "facilitador", function(v){ memberFilter = v === "" ? null : Number(v); render(); });
       }
       function bindActivityControls(root){
         var edits = root.querySelectorAll("[data-act-edit]");
@@ -6177,7 +6303,8 @@
           ? todayActs.filter(function(a){ return !isClosedAct(a); })
           : unmarkedActionable());
         var fullName = myCanonicalName() || (currentProfile ? currentProfile.name : "");
-        var h = '<section aria-label="Hoy">' + xmasSnowHTML() + '<div class="hoy-greet inicio-greet"><h2 class="inicio-hola">Hola, ' + esc(fullName) + '</h2><p class="inicio-sub">¡Qué bueno verte de nuevo!</p></div>';
+        var h = '<section aria-label="Hoy">' + xmasSnowHTML() + '<div class="hoy-greet inicio-greet"><h2 class="inicio-hola">Hola, ' + esc(ovFirstName(fullName)) + '</h2><p class="inicio-sub">¡Qué bueno verte de nuevo!</p></div>';
+        h += inicioCarouselHTML(); /* comunicado inmediatamente despues del saludo */
         /* Sin la primera entrega REAL de actividades, la tarjeta se
            pinta en CARGA («Cargando tu planificación…», barra en
            movimiento): NUNCA «0 de 0» ni «Hoy no hay actividades»
@@ -6201,7 +6328,6 @@
            termina en los cuatro accesos rápidos. Las actividades de
            hoy y de mañana ya no se listan aquí; se ven en Semana.
            Al final va la firma PixelAndina, pequeña y tenue. */
-        h += inicioCarouselHTML();
         h += '<p class="pixel-signature">PixelAndina</p></section>';
         main.innerHTML = h;
         bindGoto(main);
@@ -6298,7 +6424,7 @@
         if (!currentProfile) { main.innerHTML = ""; return; }
         var meM = memberByOrden(myMemberOrden());
         var pf = (currentUser && perfiles[currentUser.uid]) || {};
-        var h = '<section aria-label="Perfil">';
+        var h = '<section aria-label="Mi perfil"><h3 class="app-sec-title">Perfil y cuenta</h3>';
         h += '<div class="profile-head">' + (meM ? perfilAvatarHTML(meM, 76) : avatar({ name: myCanonicalName(), color: "#0A0A0A" }, 76))
           + '<p class="pname">' + esc(meM ? meM.name : myCanonicalName()) + '</p><p class="prole">' + esc(meM ? (meM.role || "Equipo de Formación") : "Equipo de Formación") + "</p>"
           + '<div class="pmeta">'
@@ -6321,16 +6447,16 @@
            «Administración» — duplicaban el menú lateral. Quedan la
            tarjeta de datos, Editar mi perfil, Cuenta y Cerrar sesión,
            con los iconos en los tonos pastel suaves de Inicio. */
-        h += '<h3 class="app-sec-title">Cuenta</h3><div class="menu-group">'
+        h += '<h3 class="app-sec-title ov-perfil-sec">Notificaciones y contraseña</h3><div class="menu-group">'
           + '<button type="button" class="menu-row" id="perfilRecovery"><span class="ic lav">' + icon("unlock", 19, 2) + '</span><span class="mt"><span class="tt">Pregunta de recuperación</span><span class="ds">' + (recoveryState.has ? "Tu pregunta: " + esc(recoveryState.pregunta) : "Regístrala para recuperar tu contraseña tú mismo") + '</span></span><span class="chev">' + icon("chevR", 18, 2.2) + '</span></button>'
           + '<button type="button" class="menu-row" id="perfilPass"><span class="ic mint">' + icon("key", 19, 2) + '</span><span class="mt"><span class="tt">Cambiar contraseña</span><span class="ds">Actualiza la contraseña de tu cuenta</span></span><span class="chev">' + icon("chevR", 18, 2.2) + '</span></button>'
           + '<div class="menu-row"><span class="ic blue">' + icon("bell", 19, 2) + '</span><span class="mt"><span class="tt">Notificaciones</span><span class="ds">' + notifStatusLabel() + '</span></span>' + (notifActivated() ? '<span class="chev">' + icon("checkCircle", 18, 2.2) + '</span>' : '<button type="button" class="notif-activate-btn" id="perfilNotifBtn">Activar</button>') + '</div>'
           + '<button type="button" class="menu-row" id="perfilLogout"><span class="ic red">' + icon("logout", 19, 2) + '</span><span class="mt"><span class="tt" style="color:var(--accent-ink)">Cerrar sesión</span><span class="ds">Salir de tu cuenta en este dispositivo</span></span></button></div>';
-        h += '<h3 class="app-sec-title">Ajustes, datos y ayuda</h3><div class="menu-group">'
+        h += '<h3 class="app-sec-title ov-perfil-sec">Ayuda, manual y soporte</h3><div class="menu-group">'
           + '<button type="button" class="menu-row" data-goto="manual"><span class="ic blue">' + icon("manual", 19, 2) + '</span><span class="mt"><span class="tt">Manual de mi rol</span><span class="ds">Pasos de tu trabajo dentro de la app</span></span></button>'
           + '<button type="button" class="menu-row" data-goto="mensajes"><span class="ic mint">' + icon("chat", 19, 2) + '</span><span class="mt"><span class="tt">Soporte interno · Pedir ayuda</span><span class="ds">Escribe a administración por Mensajes; no se publican teléfonos personales</span></span></button>'
-          + '<button type="button" class="menu-row" data-goto="descargar"><span class="ic lav">' + icon("download", 19, 2) + '</span><span class="mt"><span class="tt">Instalar o descargar la app</span><span class="ds">Acceso desde la pantalla de inicio</span></span></button></div>'
-          + '<div class="card" style="padding:1rem"><h3>Exportar mis datos visibles</h3><p class="sgx-note">CSV según tu rol y alcance. No incluye datos fuera de tu permiso.</p><div class="ux-actions">'
+          + '</div><h3 class="app-sec-title ov-perfil-sec">Instalación</h3><div class="menu-group"><button type="button" class="menu-row" data-goto="descargar"><span class="ic lav">' + icon("download", 19, 2) + '</span><span class="mt"><span class="tt">Instalar o descargar la app</span><span class="ds">Acceso desde la pantalla de inicio</span></span></button></div>'
+          + '<h3 class="app-sec-title ov-perfil-sec">Exportar datos</h3><div class="card" style="padding:1rem"><h3>Exportar mis datos visibles</h3><p class="sgx-note">CSV según tu rol y alcance. No incluye datos fuera de tu permiso.</p><div class="ux-actions">'
           + '<button type="button" class="chip" id="uxExpPersonas">Personas CSV</button><button type="button" class="chip" id="uxExpEvals">Evaluaciones CSV</button><button type="button" class="chip" id="uxExpNotas">Tabla de notas CSV</button><button type="button" class="chip" id="uxExpGastos">Gastos CSV</button></div>'
           + '<p class="sgx-note">Notificaciones: solo avisos de trabajo y alertas relevantes; el permiso se controla arriba en Cuenta y en los ajustes del teléfono. Versión UX 2026-12-10.</p>'
           + (isAdmin() ? '<div class="ux-actions"><button type="button" class="chip" data-goto="panel">Administración</button><button type="button" class="chip" data-goto="seglocales">Locales y asignaciones</button><button type="button" class="chip" data-goto="datos">Datos del equipo</button></div>' : "")
@@ -6392,7 +6518,7 @@
             return isAdmin() || (currentUser && r.reporter_uid === currentUser.uid);
           }).length;
         }
-        var perfilActive = ["agenda", "objetivos", "temas", "mensajes", "equipo", "panel", "buzon", "datos", "perfil", "mas", "manual", "contactos", "organigrama", "orgformacion", "gastos", "descargar", "segmi", "segpanel", "segpersonas", "segregistro", "segvalidacion", "segcontroles", "segformadores", "segcierre", "seglocales", "segresultados", "vercomo"].indexOf(view) !== -1;
+        var perfilActive = ["agenda", "objetivos", "temas", "mensajes", "equipo", "panel", "buzon", "datos", "perfil", "mas", "manual", "contactos", "organigrama", "orgformacion", "gastos", "descargar", "feedback", "segmi", "segpanel", "segpersonas", "segregistro", "segvalidacion", "segcontroles", "segformadores", "segcierre", "seglocales", "segresultados", "vercomo"].indexOf(view) !== -1;
         var segId = null;
         try {
           if (typeof segRole === "function" && segRole()) {
@@ -7081,7 +7207,8 @@
       function renderHoyWeb(main){
         if (!currentProfile) { main.innerHTML = ""; return; }
         var fullName = myCanonicalName() || (currentProfile ? currentProfile.name : "");
-        var h = '<section aria-label="Hoy">' + xmasSnowHTML() + '<div class="hoy-greet inicio-greet"><h2 class="inicio-hola">Hola, ' + esc(fullName) + '</h2><p class="inicio-sub">¡Qué bueno verte de nuevo!</p></div>';
+        var h = '<section aria-label="Hoy">' + xmasSnowHTML() + '<div class="hoy-greet inicio-greet"><h2 class="inicio-hola">Hola, ' + esc(ovFirstName(fullName)) + '</h2><p class="inicio-sub">¡Qué bueno verte de nuevo!</p></div>';
+        h += inicioCarouselHTML(); /* comunicado inmediatamente despues del saludo */
         if (isAdmin()) {
           /* Sin datos reales todavía: estado de carga, nunca KPIs
              en cero calculados desde los datos de ejemplo. */
@@ -7138,7 +7265,7 @@
             });
             h += '<button type="button" class="btn-black" data-goto="reporte" data-repo="1" style="margin-top:.5rem">' + icon("box", 14) + ' Abrir el Repositorio de novedades</button>';
           }
-          h += '</div></div>' + inicioCarouselHTML() + '<p class="pixel-signature">PixelAndina</p></section>';
+          h += '</div></div><p class="pixel-signature">PixelAndina</p></section>';
           main.innerHTML = h;
           bindGoto(main);
           bindInicioCarousel(main);
@@ -7172,7 +7299,6 @@
           todayActs.forEach(function(a){ h += cardHTML(a, false); });
           h += "</div>";
         }
-        h += inicioCarouselHTML();
         h += '<p class="pixel-signature">PixelAndina</p></section>';
         main.innerHTML = h;
         bindActivityControls(main);
@@ -8066,8 +8192,9 @@
         ]});
         /* Si la app ya está instalada en este equipo, el grupo «App»
            con la descarga no se muestra. */
-        var webAppItems = [{ id: "ajustes", label: "Ajustes y ayuda", ic: "key" }];
+        var webAppItems = [{ id: "perfil", label: "Mi perfil", ic: "user" }];
         if (!(window.__appInstalledNow && window.__appInstalledNow())) webAppItems.unshift({ id: "descargar", label: "Descargar la app", ic: "download" });
+        webAppItems.push({ id: "feedback", label: "Feedback", ic: "chat" });
         groups.push({ label: "App", items: webAppItems });
         if (isAdmin()) groups.push({ label: "Administración", items: [
           { subhead: "Control" },
@@ -8087,9 +8214,10 @@
       }
       function webViewTitle(){
         if (view === "manual") return "Manual — " + manualRoleInfo().label;
+        if (view === "feedback") return "Feedback";
         if (view === "reporte") return reportSubTab === "repositorio" ? "Repositorio de novedades" : "Reporte de novedades";
         if (view.indexOf("seg") === 0) return segViewTitle(view);
-        return { agenda: "Agenda", objetivos: "Objetivos", guia: "Guía para el Formador", temas: "Comunicados", mensajes: "Mensajes", equipo: "Equipo", panel: "Panel", buzon: "Buzón de planificación", datos: "Datos del equipo", vercomo: "Ver como", mas: "Más", contactos: "Contactos", organigrama: "Organigrama Operaciones", orgformacion: "Organigrama Formación", gastos: "Gastos de movilidad", descargar: "Descargar la app", ajustes: "Ajustes y ayuda", perfil: "Mi perfil" }[view] || "";
+        return { agenda: "Agenda", objetivos: "Objetivos", guia: "Guía para el Formador", temas: "Comunicados", mensajes: "Mensajes", equipo: "Equipo", panel: "Panel", buzon: "Buzón de planificación", datos: "Datos del equipo", vercomo: "Ver como", mas: "Mi perfil", contactos: "Contactos", organigrama: "Organigrama Operaciones", orgformacion: "Organigrama Formación", gastos: "Gastos de movilidad", descargar: "Descargar la app", ajustes: "Mi perfil", perfil: "Mi perfil" }[view] || "";
       }
       function webNotifications(){
         var list = [];
@@ -8189,7 +8317,7 @@
              de la barra lateral se ocultan al retraerse). */
           var closeUserMenu = function(){ webUserOpen = false; var um = $("wUserMenu"); if (um) um.classList.add("hidden"); var b = $("wUserBtn"); if (b) b.setAttribute("aria-expanded", "false"); };
           var ub = $("wUserBtn"); if (ub) ub.addEventListener("click", function(ev){ ev.stopPropagation(); webUserOpen = !webUserOpen; webNotifOpen = false; var nm = $("wNuevoMenu"); if (nm) nm.classList.add("hidden"); renderWebChrome(); });
-          var ump = $("wMenuPerfil"); if (ump) ump.addEventListener("click", function(){ closeUserMenu(); openPerfilModal(); });
+          var ump = $("wMenuPerfil"); if (ump) ump.addEventListener("click", function(){ closeUserMenu(); view = "perfil"; window.scrollTo(0, 0); render(); });
           var upb = $("wMenuPass"); if (upb) upb.addEventListener("click", function(){ closeUserMenu(); openChangePasswordModal(); });
           var udl = $("wMenuDescargar"); if (udl) udl.addEventListener("click", function(){ closeUserMenu(); view = "descargar"; window.scrollTo(0, 0); render(); });
           var ulg = $("wMenuLogout"); if (ulg) ulg.addEventListener("click", function(){ closeUserMenu(); signOutSession(false); });
@@ -9618,7 +9746,7 @@
         locales: [], formadores: [], scopes: [], personas: [], evals: {},
         visitas: [], controles: [], notas: [], alertas: [] };
       var segPanelTab = "resumen", segMicroTab = "incumpl";
-      var segCtrlDistrito = "todos", segPerQuery = "", segNotasQuery = "";
+      var segCtrlDistrito = "todos", segCtrlVista = "lista", segPerQuery = "", segNotasQuery = "";
       var segFormTab = null, segFormPeriodo = "semana", segFormMes = TODAY.slice(0, 7);
       var segResMes = TODAY.slice(0, 7), segResTab = "distritos";
       var segValTab = "cola";   /* cola | historial — vista Validación */
@@ -9832,17 +9960,13 @@
         return "";
       }
       function segMotivoSegHTML(){
-        var opts = [["", "Todos"], ["apertura", "Por Apertura"], ["requerimiento", "Por Requerimiento"]];
-        var actual = (opts.filter(function(o){ return o[0] === segMotivoFiltro; })[0] || opts[0])[1];
-        return '<details class="ux-details"><summary>Motivo: ' + actual + '</summary><div class="sgx-motseg" role="group" aria-label="Corte por motivo de ingreso">' + opts.map(function(o){
-          return '<button type="button" class="sgx-motseg-btn' + (segMotivoFiltro === o[0] ? " on" : "") + '" data-seg-motivo="' + o[0] + '" aria-pressed="' + (segMotivoFiltro === o[0]) + '">' + o[1] + "</button>";
-        }).join("") + "</div></details>";
+        return ovSelectHTML("Motivo", "seg-motivo",
+          [{ id: "", label: "Todos" }, { id: "apertura", label: "Por Apertura" }, { id: "requerimiento", label: "Por Requerimiento" }],
+          segMotivoFiltro);
       }
       function segBindMotivoSeg(root){
         if (!root) return;
-        root.querySelectorAll("[data-seg-motivo]").forEach(function(b){
-          b.addEventListener("click", function(){ segMotivoFiltro = b.getAttribute("data-seg-motivo") || ""; render(); });
-        });
+        bindOvSelect(root, "seg-motivo", function(v){ segMotivoFiltro = v || ""; render(); });
       }
       function segEstadoPill(p){
         if (p.estado === "cerrada") return '<span class="sgx-pill mut">CERRADA</span>';
@@ -10596,11 +10720,11 @@
           var ev = segEvalOf(p, e.f), due = segEvalDue(p, e.f);
           h += '<div class="sgx-gate"><h4>' + esc(segEvalNombre(e.f)) + "</h4>";
           if (ev) {
-            h += segResPill(ev.resultado) + '<p>Nota <b>' + esc(ev.nota) + " de 5</b>" + (ev.observacion ? " · " + esc(ev.observacion) : "") + "</p>"
-              + '<p>Registrada por ' + esc(ev.autor_nombre || "") + " · " + fmtShort(ev.fecha) + "</p>"
-              + '<p>Validación del regional: ' + segValPill(ev)
-              + (ev.validacion ? " · " + esc(ev.validado_por_nombre || "") + (ev.validacion_fecha ? " · " + fmtShort(ev.validacion_fecha) : "") + (ev.validacion_obs ? " · " + esc(ev.validacion_obs) : "") : " · Todavía no la revisa el regional")
-              + "</p>";
+            h += '<span class="b-states">' + segValPill(ev) + segResPill(ev.resultado) + "</span>"
+              + '<span class="b-eval"><span><b>Nota</b><small>' + fmtShort(ev.fecha) + '</small></span><strong class="b-score">' + esc(ev.nota) + "<small>/5</small></strong></span>"
+              + '<span class="b-author">Realizada por <b>' + esc(ev.autor_nombre || "sin autor registrado") + "</b></span>"
+              + (ev.observacion ? '<span class="b-obs"><b>Observación</b>' + esc(ev.observacion) + "</span>" : "")
+              + (ev.validacion ? '<span class="b-author">Revisada por <b>' + esc(ev.validado_por_nombre || "") + "</b>" + (ev.validacion_fecha ? " · " + fmtShort(ev.validacion_fecha) : "") + "</span>" + (ev.validacion_obs ? '<span class="b-obs"><b>Observación del regional</b>' + esc(ev.validacion_obs) + "</span>" : "") : '<p>Todavía no la revisa el regional.</p>');
           } else {
             h += '<span class="sgx-pill ' + (due < TODAY ? "bad" : "mut") + '">' + (due < TODAY ? "VENCIDA" : "SIN REGISTRAR") + "</span>"
               + "<p>Vence el " + fmtShort(due) + ".</p>";
@@ -10665,9 +10789,11 @@
 
       /* ---------- Vista: Panel (macro) y Mi control (micro) ---------- */
       function segTabsHTML(tabs, activa, attr){
-        return '<div class="sgx-tabs">' + tabs.map(function(t){
-          return '<button type="button" class="sgx-tab' + (t.id === activa ? " on" : "") + '" ' + attr + '="' + t.id + '">' + esc(t.label) + (t.n ? '<span class="n">' + t.n + "</span>" : "") + "</button>";
-        }).join("") + "</div>";
+        /* PARCHE A: misma firma y mismo estado, selector nativo en
+           vez de nube de pastillas; conteos/% dentro de la opcion. */
+        var lbl = { "data-seg-mtab": "Criterio", "data-seg-ptab": "Criterio", "data-seg-valtab": "Vista",
+                    "data-seg-dtab": "Distrito", "data-seg-ftab": "Grupo", "data-seg-restab": "Alcance" }[attr] || "Filtrar";
+        return ovSelectHTML(lbl, attr, tabs, activa);
       }
       function segListaAlertas(list, clicable){
         if (!list.length) return '<p class="sgx-note">Nada por aquí: no hay alertas en este criterio.</p>';
@@ -10689,7 +10815,7 @@
         return '<div class="sgx-lochead">'
           + '<span class="org-code sgx-loccode"><small>LOCAL</small>' + esc(cod) + "</span>"
           + '<span class="sgx-locinfo"><span class="sgx-locname">' + esc(loc.nombre) + '</span>'
-          + '<span class="sgx-sub">' + (Number(loc.distrito) ? "Distrito " + Number(loc.distrito) + " · " : "Sin distrito · ") + esc(detalle) + "</span></span>"
+          + '<span class="sgx-sub">' + (Number(loc.distrito) ? "Distrito&nbsp;" + Number(loc.distrito) + " · " : "Sin distrito · ") + esc(detalle) + "</span></span>"
           + (extra || "") + "</div>";
       }
       function segAgruparPorLocal(items, personaDe){
@@ -10767,7 +10893,7 @@
           if (sinVer.length) {
             h += '<div class="sgx-alertbox"><h3>Alertas del regional para ti</h3><div class="sgx-list">';
             sinVer.forEach(function(a){
-              h += '<div class="sgx-row"><span class="sgx-main"><span class="sgx-name" style="font-size:14px">' + esc(a.mensaje) + '</span><span class="sgx-sub">Criterio: ' + esc(a.criterio || "general") + " · " + esc(a.remitente || "") + " · " + fmtShort(a.fecha) + '</span></span><button type="button" class="chip" data-seg-vista="' + esc(a.id) + '">Marcar como vista</button></div>';
+              h += '<div class="sgx-row"><span class="sgx-main"><span class="sgx-name" style="font-size:14px">' + esc(a.mensaje) + '</span><span class="sgx-sub">Criterio: ' + esc(a.criterio || "general") + " · " + fmtShort(a.fecha) + '</span><span class="b-author">Enviada por <b>' + esc(a.remitente || "") + '</b></span></span><button type="button" class="chip" data-seg-vista="' + esc(a.id) + '">Marcar como vista</button></div>';
             });
             h += "</div></div>";
           }
@@ -10838,8 +10964,8 @@
           else h += segListaAlertasPorLocal(alertas.filter(function(a){ return a.tipo === segPanelTab; }), clicable, "avisos");
         }
         main.innerHTML = h + "</section>";
-        main.querySelectorAll("[data-seg-ptab]").forEach(function(b){ b.addEventListener("click", function(){ segPanelTab = b.getAttribute("data-seg-ptab"); render(); }); });
-        main.querySelectorAll("[data-seg-mtab]").forEach(function(b){ b.addEventListener("click", function(){ segMicroTab = b.getAttribute("data-seg-mtab"); render(); }); });
+        bindOvSelect(main, "data-seg-ptab", function(v){ segPanelTab = v; render(); });
+        bindOvSelect(main, "data-seg-mtab", function(v){ segMicroTab = v; render(); });
         main.querySelectorAll("[data-seg-vista]").forEach(function(b){
           b.addEventListener("click", function(){
             if (!requireDb()) return;
@@ -10942,7 +11068,7 @@
           h += '<div class="sgx-loccard"><div class="sgx-lochead">'
             + '<span class="org-code sgx-loccode"><small>LOCAL</small>' + esc(cod) + "</span>"
             + '<span class="sgx-locinfo"><span class="sgx-locname">' + esc(loc.nombre) + '</span>'
-            + '<span class="sgx-sub">' + (Number(loc.distrito) ? "Distrito " + Number(loc.distrito) + " · " : "Sin distrito · ") + tot + (tot === 1 ? " persona en ruta" : " personas en ruta") + "</span></span>";
+            + '<span class="sgx-sub">' + (Number(loc.distrito) ? "Distrito&nbsp;" + Number(loc.distrito) + " · " : "Sin distrito · ") + tot + (tot === 1 ? " persona en ruta" : " personas en ruta") + "</span></span>";
           if (micro && hechas < tot) h += '<button type="button" class="sgx-pill sgx-visbtn ' + visCls + '" data-seg-visloc="' + esc(g.key) + '" title="Marcar la visita de hoy a todas las personas de este local que aún no la tengan">' + visTxt + "</button>";
           else h += '<span class="sgx-pill ' + visCls + '">' + visTxt + "</span>";
           h += "</div>";
@@ -10951,9 +11077,9 @@
             h += '<div class="sgx-prow"><span class="sgx-main"><span class="sgx-name">' + esc(p.nombre) + "</span> " + segEstadoPill(p) + segMotivoPill(p)
               + '<span class="sgx-sub">' + esc(p.cedula) + (segCatDe(p) !== "operativo" ? " · " + SEG_CATS[segCatDe(p)] : "") + " · Día " + Math.min(Math.max(segDia(p), 0), 90) + " de 90</span>"
               + '<span class="sgx-sub">Le toca: <b>' + esc(nd.txt) + "</b></span>"
-              + '<span class="sgx-sub">' + (ult ? "Nota registrada · " + ult.ev.nota + " de 5 · " + ult.ev.resultado + " (" + esc(segEvalNombre(ult.f)) + ")" : "Sin nota registrada todavía") + "</span>";
+              + (ult ? '<span class="b-eval"><span><b>' + ovBTitulo(segEvalNombre(ult.f)) + "</b><small>" + esc(ult.ev.resultado) + '</small></span><strong class="b-score">' + esc(ult.ev.nota) + "<small>/5</small></strong></span>" : '<span class="sgx-sub">Sin nota registrada todavía</span>');
             if (micro) {
-              if (vh) h += '<span class="sgx-sub">Visita de hoy: <b>' + (vh.realizada ? "realizada" : "marcada como no realizada") + "</b> por " + esc(vh.autor_nombre || "") + "</span>";
+              if (vh) h += '<span class="b-author">Visita de hoy: <b>' + (vh.realizada ? "realizada" : "marcada como no realizada") + "</b> por <b>" + esc(vh.autor_nombre || "") + "</b></span>";
               else h += '<span class="sgx-yn" style="margin-top:.35rem"><span class="lbl">¿Se realizó la visita?</span><button type="button" class="si" data-seg-vis="' + esc(p.id) + '|1">Sí</button><button type="button" class="no" data-seg-vis="' + esc(p.id) + '|0">No</button></span>';
             } else {
               h += '<span class="sgx-sub">Visita de hoy: <b>' + (vh ? (vh.realizada ? "realizada por " + esc(vh.autor_nombre || "") : "no realizada") : "sin registrar") + "</b></span>";
@@ -11121,11 +11247,12 @@
         var docId = segValDocId(it);
         var h = '<div class="sgx-prow"><span class="sgx-main"><span class="sgx-name">' + esc(p.nombre) + "</span>"
           + '<span class="sgx-valpills">' + segValPill(ev) + segResPill(ev.resultado) + segMotivoPill(p) + "</span>"
-          + '<span class="sgx-sub"><b>' + esc(segEvalNombre(Number(ev.filtro))) + "</b> · Nota <b>" + esc(ev.nota) + " de 5</b> · " + esc(ev.resultado) + "</span>"
-          + '<span class="sgx-sub">Registrada por ' + esc(ev.autor_nombre || "") + " · " + fmtShort(ev.fecha) + (segCatDe(p) !== "operativo" ? " · " + SEG_CATS[segCatDe(p)] : "") + " · Día " + Math.min(Math.max(segDia(p), 0), 90) + " de 90</span>"
-          + (ev.observacion ? '<span class="sgx-sub">Observación del formador: ' + esc(ev.observacion) + "</span>" : "");
+          + '<span class="b-eval"><span><b>' + ovBTitulo(segEvalNombre(Number(ev.filtro))) + "</b><small>" + fmtShort(ev.fecha) + " · Día&nbsp;" + Math.min(Math.max(segDia(p), 0), 90) + " de 90" + (segCatDe(p) !== "operativo" ? " · " + esc(SEG_CATS[segCatDe(p)]) : "") + '</small></span><strong class="b-score" aria-label="Nota ' + esc(ev.nota) + ' de 5">' + esc(ev.nota) + "<small>/5</small></strong></span>"
+          + '<span class="b-author">Realizada por <b>' + esc(ev.autor_nombre || "sin autor registrado") + "</b></span>"
+          + (ev.observacion ? '<span class="b-obs"><b>Observación del formador</b>' + esc(ev.observacion) + "</span>" : "");
         if (ev.validacion) {
-          h += '<span class="sgx-sub">' + (ev.validacion === "validado" ? "Validada" : "Devuelta") + " por " + esc(ev.validado_por_nombre || "") + (ev.validacion_fecha ? " · " + fmtShort(ev.validacion_fecha) : "") + (ev.validacion_obs ? " · " + esc(ev.validacion_obs) : "") + "</span>";
+          h += '<span class="b-author">' + (ev.validacion === "validado" ? "Validada" : "Devuelta") + " por <b>" + esc(ev.validado_por_nombre || "") + "</b>" + (ev.validacion_fecha ? " · " + fmtShort(ev.validacion_fecha) : "") + "</span>"
+            + (ev.validacion_obs ? '<span class="b-obs"><b>Observación del regional</b>' + esc(ev.validacion_obs) + "</span>" : "");
         }
         if (conAcciones) {
           h += '<span class="sgx-val-actions">'
@@ -11173,7 +11300,7 @@
           });
         }
         main.innerHTML = h + "</section>";
-        main.querySelectorAll("[data-seg-valtab]").forEach(function(b){ b.addEventListener("click", function(){ segValTab = b.getAttribute("data-seg-valtab"); render(); }); });
+        bindOvSelect(main, "data-seg-valtab", function(v){ segValTab = v; render(); });
         main.querySelectorAll("[data-seg-val]").forEach(function(b){
           b.addEventListener("click", function(){
             var parts = b.getAttribute("data-seg-val").split("|");
@@ -11253,7 +11380,8 @@
           + '<p class="sgx-sub" style="margin-top:.4rem">Abiertos: sin gestión · En seguimiento: con refuerzo · Resueltos: cerrados.</p></div>';
         h += segTabsHTML(tabs, segCtrlDistrito, "data-seg-dtab");
         if (sinDist.length) h += '<div class="ux-warn" role="alert"><strong>' + sinDist.length + ' persona(s) sin distrito:</strong> su local no calza con seg_locales. No quedan escondidas: están en «Sin distrito». ' + (isAdmin() ? '<button type="button" class="chip" data-goto="seglocales">Corregir en Locales y asignaciones</button>' : 'Avisa a administración para corregir el local.') + '</div>';
-        h += '<div class="sgx-tabs" role="tablist" aria-label="Controles o tabla de notas"><button type="button" class="sgx-tab on" id="segCtrlTabLista">Controles</button><button type="button" class="sgx-tab" id="segCtrlTabNotas">Tabla de notas</button><button type="button" class="chip" id="segNotasCsv">Descargar notas CSV</button></div><div id="segCtrlLista">';
+        h += '<div class="ov-filter-row">' + ovSelectHTML("Vista", "seg-ctrl-vista", [{ id: "lista", label: "Controles", n: filt.length }, { id: "notas", label: "Tabla de notas" } ], segCtrlVista)
+          + '<button type="button" class="chip ov-filter-csv" id="segNotasCsv">Descargar notas CSV</button></div><div id="segCtrlLista">';
         h += '<div class="sgx-list">';
         if (!filt.length) h += '<p class="sgx-note">Todavía no hay controles registrados en este alcance.</p>';
         filt.forEach(function(c){
@@ -11261,10 +11389,10 @@
           h += '<div class="sgx-row"><span class="sgx-main"><span class="sgx-name" style="font-size:14px">' + esc(p.nombre) + '</span> '
             + '<span class="sgx-pill ' + c.prioridad + '">' + (c.prioridad === "alta" ? "Urgente" : c.prioridad === "media" ? "Medio" : "Bajo") + "</span> "
             + '<span class="sgx-pill ' + (c.estado === "resuelta" ? "ok" : c.estado === "en_seguimiento" ? "warn" : "bad") + '">' + (c.estado === "resuelta" ? "Resuelto" : c.estado === "en_seguimiento" ? "En seguimiento" : "Abierto") + "</span>" + segMotivoPill(p)
-            + '<span class="sgx-sub">' + esc(c.descripcion) + "</span>"
-            + (c.refuerzo ? '<span class="sgx-sub">Refuerzo: ' + esc(c.refuerzo) + "</span>" : "")
-            + (c.resolucion ? '<span class="sgx-sub">Resolución: ' + esc(c.resolucion) + "</span>" : "")
-            + '<span class="sgx-sub">' + esc(segLocalDe(p).nombre) + (segDistritoDe(p) ? " · Distrito " + segDistritoDe(p) : "") + " · Registrado por " + esc(c.autor_nombre || "") + " · " + fmtShort(c.fecha) + "</span></span>";
+            + '<span class="b-obs"><b>Control</b>' + esc(c.descripcion) + "</span>"
+            + (c.refuerzo ? '<span class="b-obs"><b>Refuerzo</b>' + esc(c.refuerzo) + "</span>" : "")
+            + (c.resolucion ? '<span class="b-obs"><b>Resolución</b>' + esc(c.resolucion) + "</span>" : "")
+            + '<span class="sgx-sub">' + esc(segLocalDe(p).nombre) + (segDistritoDe(p) ? " · Distrito&nbsp;" + segDistritoDe(p) : "") + " · " + fmtShort(c.fecha) + '</span><span class="b-author">Registrado por <b>' + esc(c.autor_nombre || "") + "</b></span></span>";
           if (c.estado !== "resuelta") {
             h += '<span style="display:flex;flex-direction:column;gap:.35rem">'
               + (c.estado === "abierta" ? '<button type="button" class="chip" data-seg-ctrl-seg="' + esc(c.id) + '">Pasar a En seguimiento</button>' : "")
@@ -11302,11 +11430,11 @@
         h += "</tbody></table></div>"
           + '<div class="sgx-form" style="margin-top:.9rem"><div><label class="flabel" for="segMinNota">Nota mínima de plataforma (sobre 100)</label><input class="input" id="segMinNota" type="number" min="0" max="100" value="' + min + '"></div><div style="display:flex;align-items:flex-end"><button type="button" class="btn-save" id="segMinSave">Guardar mínimo</button></div></div></div>';
         main.innerHTML = h + "</section>";
-        main.querySelectorAll("[data-seg-dtab]").forEach(function(b){ b.addEventListener("click", function(){ segCtrlDistrito = b.getAttribute("data-seg-dtab"); render(); }); });
+        bindOvSelect(main, "data-seg-dtab", function(v){ segCtrlDistrito = v; render(); });
         bindGoto(main);
-        (function(){ var l=$("segCtrlTabLista"), n=$("segCtrlTabNotas"), a=$("segCtrlLista"), c=$("segCtrlNotas");
-          function ver(notas){ if(a)a.style.display=notas?"none":""; if(c)c.style.display=notas?"":"none"; if(l)l.classList.toggle("on",!notas); if(n)n.classList.toggle("on",notas); }
-          if(l)l.addEventListener("click",function(){ver(false);}); if(n)n.addEventListener("click",function(){ver(true);});
+        (function(){ var a=$("segCtrlLista"), c=$("segCtrlNotas");
+          function ver(notas){ if(a)a.style.display=notas?"none":""; if(c)c.style.display=notas?"":"none"; }
+          ver(segCtrlVista === "notas"); bindOvSelect(main, "seg-ctrl-vista", function(v){ segCtrlVista = v; ver(v === "notas"); });
           var csv=$("segNotasCsv"); if(csv)csv.addEventListener("click",function(){ uxExportar("notas"); }); })();
         main.querySelectorAll("[data-seg-ctrl-seg]").forEach(function(b){
           b.addEventListener("click", function(){
@@ -11376,8 +11504,8 @@
       function segPuestoDetalle(pu){
         var cats = segCatsPuesto(pu);
         var gente = seg.personas.filter(function(p){ return p.estado === "en_ruta" && cats.indexOf(segCatDe(p)) !== -1 && segScopeTerr(pu, p); });
-        var h = '<div class="sgx-card"><h3 style="font-size:15px">' + esc(pu.etiqueta || pu.nombre) + '</h3>'
-          + '<p class="desc">' + esc(pu.nombre || "") + " · " + gente.length + (gente.length === 1 ? " persona en ruta" : " personas en ruta") + "</p>";
+        var h = '<div class="sgx-card"><h3 style="font-size:15px">' + ovBTitulo(pu.etiqueta || pu.nombre) + '</h3>'
+          + '<span class="b-person"><b>' + esc(pu.nombre || "") + '</b></span><p class="desc">' + gente.length + (gente.length === 1 ? " persona en ruta" : " personas en ruta") + "</p>";
         if (segFormPeriodo === "semana") {
           var cs = segCumplimientoSemana(pu, mondayOfISO(TODAY));
           var misCtrls = seg.controles.filter(function(c){ return c.autor_uid === pu.uid; });
@@ -11449,7 +11577,7 @@
         if (!puestos.length) h += '<p class="sgx-note">Todavía no hay un puesto creado en este grupo. Se crea en Administración › Locales y asignaciones.</p>';
         puestos.forEach(function(pu){ h += segPuestoDetalle(pu); });
         main.innerHTML = h + "</section>";
-        main.querySelectorAll("[data-seg-ftab]").forEach(function(b){ b.addEventListener("click", function(){ segFormTab = b.getAttribute("data-seg-ftab"); render(); }); });
+        bindOvSelect(main, "data-seg-ftab", function(v){ segFormTab = v; render(); });
         main.querySelectorAll("[data-seg-per]").forEach(function(b){ b.addEventListener("click", function(){ segFormPeriodo = b.getAttribute("data-seg-per"); render(); }); });
         var mesIn = $("segFormMes");
         if (mesIn) mesIn.addEventListener("change", function(){ if (mesIn.value) { segFormMes = mesIn.value; render(); } });
@@ -11623,7 +11751,7 @@
         if (!seg.formadores.length) h += '<p class="sgx-note">Todavía no hay puestos creados.</p>';
         seg.formadores.forEach(function(f){
           var tipoLbl = f.tipo === "distrito" ? "Distrito " + f.distrito + " · Operativos" : f.tipo === "escuela" ? "Escuela Inicial · Región" : f.tipo === "lideres" ? "Líderes · Región" : f.tipo === "registro" ? "Formador en Valco" : "Zonales · Región";
-          h += '<div class="sgx-row"><span class="sgx-main"><span class="sgx-name" style="font-size:14px">' + esc(f.etiqueta || f.nombre) + '</span><span class="sgx-sub">' + esc(f.nombre || "") + " · " + tipoLbl + " · Alcance: " + (segScopesOf(f).map(segDescScope).join(" · ") || "sin asignar") + '</span></span><button type="button" class="chip" data-seg-del-puesto="' + esc(f.id) + '">Quitar</button></div>';
+          h += '<div class="sgx-row"><span class="sgx-main"><span class="sgx-name" style="font-size:14px">' + ovBTitulo(f.etiqueta || f.nombre) + '</span><span class="b-person"><b>' + esc(f.nombre || "") + '</b></span><span class="sgx-sub">' + ovBMeta(f.etiqueta || f.nombre, [tipoLbl, segScopesOf(f).map(segDescScope).join(" · ") || "Alcance sin asignar"]) + '</span></span><button type="button" class="chip" data-seg-del-puesto="' + esc(f.id) + '">Quitar</button></div>';
         });
         h += "</div></div>";
         /* Alcances */
@@ -11639,7 +11767,7 @@
           + '<div class="sgx-list">';
         seg.scopes.forEach(function(s){
           var f = segPuestoById(s.formador_id);
-          h += '<div class="sgx-row"><span class="sgx-main"><span class="sgx-name" style="font-size:14px">' + esc(f ? (f.etiqueta || f.nombre) : "Puesto") + '</span><span class="sgx-sub">' + esc(segDescScope(s)) + '</span></span><button type="button" class="chip" data-seg-del-scope="' + esc(s.id) + '">Quitar</button></div>';
+          h += '<div class="sgx-row"><span class="sgx-main"><span class="sgx-name" style="font-size:14px">' + ovBTitulo(f ? (f.etiqueta || f.nombre) : "Puesto") + '</span>' + (f && f.nombre ? '<span class="b-person"><b>' + esc(f.nombre) + "</b></span>" : "") + '<span class="sgx-sub">' + ovBMeta(f ? (f.etiqueta || f.nombre) : "Puesto", [segDescScope(s)]) + '</span></span><button type="button" class="chip" data-seg-del-scope="' + esc(s.id) + '">Quitar</button></div>';
         });
         if (!seg.scopes.length) h += '<p class="sgx-note">Todavía no hay alcances asignados.</p>';
         h += "</div>"
@@ -11654,7 +11782,7 @@
           + '<div class="sgx-list">';
         if (!seg.locales.length) h += '<p class="sgx-note">Todavía no hay locales cargados.</p>';
         seg.locales.forEach(function(l){
-          h += '<div class="sgx-row"><span class="sgx-main"><span class="sgx-name" style="font-size:14px">' + esc(l.nombre) + '</span><span class="sgx-sub">Código ' + esc(l.codigo || l.id) + " · Distrito " + l.distrito + '</span></span><button type="button" class="chip" data-seg-del-local="' + esc(l.id) + '">Quitar</button></div>';
+          h += '<div class="sgx-row"><span class="sgx-main"><span class="sgx-name" style="font-size:14px">' + esc(l.nombre) + '</span><span class="sgx-sub">Código&nbsp;' + esc(l.codigo || l.id) + " · Distrito&nbsp;" + l.distrito + '</span></span><button type="button" class="chip" data-seg-del-local="' + esc(l.id) + '">Quitar</button></div>';
         });
         h += "</div></div>";
         /* Personas */
@@ -11838,7 +11966,7 @@
         }
         var pill = !tm.hasData ? '<span class="sgx-pill mut">SIN MOVIMIENTO EN EL MES</span>'
           : tm.kpi === 100 ? '<span class="sgx-pill ok">CUMPLIÓ</span>' : '<span class="sgx-pill warn">NO CUMPLIÓ</span>';
-        return '<div class="sgx-card"><div style="display:flex;justify-content:space-between;gap:.7rem;align-items:flex-start;flex-wrap:wrap"><div><h3 style="font-size:15px">' + esc(pu.etiqueta || pu.nombre) + '</h3><p class="desc" style="margin-bottom:0">' + esc(pu.nombre || "") + '</p></div><div style="text-align:right"><span style="font-family:var(--font-display);font-size:24px;font-weight:900">' + (tm.kpi === null ? "—" : tm.kpi + "%") + '</span><span class="sgx-sub" style="display:block">KPI global del mes</span>' + pill + "</div></div>"
+        return '<div class="sgx-card"><div style="display:flex;justify-content:space-between;gap:.7rem;align-items:flex-start;flex-wrap:wrap"><div><h3 style="font-size:15px">' + ovBTitulo(pu.etiqueta || pu.nombre) + '</h3><span class="b-person"><b>' + esc(pu.nombre || "") + '</b></span></div><div style="text-align:right"><span style="font-family:var(--font-display);font-size:24px;font-weight:900">' + (tm.kpi === null ? "—" : tm.kpi + "%") + '</span><span class="sgx-sub" style="display:block">KPI global del mes</span>' + pill + "</div></div>"
           + fila("Visitas", tm.visitas.pct, tm.visitas.h + " de " + tm.visitas.t)
           + fila("Evaluaciones", tm.evals.pct, tm.evals.h + " hechas · " + tm.evals.v + " vencidas")
           + fila("Controles resueltos", tm.controles.pct, tm.controles.r + " de " + tm.controles.c)
@@ -11943,11 +12071,225 @@
         main.innerHTML = h + "</section>";
         var mi = $("segResMes");
         mi.addEventListener("change", function(){ if (mi.value) { segResMes = mi.value; render(); } });
-        main.querySelectorAll("[data-seg-restab]").forEach(function(b){ b.addEventListener("click", function(){ segResTab = b.getAttribute("data-seg-restab"); render(); }); });
+        bindOvSelect(main, "data-seg-restab", function(v){ segResTab = v; render(); });
       }
 
 
+      /* ===== FEEDBACK (parche C, 2026-12-10) =====
+         Colección propia `feedback`, permisos en reglas Firestore:
+         cada quien crea y lee solo lo suyo (autor_uid = su uid de
+         Auth); los administradores leen todo y son los únicos que
+         pueden cambiar estado/respuesta. Lecturas acotadas para
+         Spark y SIN listener permanente: se lee al entrar y con
+         «Actualizar». Usuario: where(autor_uid) limit 200 y orden
+         en el cliente (sin índice compuesto). Admin: últimos 100
+         por created_at (índice de un campo, automático); el filtro
+         compacto trabaja sobre esos 100. */
+      var FB_TIPOS = { error: "Error", mejora: "Mejora", comentario: "Comentario" };
+      var FB_ESTADOS = { nuevo: "Nuevo", en_revision: "En revisión", resuelto: "Resuelto" };
+      var FB_SECCIONES = ["Inicio", "Planificación / Semana", "Agenda", "Objetivos", "Reporte", "Seguimiento", "Guía", "Comunicados", "Mensajes", "Organigrama", "Contactos", "Equipo", "Gastos", "Mi perfil", "Feedback", "Otra"];
+      var fbState = { key: "", status: "idle", items: [], error: "", filtroEstado: "", filtroTipo: "", draft: null, sending: false };
+      function fbKey(){ return currentUser ? currentUser.uid + "|" + (isAdmin() ? "admin" : "equipo") : ""; }
+      function fbDraftKey(){ return "ovFeedbackDraft:" + (currentUser ? currentUser.uid : ""); }
+      function fbLoadDraft(){
+        try { var d = JSON.parse(window.localStorage.getItem(fbDraftKey()) || "null"); if (d && typeof d === "object") return { tipo: FB_TIPOS[d.tipo] ? d.tipo : "error", seccion: FB_SECCIONES.indexOf(d.seccion) !== -1 ? d.seccion : FB_SECCIONES[0], descripcion: String(d.descripcion || "").slice(0, 2000) }; } catch(e) {}
+        return { tipo: "error", seccion: FB_SECCIONES[0], descripcion: "" };
+      }
+      function fbSaveDraft(){ try { window.localStorage.setItem(fbDraftKey(), JSON.stringify(fbState.draft)); } catch(e) {} }
+      function fbMillis(v){
+        if (!v) return 0;
+        if (typeof v.toMillis === "function") return v.toMillis();
+        if (typeof v.toDate === "function") return v.toDate().getTime();
+        var t = Date.parse(String(v)); return isNaN(t) ? 0 : t;
+      }
+      function fbFecha(v){
+        var t = fbMillis(v); if (!t) return "Fecha por confirmar";
+        var d = new Date(t);
+        return d.getDate() + " " + MONTHS_SHORT[d.getMonth()] + " " + d.getFullYear() + " · " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+      }
+      /* El nombre que se muestra sale del uid contra la lista del
+         equipo, no del texto guardado: nadie puede firmar como otro
+         aunque manipule el documento. Lo guardado es solo respaldo
+         para uids ya no listados. */
+      function fbAutor(f){
+        var p = (typeof PROFILES_BY_UID !== "undefined") ? PROFILES_BY_UID[f.autor_uid] : null;
+        var nombre = p ? p.name : String(f.autor_nombre || "Miembro del equipo");
+        var rol = String(f.autor_rol || "");
+        if (p) {
+          var m = null;
+          (state.members || []).forEach(function(x){ if (normName(x.name) === normName(p.name)) m = x; });
+          rol = (m && m.role) || (p.role === "admin" ? "Administrador" : "Equipo de Formación");
+        }
+        return { nombre: nombre, rol: rol || "Equipo de Formación" };
+      }
+      function fbVisible(items, admin, filtroEstado, filtroTipo){
+        return items.filter(function(f){
+          if (!admin) return true;
+          return (!filtroEstado || f.estado === filtroEstado) && (!filtroTipo || f.tipo === filtroTipo);
+        });
+      }
+      function fbErrorText(err){
+        if (err && err.code === "permission-denied") return "Feedback todavía no está habilitado en la base de datos (faltan sus reglas de permisos). Tu borrador queda guardado en este dispositivo; avisa a administración.";
+        if (err && (err.code === "unavailable" || err.code === "deadline-exceeded")) return "Sin conexión con la base de datos. Revisa tu internet e inténtalo de nuevo.";
+        return "No se pudo cargar Feedback. Inténtalo de nuevo en un momento.";
+      }
+      function fbLoad(){
+        if (!currentUser || !currentProfile) return;
+        if (!db) { fbState.status = "error"; fbState.error = "Todavía no hay conexión con la base de datos."; fbPaintList(); return; }
+        var key = fbKey();
+        fbState.status = "loading"; fbState.error = ""; fbPaintList();
+        var q = isAdmin()
+          ? db.collection("feedback").orderBy("created_at", "desc").limit(100)
+          : db.collection("feedback").where("autor_uid", "==", currentUser.uid).limit(200);
+        q.get().then(function(snap){
+          if (fbKey() !== key) return; /* la sesión cambió: no pintar datos de otra cuenta */
+          var items = [];
+          snap.forEach(function(d){ var f = d.data() || {}; f.id = d.id; items.push(f); });
+          items.sort(function(a, b){ return fbMillis(b.created_at) - fbMillis(a.created_at); });
+          fbState.items = items; fbState.status = "ready"; fbPaintList();
+        }).catch(function(err){
+          if (fbKey() !== key) return;
+          console.error(err); fbState.status = "error"; fbState.error = fbErrorText(err); fbPaintList();
+        });
+      }
+      function fbCardHTML(f){
+        var a = fbAutor(f);
+        var h = '<article class="card fb-card">'
+          + '<div class="fb-top"><h4>' + esc(f.seccion || "Otra") + '</h4>'
+          + '<span class="pill pill-meta">' + esc(FB_TIPOS[f.tipo] || "Comentario") + '</span>'
+          + '<span class="pill ' + (f.estado === "resuelto" ? "pill-completado" : f.estado === "en_revision" ? "pill-meta" : "pill-activo") + '">' + esc(FB_ESTADOS[f.estado] || "Nuevo") + '</span></div>'
+          + '<p class="fb-who"><strong>' + esc(a.nombre) + '</strong>' + esc(a.rol) + '</p>'
+          + '<p class="fb-desc">' + esc(f.descripcion || "") + '</p>'
+          + (f.respuesta ? '<p class="fb-resp"><strong>Respuesta de administración' + (f.respuesta_por ? " · " + esc(f.respuesta_por) : "") + ':</strong> ' + esc(f.respuesta) + '</p>' : "")
+          + '<p class="fb-meta">Enviado: ' + esc(fbFecha(f.created_at)) + '</p>';
+        if (isAdmin()) {
+          h += '<div class="fb-admin"><div class="fb-two">'
+            + '<label class="fb-field"><span>Estado</span><select class="input" data-fb-estado="' + esc(f.id) + '">'
+            + Object.keys(FB_ESTADOS).map(function(k){ return '<option value="' + k + '"' + (f.estado === k ? " selected" : "") + '>' + FB_ESTADOS[k] + '</option>'; }).join("")
+            + '</select></label>'
+            + '<label class="fb-field"><span>Respuesta breve (opcional)</span><input class="input" type="text" maxlength="500" data-fb-respuesta="' + esc(f.id) + '" value="' + esc(f.respuesta || "") + '" placeholder="Qué se hizo o qué sigue"></label></div>'
+            + '<button type="button" class="chip" data-fb-guardar="' + esc(f.id) + '">Guardar estado y respuesta</button></div>';
+        }
+        return h + '</article>';
+      }
+      function fbListHTML(){
+        if (fbState.status === "loading" || fbState.status === "idle") return window.ovSkeleton ? window.ovSkeleton("Cargando feedback…") : '<p class="sgx-note" role="status">Cargando feedback…</p>';
+        if (fbState.status === "error") return '<div class="fb-err" role="alert"><p><strong>No se pudo mostrar el feedback.</strong></p><p>' + esc(fbState.error) + '</p><div><button type="button" class="chip" id="fbRetry">Reintentar</button></div></div>';
+        var items = fbVisible(fbState.items, isAdmin(), fbState.filtroEstado, fbState.filtroTipo);
+        if (!items.length) return emptyHTML("chat", fbState.items.length ? "Nada con ese filtro" : (isAdmin() ? "Todavía no llega feedback" : "Todavía no envías feedback"), fbState.items.length ? "Cambia el filtro para ver el resto." : "Cuando se envíe el primero, aparecerá aquí con su estado.", true);
+        return '<div class="fb-cards">' + items.map(fbCardHTML).join("") + '</div>';
+      }
+      function fbPaintList(){
+        var box = document.getElementById("fbList");
+        if (!box) return;
+        box.innerHTML = fbListHTML();
+        var r = document.getElementById("fbRetry"); if (r) r.addEventListener("click", fbLoad);
+        Array.prototype.forEach.call(box.querySelectorAll("[data-fb-guardar]"), function(btn){
+          btn.addEventListener("click", function(){ fbAdminSave(btn); });
+        });
+      }
+      function fbAdminSave(btn){
+        if (!isAdmin() || !currentUser) return;
+        if (typeof pvActive !== "undefined" && pvActive) { toast("Vista previa de solo lectura: no se guardó ningún cambio.", true); return; }
+        if (!requireDb()) return;
+        var id = btn.getAttribute("data-fb-guardar");
+        var sel = document.querySelector('[data-fb-estado="' + id + '"]');
+        var inp = document.querySelector('[data-fb-respuesta="' + id + '"]');
+        if (!sel || !FB_ESTADOS[sel.value]) return;
+        btn.disabled = true; btn.textContent = "Guardando…";
+        db.collection("feedback").doc(id).update({
+          estado: sel.value,
+          respuesta: String(inp ? inp.value : "").trim().slice(0, 500),
+          respuesta_por: myCanonicalName().slice(0, 120),
+          updated_at: firebase.firestore.FieldValue.serverTimestamp()
+        }).then(function(){ toast("Feedback actualizado · " + FB_ESTADOS[sel.value]); fbLoad(); })
+          .catch(function(err){ console.error(err); toast(fbErrorText(err), true); btn.disabled = false; btn.textContent = "Guardar estado y respuesta"; });
+      }
+      function fbSend(){
+        if (!currentUser || !currentProfile || fbState.sending) return;
+        if (typeof pvActive !== "undefined" && pvActive) { toast("Vista previa de solo lectura: no se envió nada.", true); return; }
+        if (!requireDb()) return;
+        var d = fbState.draft || fbLoadDraft();
+        var descripcion = String(d.descripcion || "").trim();
+        if (descripcion.length < 5) { toast("Describe lo que viste en al menos unas palabras.", true); var t = document.getElementById("fbDescripcion"); if (t) t.focus(); return; }
+        var meM = memberByOrden(myMemberOrden());
+        var btn = document.getElementById("fbEnviar");
+        fbState.sending = true; if (btn) { btn.disabled = true; btn.textContent = "Enviando…"; }
+        db.collection("feedback").add({
+          autor_uid: currentUser.uid,
+          autor_nombre: myCanonicalName().slice(0, 120),
+          autor_rol: String((meM && meM.role) || (isAdmin() ? "Administrador" : "Equipo de Formación")).slice(0, 120),
+          tipo: FB_TIPOS[d.tipo] ? d.tipo : "comentario",
+          seccion: FB_SECCIONES.indexOf(d.seccion) !== -1 ? d.seccion : "Otra",
+          descripcion: descripcion.slice(0, 2000),
+          estado: "nuevo", respuesta: "", respuesta_por: "",
+          created_at: firebase.firestore.FieldValue.serverTimestamp(),
+          updated_at: firebase.firestore.FieldValue.serverTimestamp()
+        }).then(function(){
+          fbState.sending = false;
+          fbState.draft = { tipo: "error", seccion: FB_SECCIONES[0], descripcion: "" };
+          try { window.localStorage.removeItem(fbDraftKey()); } catch(e) {}
+          toast("Feedback enviado. Queda como Nuevo hasta que administración lo revise.");
+          render(); fbLoad();
+        }).catch(function(err){
+          fbState.sending = false; console.error(err); toast(fbErrorText(err), true);
+          if (btn) { btn.disabled = false; btn.textContent = "Enviar feedback"; }
+        });
+      }
+      function renderFeedback(main){
+        if (!currentProfile || !currentUser) { main.innerHTML = ""; return; }
+        if (fbState.key !== fbKey()) { fbState = { key: fbKey(), status: "idle", items: [], error: "", filtroEstado: "", filtroTipo: "", draft: fbLoadDraft(), sending: false }; }
+        if (!fbState.draft) fbState.draft = fbLoadDraft();
+        /* Un repintado de fondo (actividades, equipo…) no debe robar
+           el foco ni el texto a quien está escribiendo aquí. */
+        var ae = document.activeElement;
+        if (document.getElementById("fbRoot") && ae && main.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName || "")) return;
+        var d = fbState.draft;
+        var h = '<section id="fbRoot" aria-label="Feedback"><div class="view-head-app"><h2>Feedback</h2><p>'
+          + (isAdmin() ? "Todo el feedback del equipo, del más reciente al más antiguo." : "Cuéntanos un error, una mejora o un comentario. Solo tú y administración ven tus envíos.")
+          + '</p></div>';
+        h += '<div class="card fb-form"><h3>Enviar feedback</h3><div class="fb-two">'
+          + '<label class="fb-field"><span>Tipo</span><select class="input" id="fbTipo">'
+          + Object.keys(FB_TIPOS).map(function(k){ return '<option value="' + k + '"' + (d.tipo === k ? " selected" : "") + '>' + FB_TIPOS[k] + '</option>'; }).join("")
+          + '</select></label>'
+          + '<label class="fb-field"><span>Pantalla o sección</span><select class="input" id="fbSeccion">'
+          + FB_SECCIONES.map(function(s){ return '<option' + (d.seccion === s ? " selected" : "") + '>' + esc(s) + '</option>'; }).join("")
+          + '</select></label></div>'
+          + '<label class="fb-field"><span>¿Qué viste?</span><textarea class="input" id="fbDescripcion" maxlength="2000" rows="4" placeholder="Qué pasó, dónde y qué esperabas que pasara">' + esc(d.descripcion) + '</textarea></label>'
+          + '<p class="form-note">Tu nombre, tu rol y la fecha se registran solos. Si sales sin enviar, el borrador queda en este dispositivo.</p>'
+          + '<button type="button" class="btn-save" id="fbEnviar">Enviar feedback</button></div>';
+        h += '<div class="fb-list-head"><h3>' + (isAdmin() ? "Feedback del equipo" : "Mis envíos") + '</h3><button type="button" class="chip" id="fbActualizar">Actualizar</button></div>';
+        if (isAdmin()) {
+          h += '<div class="fb-filters">'
+            + '<label class="fb-field"><span>Estado</span><select class="input" id="fbFiltroEstado"><option value="">Todos los estados</option>'
+            + Object.keys(FB_ESTADOS).map(function(k){ return '<option value="' + k + '"' + (fbState.filtroEstado === k ? " selected" : "") + '>' + FB_ESTADOS[k] + '</option>'; }).join("")
+            + '</select></label>'
+            + '<label class="fb-field"><span>Tipo</span><select class="input" id="fbFiltroTipo"><option value="">Todos los tipos</option>'
+            + Object.keys(FB_TIPOS).map(function(k){ return '<option value="' + k + '"' + (fbState.filtroTipo === k ? " selected" : "") + '>' + FB_TIPOS[k] + '</option>'; }).join("")
+            + '</select></label></div>';
+        }
+        h += '<div id="fbList"></div></section>';
+        main.innerHTML = h;
+        function syncDraft(){
+          fbState.draft = { tipo: document.getElementById("fbTipo").value, seccion: document.getElementById("fbSeccion").value, descripcion: document.getElementById("fbDescripcion").value.slice(0, 2000) };
+          fbSaveDraft();
+        }
+        ["fbTipo", "fbSeccion", "fbDescripcion"].forEach(function(id){
+          var el = document.getElementById(id);
+          el.addEventListener("input", syncDraft); el.addEventListener("change", syncDraft);
+        });
+        document.getElementById("fbEnviar").addEventListener("click", function(){ syncDraft(); fbSend(); });
+        document.getElementById("fbActualizar").addEventListener("click", fbLoad);
+        var fe = document.getElementById("fbFiltroEstado"), ft = document.getElementById("fbFiltroTipo");
+        if (fe) fe.addEventListener("change", function(){ fbState.filtroEstado = fe.value; fbPaintList(); });
+        if (ft) ft.addEventListener("change", function(){ fbState.filtroTipo = ft.value; fbPaintList(); });
+        fbPaintList();
+        if (fbState.status === "idle") fbLoad();
+      }
+
       function render(){
+        if (view === "mas" || view === "ajustes") view = "perfil"; /* rutas viejas -> Mi perfil */
+        ovRescuePhrase();
         renderHeader();
         renderPhrase();
         renderTabs();
@@ -11977,6 +12319,7 @@
         else if (view === "orgformacion") renderOrganigramaFormacion(main);
         else if (view === "gastos") renderGastos(main);
         else if (view === "descargar") renderDescargar(main);
+        else if (view === "feedback") renderFeedback(main);
         else if (view === "segmi") renderSegPanel(main, "micro");
         else if (view === "segpanel") renderSegPanel(main, "macro");
         else if (view === "segpersonas") renderSegPersonas(main);
@@ -11992,6 +12335,7 @@
            Datos sin permiso): se re-aplica la visibilidad de la frase
            con la vista final, solo en modo app. */
         if (APP_MODE) { var pb = document.getElementById("phraseBox"); if (pb) pb.classList.toggle("hidden", view !== "hoy"); }
+        ovPlacePhrase();
         /* Rediseño web: barra lateral y encabezado se repintan con la
            vista final (algunas vistas corrigen `view` al renderizar). */
         if (WEB_MODE) renderWebChrome();
@@ -12369,7 +12713,7 @@
         /* Si la app ya está instalada en este equipo, no se ofrece descargarla. */
         if (!(window.__appInstalledNow && window.__appInstalledNow())) appItems.push({ id: "descargar", label: "Descargar la app", ic: "download" });
         appItems.push({ id: "perfil", label: "Mi perfil", ic: "user" });
-        appItems.push({ id: "ajustes", label: "Ajustes y ayuda", ic: "key" });
+        appItems.push({ id: "feedback", label: "Feedback", ic: "chat" });
         groups.push({ label: "App", items: appItems });
         if (isAdmin()) groups.push({ label: "Administración", items: [
           { subhead: "Control" },
@@ -12514,11 +12858,7 @@
         var h = '<section aria-label="Contactos"><div class="sec-head"><h2>' + secBadge("phone", true) + 'Contactos</h2>'
           + (isAdmin() ? '<button type="button" class="btn-red" id="ctAdd">' + icon("plus", 15, 2.4) + " Agregar</button>" : "") + "</div>";
         h += '<div class="plan-search">' + icon("search", 17, 2.2) + '<input id="ctSearch" type="search" placeholder="Buscar por nombre, local o área" aria-label="Buscar en contactos" autocomplete="off" value="' + esc(contactosQuery) + '"></div>';
-        h += '<div class="ct-chips" role="group" aria-label="Categorías de contactos">';
-        ["Todos"].concat(CONTACT_CATS).forEach(function(cat){
-          h += '<button type="button" class="ct-chip' + (contactosCat === cat ? " on" : "") + '" data-ctcat="' + esc(cat) + '" aria-pressed="' + (contactosCat === cat) + '">' + esc(cat) + "</button>";
-        });
-        h += "</div>";
+        h += ovSelectHTML("Categoría", "ctcat", ["Todos"].concat(CONTACT_CATS).map(function(c){ return { id: c, label: c }; }), contactosCat);
         if (state.contactosError) h += '<div class="rules-note">El directorio todavía no responde desde la base de datos (falta publicar la regla de la colección «contactos» en Firestore). En cuanto esté publicada, los contactos aparecerán aquí automáticamente.</div>';
         if (!all.length) {
           h += emptyHTML("phone", "Todavía no hay contactos", isAdmin() ? "El directorio arranca vacío: cuando Anthony pase los teléfonos de oficina, tiendas, zonales y administrativos, aparecerán aquí con su botón de llamada." : "El directorio todavía no tiene contactos cargados: cuando estén los teléfonos de oficina, tiendas, zonales y administrativos, aparecerán aquí con su botón de llamada.", false);
@@ -12546,8 +12886,7 @@
         if (add) add.addEventListener("click", function(){ openContactoModal(null); });
         var sq = document.getElementById("ctSearch");
         if (sq) sq.addEventListener("input", function(){ contactosQuery = this.value; render(); var nq = document.getElementById("ctSearch"); if (nq) { nq.focus(); try { nq.setSelectionRange(nq.value.length, nq.value.length); } catch (e) {} } });
-        var chips = main.querySelectorAll("[data-ctcat]");
-        for (var i = 0; i < chips.length; i++) chips[i].addEventListener("click", function(){ contactosCat = this.getAttribute("data-ctcat"); render(); });
+        bindOvSelect(main, "ctcat", function(v){ contactosCat = v; render(); });
         var eds = main.querySelectorAll("[data-ct-edit]");
         for (var j = 0; j < eds.length; j++) eds[j].addEventListener("click", function(){ openContactoModal(this.getAttribute("data-ct-edit")); });
       }
@@ -12930,9 +13269,21 @@
       var orgOpenZonal = {};
       function orgHasCod(L){ return L[0] != null && String(L[0]).toUpperCase() !== "XXX"; }
       function orgTelHref(num){ return String(num || "").replace(/[^+\d]/g, ""); }
-      function orgDistRow(name){ for (var i = 0; i < ORG_DISTRITALES.length; i++) if (ORG_DISTRITALES[i][0] === name) return ORG_DISTRITALES[i]; return null; }
-      function orgZonalRow(name){ for (var i = 0; i < ORG_ZONALES.length; i++) if (ORG_ZONALES[i][0] === name) return ORG_ZONALES[i]; return null; }
-      function orgLiderRol(name){ for (var i = 0; i < ORG_LIDERES.length; i++) if (ORG_LIDERES[i][0] === name) return ORG_LIDERES[i][3] || ""; return ""; }
+      /* Clave de identidad: espacios Unicode (incl. NBSP/ZWSP/BOM), acentos,
+         mayúsculas y puntuación no crean otra persona. Un nombre sin letras
+         ni cifras conserva su forma cruda, para no fundir marcadores distintos. */
+      function orgKey(v){
+        var raw = String(v == null ? "" : v).replace(/[\u200B-\u200D\uFEFF]/g, "");
+        var k = raw.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim();
+        return k || ("\u0000" + raw.trim().toUpperCase());
+      }
+      function orgRowDe(rows, name){ var k = orgKey(name); for (var i = 0; i < rows.length; i++) if (orgKey(rows[i][0]) === k) return rows[i]; return null; }
+      function orgUnicos(rows){ var v = {}, out = []; (rows || []).forEach(function(x){ var k = orgKey(x[0]); if (!v[k]) { v[k] = true; out.push(x); } }); return out; }
+      function orgCoincide(v, q){ var k = orgKey(q); return k.charAt(0) !== "\u0000" && orgKey(v).indexOf(k) !== -1; }
+      function orgDistRow(name){ return orgRowDe(ORG_DISTRITALES, name); }
+      function orgZonalRow(name){ return orgRowDe(ORG_ZONALES, name); }
+      function orgLiderRow(name){ return orgRowDe(ORG_LIDERES, name); }
+      function orgLiderRol(name){ var x = orgLiderRow(name); return x ? (x[3] || "") : ""; }
       function orgNum(v){ return (v != null && v !== "" && !isNaN(Number(v))) ? Number(v) : null; }
       /* Árbol Región → Distrito → Zona → Locales (etapa 2): cada
          distrito y cada zona llevan su número y el rol de su jefe,
@@ -12943,25 +13294,34 @@
         var byDist = {}, order = [];
         function mkDist(name){
           var row = orgDistRow(name);
-          return { name: name, total: 0, zonales: {}, zOrder: [], sinZonal: [],
+          return { name: row ? row[0] : String(name || "").trim(), total: 0, zonales: {}, zKeys: {}, zOrder: [], sinZonal: [],
             num: row ? orgNum(row[3]) : null,
             rol: (row && row[4]) || "Jefe Distrital" };
         }
-        ORG_DISTRITALES.forEach(function(p){ var D = mkDist(p[0]); byDist[p[0]] = D; order.push(D); });
+        orgUnicos(ORG_DISTRITALES).forEach(function(p){ var D = mkDist(p[0]); byDist[orgKey(p[0])] = D; order.push(D); });
         ORG_LOCALES.forEach(function(L, i){
-          var D = byDist[L[2]];
-          if (!D) { D = mkDist(L[2]); byDist[L[2]] = D; order.push(D); }
+          /* Sin distrito numérico en la fuente no se inventa asignación
+             por el nombre: queda visible aparte y no duplica personas. */
+          if (orgNum(L[11]) == null) {
+            var U = byDist["__sin_asignacion"];
+            if (!U) { U = { name: "Sin asignación confirmada", total: 0, zonales: {}, zKeys: {}, zOrder: [], sinZonal: [], num: null, rol: "Locales por confirmar en la fuente" }; byDist["__sin_asignacion"] = U; order.push(U); }
+            U.total++; U.sinZonal.push(i); return;
+          }
+          var D = byDist[orgKey(L[2])];
+          if (!D) { D = mkDist(L[2]); byDist[orgKey(L[2])] = D; order.push(D); }
           if (D.num == null) D.num = orgNum(L[11]);
           D.total++;
           if (!L[3]) { D.sinZonal.push(i); return; }
-          if (!D.zonales[L[3]]) {
-            var zr = orgZonalRow(L[3]);
-            D.zonales[L[3]] = { name: L[3], locales: [],
+          var zk = orgKey(L[3]);
+          if (!D.zKeys[zk]) {
+            var zr = orgZonalRow(L[3]), zName = zr ? zr[0] : String(L[3]).trim();
+            D.zKeys[zk] = zName;
+            D.zonales[zName] = { name: zName, locales: [],
               num: zr ? orgNum(zr[4]) : null,
               rol: (zr && zr[6]) || "Administrador Zonal" };
-            D.zOrder.push(L[3]);
+            D.zOrder.push(zName);
           }
-          var Z = D.zonales[L[3]];
+          var Z = D.zonales[D.zKeys[zk]];
           if (Z.num == null) Z.num = orgNum(L[10]);
           Z.locales.push(i);
         });
@@ -12991,7 +13351,7 @@
         var tel = L[4];
         var sub = [];
         if (L[6]) sub.push(L[6]);
-        if (L[8]) { var lr = orgLiderRol(L[8]); sub.push(L[8] + (lr ? " · " + lr : "")); }
+        if (L[8]) { var lr = orgLiderRol(L[8]), lrow = orgLiderRow(L[8]); sub.push((lrow ? lrow[0] : L[8]) + (lr ? " · " + lr : "")); }
         else sub.push("Sin líder asignado");
         return '<div class="org-loc' + (flat ? " org-loc-flat" : "") + '"><button type="button" class="org-loc-main" data-org-loc="' + i + '" aria-label="Ver la ficha de ' + esc(L[1]) + '">'
           + '<span class="org-code"><small>LOCAL</small>' + (orgHasCod(L) ? esc(String(L[0])) : "S/C") + "</span>"
@@ -13005,15 +13365,16 @@
         var rows = root.querySelectorAll("[data-org-loc]");
         for (var i = 0; i < rows.length; i++) rows[i].addEventListener("click", function(){ openLocalFicha(Number(this.getAttribute("data-org-loc")), !!fromOrg); });
       }
-      function orgZonalCel(name){ for (var i = 0; i < ORG_ZONALES.length; i++) if (ORG_ZONALES[i][0] === name) return ORG_ZONALES[i][2]; return ""; }
-      function orgDistCel(name){ for (var i = 0; i < ORG_DISTRITALES.length; i++) if (ORG_DISTRITALES[i][0] === name) return ORG_DISTRITALES[i][2]; return ""; }
-      function orgLiderLocales(name){ var r = []; ORG_LOCALES.forEach(function(L, i){ if (L[8] === name) r.push(i); }); return r; }
+      function orgZonalCel(name){ var x = orgZonalRow(name); return x ? x[2] : ""; }
+      function orgDistCel(name){ var x = orgDistRow(name); return x ? x[2] : ""; }
+      function orgLiderLocales(name){ var r = [], k = orgKey(name); ORG_LOCALES.forEach(function(L, i){ if (L[8] && orgKey(L[8]) === k) r.push(i); }); return r; }
+      function orgZonalLocales(name){ var r = [], k = orgKey(name); ORG_LOCALES.forEach(function(L, i){ if (L[3] && orgKey(L[3]) === k) r.push(i); }); return r; }
       function orgPersonRowHTML(o){
         var numLine;
         if (o.cel) numLine = '<p class="ct-num">' + esc(o.cel) + (o.incomplete ? ' <span class="org-nophone">Número incompleto en la fuente</span>' : "") + "</p>";
         else numLine = '<p class="ct-num"><span class="org-nophone">Sin número registrado</span></p>';
         var inner = avatar({ name: o.name, color: o.color || "#1F1F23" }, 40)
-          + '<div class="ct-main"><p class="ct-name">' + esc(o.name) + '</p><p class="ct-sub">' + esc(o.sub) + "</p>" + numLine
+          + '<div class="ct-main"><p class="ct-name">' + esc(o.name) + '</p><p class="ct-sub">' + ovBTitulo(o.sub) + "</p>" + numLine
           + (o.note ? '<p class="ct-sub">' + esc(o.note) + "</p>" : "") + "</div>"
           + (o.chev ? '<span class="wa-chev">' + icon("chevR", 17, 2.2) + "</span>" : "");
         var call = (o.cel && !o.incomplete) ? '<a class="ct-call org-call" href="tel:' + esc(orgTelHref(o.cel)) + '" aria-label="Llamar a ' + esc(o.name) + '">' + icon("phone", 17, 2.2) + "</a>" : "";
@@ -13035,8 +13396,10 @@
         var liderRol = L[8] ? orgLiderRol(L[8]) : "";
         var zr = L[3] ? orgZonalRow(L[3]) : null;
         var dr = orgDistRow(L[2]);
-        var zonaNum = orgNum(L[10]) != null ? orgNum(L[10]) : (zr ? orgNum(zr[4]) : null);
-        var distNum = orgNum(L[11]) != null ? orgNum(L[11]) : (dr ? orgNum(dr[3]) : null);
+        var zonaNum = (zr && orgNum(zr[4]) != null) ? orgNum(zr[4]) : orgNum(L[10]);
+        var distNum = orgNum(L[11]); /* la ficha no inventa distrito si la fuente lo trae nulo */
+        var lrow = L[8] ? orgLiderRow(L[8]) : null;
+        var liderName = lrow ? lrow[0] : L[8], zonalName = zr ? zr[0] : L[3], distName = dr ? dr[0] : L[2];
         var body = '<div class="ficha">'
           + '<p class="ficha-code"><span class="org-code"><small>LOCAL</small>' + (orgHasCod(L) ? esc(String(L[0])) : "S/C") + "</span>"
           + (orgHasCod(L) ? "" : '<span class="org-nophone">Sin código asignado</span>')
@@ -13044,12 +13407,12 @@
           + (fromOrg ? "" : row("Teléfono del local", L[4] ? "<span>" + esc(L[4]) + "</span>" + callBtn(L[4], L[1]) : '<span class="org-nophone">Sin número registrado</span>'))
           + row("Dirección", esc(L[5] || "Sin dirección registrada"))
           + row("Fecha de apertura", L[7] ? esc(fmtFull(L[7])) : "Sin fecha registrada")
-          + row("Líder del local", esc((L[8] || "Sin líder asignado") + (liderRol ? " · " + liderRol : "")))
+          + row("Líder del local", esc((liderName || "Sin líder asignado") + (liderRol ? " · " + liderRol : "")))
           + (fromOrg ? "" : row("Celular del líder", L[9] ? "<span>" + esc(L[9]) + "</span>" + callBtn(L[9], L[8] || "el líder") : '<span class="org-nophone">Sin número registrado</span>'))
-          + row("Zonal", L[3] ? (fromOrg ? '<button type="button" class="ficha-link" data-ficha-zonal="' + esc(L[3]) + '">' + esc(L[3]) + "</button>" : "<span>" + esc(L[3]) + "</span>") + (fromOrg
+          + row("Zonal", L[3] ? (fromOrg ? '<button type="button" class="ficha-link" data-ficha-zonal="' + esc(zonalName) + '">' + esc(zonalName) + "</button>" : "<span>" + esc(zonalName) + "</span>") + (fromOrg
               ? '<span class="ficha-cel">' + esc(((zr && zr[6]) || "Administrador Zonal") + (zonaNum != null ? " · Zona " + zonaNum : "")) + "</span>"
               : (orgZonalCel(L[3]) ? '<span class="ficha-cel">' + esc(orgZonalCel(L[3])) + "</span>" : "")) : "Sin zonal asignado")
-          + row("Distrital", (fromOrg ? '<button type="button" class="ficha-link" data-ficha-dist="' + esc(L[2]) + '">' + esc(L[2]) + "</button>" : "<span>" + esc(L[2]) + "</span>") + (fromOrg
+          + row("Distrital", (fromOrg ? '<button type="button" class="ficha-link" data-ficha-dist="' + esc(distName) + '">' + esc(distName) + "</button>" : "<span>" + esc(distName) + "</span>") + (fromOrg
               ? '<span class="ficha-cel">' + esc(((dr && dr[4]) || "Jefe Distrital") + (distNum != null ? " · Distrito " + distNum : "")) + "</span>"
               : (orgDistCel(L[2]) ? '<span class="ficha-cel">' + esc(orgDistCel(L[2])) + "</span>" : "")))
           + "</div>";
@@ -13060,31 +13423,33 @@
         if (db2) db2.addEventListener("click", function(){ closeModal(); orgGotoDistrital(this.getAttribute("data-ficha-dist")); });
       }
       function orgGotoZonal(zname){
-        orgQuery = "";
-        ORG_LOCALES.forEach(function(L){ if (L[3] === zname) { orgOpenDist[L[2]] = true; orgOpenZonal[L[2] + "|" + zname] = true; } });
+        orgQuery = ""; var canon = zname;
+        orgTree().forEach(function(D){ D.zOrder.forEach(function(z){ if (orgKey(z) === orgKey(zname)) { canon = z; orgOpenDist[D.name] = true; orgOpenZonal[D.name + "|" + z] = true; } }); });
+        zname = canon;
         view = "organigrama";
         window.scrollTo(0, 0);
         render();
         setTimeout(function(){
-          var el = document.querySelector('[data-org-zrow="' + zname + '"]');
+          var el = null; document.querySelectorAll("[data-org-zrow]").forEach(function(x){ if (x.getAttribute("data-org-zrow") === zname) el = x; });
           if (el) el.scrollIntoView({ block: "center" });
         }, 60);
       }
       function orgGotoDistrital(dname){
         orgQuery = "";
+        orgTree().forEach(function(D){ if (orgKey(D.name) === orgKey(dname)) dname = D.name; });
         orgOpenDist[dname] = true;
         view = "organigrama";
         window.scrollTo(0, 0);
         render();
         setTimeout(function(){
-          var el = document.querySelector('[data-org-drow="' + dname + '"]');
+          var el = null; document.querySelectorAll("[data-org-drow]").forEach(function(x){ if (x.getAttribute("data-org-drow") === dname) el = x; });
           if (el) el.scrollIntoView({ block: "center" });
         }, 60);
       }
       function renderOrganigrama(main){
         if (!currentProfile) { main.innerHTML = ""; return; }
         var h = '<section aria-label="Organigrama Operaciones"><div class="sec-head"><h2>' + secBadge("layers", true) + "Organigrama Operaciones</h2></div>";
-        h += '<div class="org-summary"><span><strong>' + ORG_LOCALES.length + "</strong> locales</span><span><strong>" + ORG_ZONALES.length + "</strong> zonales</span><span><strong>" + ORG_DISTRITALES.length + "</strong> distritales</span></div>";
+        h += '<div class="org-summary"><span><strong>' + ORG_LOCALES.length + "</strong> locales</span><span><strong>" + orgUnicos(ORG_ZONALES).length + "</strong> zonales</span><span><strong>" + orgUnicos(ORG_DISTRITALES).length + "</strong> distritales</span></div>";
         if (!ORG_LOCALES.length && !orgQuery) {
           h += state.orgLoaded
             ? emptyHTML("layers", "El organigrama todavía no tiene datos", "Cuando se cargue el directorio, esta vista se llena sola.", true)
@@ -13095,7 +13460,7 @@
         if (q) {
           var res = [];
           ORG_LOCALES.forEach(function(L, i){
-            if (String(L[0]).indexOf(orgQuery.trim()) !== -1 || normName(L[1]).indexOf(q) !== -1 || normName(L[3] || "").indexOf(q) !== -1 || normName(L[2] || "").indexOf(q) !== -1 || normName(L[8] || "").indexOf(q) !== -1) res.push(i);
+            if (String(L[0]).indexOf(orgQuery.trim()) !== -1 || orgCoincide(L[1], orgQuery) || orgCoincide(L[3], orgQuery) || orgCoincide(L[2], orgQuery) || orgCoincide(L[8], orgQuery)) res.push(i);
           });
           h += '<h3 class="app-sec-title">Resultados · ' + res.length + (res.length === 1 ? " local" : " locales") + "</h3>";
           if (!res.length) h += emptyHTML("search", "Sin resultados", "Ningún local coincide con esa búsqueda.", true);
@@ -13114,13 +13479,13 @@
           }
           orgTree().forEach(function(D){
             var dOpen = !!orgOpenDist[D.name];
-            h += '<button type="button" class="org-node' + (dOpen ? " open" : "") + '" data-org-dist="' + esc(D.name) + '" data-org-drow="' + esc(D.name) + '" aria-expanded="' + dOpen + '"><span class="org-chev">' + icon("chevR", 17, 2.4) + '</span><span class="org-node-txt"><span class="org-node-name">' + esc(D.name) + '</span><span class="org-node-sub">' + esc(D.rol) + (D.num != null ? " · Distrito " + D.num : "") + '</span></span><span class="org-count">' + D.total + (D.total === 1 ? " local" : " locales") + "</span></button>";
+            h += '<button type="button" class="org-node' + (dOpen ? " open" : "") + '" data-org-dist="' + esc(D.name) + '" data-org-drow="' + esc(D.name) + '" aria-expanded="' + dOpen + '"><span class="org-chev">' + icon("chevR", 17, 2.4) + '</span><span class="org-node-txt"><span class="org-node-name">' + esc(D.name) + '</span><span class="org-node-sub">' + esc(D.rol) + (D.num != null ? " · Distrito&nbsp;" + D.num : "") + '</span></span><span class="org-count">' + D.total + (D.total === 1 ? " local" : " locales") + "</span></button>";
             if (dOpen) {
               D.zOrder.forEach(function(zname){
                 var Z = D.zonales[zname];
                 var key = D.name + "|" + zname;
                 var zOpen = !!orgOpenZonal[key];
-                h += '<button type="button" class="org-node zonal' + (zOpen ? " open" : "") + '" data-org-zonal="' + esc(key) + '" data-org-zrow="' + esc(zname) + '" aria-expanded="' + zOpen + '"><span class="org-chev">' + icon("chevR", 16, 2.4) + '</span><span class="org-node-txt"><span class="org-node-name">' + esc(zname) + '</span><span class="org-node-sub">' + esc(Z.rol) + (Z.num != null ? " · Zona " + Z.num : "") + '</span></span><span class="org-count">' + Z.locales.length + (Z.locales.length === 1 ? " local" : " locales") + "</span></button>";
+                h += '<button type="button" class="org-node zonal' + (zOpen ? " open" : "") + '" data-org-zonal="' + esc(key) + '" data-org-zrow="' + esc(zname) + '" aria-expanded="' + zOpen + '"><span class="org-chev">' + icon("chevR", 16, 2.4) + '</span><span class="org-node-txt"><span class="org-node-name">' + esc(zname) + '</span><span class="org-node-sub">' + esc(Z.rol) + (Z.num != null ? " · Zona&nbsp;" + Z.num : "") + '</span></span><span class="org-count">' + Z.locales.length + (Z.locales.length === 1 ? " local" : " locales") + "</span></button>";
                 if (zOpen) Z.locales.forEach(function(i){ h += orgLocalRowHTML(i, false, true); });
               });
               if (D.sinZonal.length) {
@@ -13207,11 +13572,7 @@
           + (cat === "Oficina" && isAdmin() ? '<button type="button" class="btn-red" id="ctAdd">' + icon("plus", 15, 2.4) + " Agregar</button>" : "") + "</div>";
         var ph = cat === "Tiendas" ? "Buscar por código, local, sector o líder" : cat === "Oficina" ? "Buscar por nombre, cargo o área" : "Buscar por nombre";
         h += '<div class="plan-search">' + icon("search", 17, 2.2) + '<input id="ctSearch" type="search" placeholder="' + ph + '" aria-label="Buscar en contactos" autocomplete="off" value="' + esc(contactosQuery) + '"></div>';
-        h += '<div class="ct-chips" role="group" aria-label="Categorías de contactos">';
-        ["Oficina", "Tiendas", "Zonales", "Líderes", "Administración OP"].forEach(function(c){
-          h += '<button type="button" class="ct-chip' + (cat === c ? " on" : "") + '" data-ctcat="' + c + '" aria-pressed="' + (cat === c) + '">' + c + "</button>";
-        });
-        h += "</div>";
+        h += ovSelectHTML("Categoría", "ctcat", ["Oficina", "Tiendas", "Zonales", "Líderes", "Administración OP"].map(function(c){ return { id: c, label: c }; }), cat);
         if (cat !== "Oficina" && !ORG_LOCALES.length && !q) {
           h += '<div class="rules-note">' + (state.orgLoaded ? "El directorio todavía no tiene datos cargados." : "Cargando el directorio…") + "</div>";
         }
@@ -13241,7 +13602,7 @@
         } else if (cat === "Tiendas") {
           var bySector = {};
           ORG_LOCALES.forEach(function(L, i){
-            if (q && String(L[0]).indexOf(contactosQuery.trim()) === -1 && normName(L[1]).indexOf(q) === -1 && normName(L[6] || "").indexOf(q) === -1 && normName(L[8] || "").indexOf(q) === -1 && normName(L[3] || "").indexOf(q) === -1) return;
+            if (q && String(L[0]).indexOf(contactosQuery.trim()) === -1 && !orgCoincide(L[1], contactosQuery) && !orgCoincide(L[6], contactosQuery) && !orgCoincide(L[8], contactosQuery) && !orgCoincide(L[3], contactosQuery)) return;
             var s = L[6] || "Sin sector";
             if (!bySector[s]) bySector[s] = [];
             bySector[s].push(i);
@@ -13258,18 +13619,18 @@
             idxs.forEach(function(i){ h += orgLocalRowHTML(i, true); });
           });
         } else if (cat === "Zonales") {
-          var zs2 = ORG_ZONALES.filter(function(z){ return !q || normName(z[0]).indexOf(q) !== -1; });
+          var zs2 = orgUnicos(ORG_ZONALES).filter(function(z){ return !q || orgCoincide(z[0], contactosQuery); });
           if (!zs2.length) h += emptyHTML("search", "Sin resultados", "Ningún zonal coincide con esa búsqueda.", true);
           h += '<div class="ct-list">';
           zs2.forEach(function(z){
-            h += orgPersonRowHTML({ name: z[0], color: "#B45309", sub: "Zonal · " + z[1] + (z[1] === 1 ? " local" : " locales") + " en su zona", cel: z[2], note: z[3] });
+            var nz = orgZonalLocales(z[0]).length; h += orgPersonRowHTML({ name: z[0], color: "#B45309", sub: "Zonal · " + nz + (nz === 1 ? " local" : " locales") + " en su zona", cel: z[2], note: z[3] });
           });
           h += "</div>";
         } else if (cat === "Líderes") {
-          var lids = ORG_LIDERES.filter(function(l){
+          var lids = orgUnicos(ORG_LIDERES).filter(function(l){
             if (!q) return true;
-            if (normName(l[0]).indexOf(q) !== -1) return true;
-            return orgLiderLocales(l[0]).some(function(i){ return normName(ORG_LOCALES[i][1]).indexOf(q) !== -1; });
+            if (orgCoincide(l[0], contactosQuery)) return true;
+            return orgLiderLocales(l[0]).some(function(i){ return orgCoincide(ORG_LOCALES[i][1], contactosQuery); });
           }).slice().sort(function(a, b){
             if (a[0] === "---") return 1;
             if (b[0] === "---") return -1;
@@ -13285,7 +13646,7 @@
           });
           h += "</div>";
         } else {
-          var ds2 = ORG_DISTRITALES.filter(function(z){ return !q || normName(z[0]).indexOf(q) !== -1; });
+          var ds2 = orgUnicos(ORG_DISTRITALES).filter(function(z){ return !q || orgCoincide(z[0], contactosQuery); });
           var ps2 = ORG_PERSONAS_NUEVAS.filter(function(p){ return !q || normName(p[0]).indexOf(q) !== -1; });
           if (!ds2.length && !ps2.length) h += emptyHTML("search", "Sin resultados", "Ninguna persona de Administración OP coincide con esa búsqueda.", true);
           h += '<div class="ct-list">';
@@ -13303,8 +13664,7 @@
         if (add) add.addEventListener("click", function(){ openContactoModal(null); });
         var sq = document.getElementById("ctSearch");
         if (sq) sq.addEventListener("input", function(){ contactosQuery = this.value; render(); var nq = document.getElementById("ctSearch"); if (nq) { nq.focus(); try { nq.setSelectionRange(nq.value.length, nq.value.length); } catch (e) {} } });
-        var chips = main.querySelectorAll("[data-ctcat]");
-        for (var i = 0; i < chips.length; i++) chips[i].addEventListener("click", function(){ contactosCat = this.getAttribute("data-ctcat"); render(); });
+        bindOvSelect(main, "ctcat", function(v){ contactosCat = v; render(); });
         var eds = main.querySelectorAll("[data-ct-edit]");
         for (var j = 0; j < eds.length; j++) eds[j].addEventListener("click", function(){ openContactoModal(this.getAttribute("data-ct-edit")); });
         /* Las filas de Zonales, Líderes y Administrativos ya NO
