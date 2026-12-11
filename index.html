@@ -3307,7 +3307,12 @@
         { uid:"7jXV5g5eCphMzPSGBws8ct4i6ez1", email:"jennifer.bajana@formacion.ec", name:"Jennifer Estefania Bajana Gomez", role:"equipo" },
         { uid:"TcxYh5qYzJMuz9UamIpBomNsab42", email:"daniela.ponce@formacion.ec", name:"Daniela Yarisbeth Ponce Pibaque", role:"equipo" },
         { uid:"ct2kwnVgFrexLtmWkHQKiRqNhGJ3", email:"daniela.solis@formacion.ec", name:"Daniela Ariana Solis Muniz", role:"equipo" },
-        { uid:"obGnVBOI6jYPqpGDTVYDDsJMnmP2", email:"lourdes.suarez@formacion.ec", name:"Lourdes Abigail Suarez Tomala", role:"equipo" }
+        { uid:"obGnVBOI6jYPqpGDTVYDDsJMnmP2", email:"lourdes.suarez@formacion.ec", name:"Lourdes Abigail Suarez Tomala", role:"equipo" },
+        /* Director (v24): fuera del roster/equipo. Ve la operación y
+           Seguimiento completos en SOLO LECTURA; las reglas de
+           Firestore le niegan toda escritura y las colecciones
+           privadas, y esta UI no le ofrece ninguna acción. */
+        { uid:"CnXaHlsEqWWHkbE9cmg2yQEuTCa2", email:"william.murillo@formacion.ec", name:"William Murillo", role:"director" }
       ];
       var PROFILES_BY_UID = {};
       PROFILES.forEach(function(p){ PROFILES_BY_UID[p.uid] = p; });
@@ -3332,9 +3337,14 @@
       var boardStarted = false;
       var actListenerStarted = false;
       function isAdmin(){ return !!currentProfile && currentProfile.role === "admin"; }
+      function isDirector(){ return !!currentProfile && currentProfile.role === "director"; }
+      /* Visibilidad completa de la operación: admin (con edición) y
+         director (solo lectura). canEdit NO se amplía. */
+      function canSeeAll(){ return isAdmin() || isDirector(); }
       function canEdit(){ return isAdmin(); }
       function guardEdit(){
         if (pvActive) { toast("Vista previa de solo lectura: no se guardó ningún cambio.", true); return false; }
+        if (isDirector()) { toast("Cuenta de solo lectura: no se guardó ningún cambio.", true); return false; }
         if (canEdit()) return true;
         toast("Tu cuenta es de solo lectura: no puedes editar el tablero.", true);
         return false;
@@ -3363,7 +3373,7 @@
         return currentProfile ? canonicalMemberName(currentProfile.name) : "";
       }
       function myMemberOrden(){
-        if (!currentProfile) return null;
+        if (!currentProfile || isDirector()) return null; /* el director no está en el roster */
         var target = normName(currentProfile.name);
         var first = target.split(" ")[0];
         var best = null, bestScore = -1;
@@ -3382,7 +3392,7 @@
          Esto alimenta tarjetas, conteos, avances, Agenda y filtros. */
       function visibleActivities(){
         if (!currentProfile) return [];
-        if (isAdmin()) return state.activities.slice();
+        if (canSeeAll()) return state.activities.slice();
         var mine = myMemberOrden();
         if (mine == null) return [];
         return state.activities.filter(function(a){ return a.member_id === mine; });
@@ -3411,13 +3421,14 @@
         document.body.classList.toggle("editing", canEdit());
         var bar = $("liveBar");
         if (bar) bar.classList.toggle("is-hidden", !isAdmin());
+        var cpHero = $("changePassBtn"); if (cpHero) cpHero.classList.toggle("hidden", isDirector());
         var livePillEl = $("livePill");
         if (livePillEl) livePillEl.classList.remove("is-hidden"); /* el punto de conexión se ve siempre, para todo el equipo */
         var pill = $("lockPill"), ident = $("authIdentity");
         if (pill) {
           if (currentProfile) {
             pill.classList.toggle("editing", canEdit());
-            pill.innerHTML = icon(canEdit() ? "unlock" : "lock", 13, 2.4) + esc(currentProfile.name) + (isAdmin() ? " · Admin total" : " · Equipo");
+            pill.innerHTML = icon(canEdit() ? "unlock" : "lock", 13, 2.4) + esc(currentProfile.name) + (isAdmin() ? " · Admin total" : isDirector() ? " · Director · Solo lectura" : " · Equipo");
           } else {
             pill.classList.remove("editing");
             pill.innerHTML = icon("lock", 13, 2.4) + "Sin sesión";
@@ -3516,7 +3527,7 @@
         updateLockUI();
         initBoardData();
         render();
-        toast("Hola, " + profile.name.split(" ")[0] + (isAdmin() ? " · acceso total" : " · ves solo tu planificación"));
+        toast("Hola, " + profile.name.split(" ")[0] + (isAdmin() ? " · acceso total" : isDirector() ? " · Director · Solo lectura" : " · ves solo tu planificación"));
         postLoginAccessCheck();
         seedGhostIfAdmin();
         loadBaseTempPass();
@@ -3808,6 +3819,7 @@
          acceso — ver notifMaybeShowPrompt. Sin clave VAPID queda
          inerte y no pide nada. */
       function notifOnLogin(){
+        if (isDirector()) return; /* sin aviso push ni token */
         notifCaptureHandoff();
         notifApplyPending();
         if (!FCM_VAPID_KEY) return;
@@ -3843,6 +3855,7 @@
          que el estado de Mi perfil. En la vista previa «Ver como»
          no sale: no es la sesión propia de quien mira. */
       function notifMaybeShowPrompt(){
+        if (isDirector()) return;
         if (!window.__syncGateReleased) return;
         if (!currentProfile || !currentUser) return;
         try { if (typeof pvActive !== "undefined" && pvActive) return; } catch(e) {}
@@ -4342,6 +4355,7 @@
          cuando aún no existe. Si las colecciones nuevas no responden
          (reglas sin publicar), no se bloquea a nadie. */
       function postLoginAccessCheck(){
+        if (isDirector()) return; /* ingreso directo: sin cambio, pregunta ni marcas */
         if (!currentUser || !currentProfile) return;
         var uid = currentUser.uid;
         if (accessCheckedFor === uid) return;
@@ -4453,6 +4467,7 @@
         var uidP;
         var prof = null;
         PROFILES.forEach(function(p){ if (p.email === email) prof = p; });
+        if (prof && prof.role === "director") { btn.disabled = false; btn.textContent = "Continuar"; recShowMsg("Para esta cuenta, pide ayuda a administración para ingresar."); return; }
         if (prof) uidP = Promise.resolve(prof.uid);
         else if (email === GHOST_EMAIL) uidP = fdb.collection("config").doc("fantasma").get().then(function(d){ return d.exists && d.data() && d.data().uid ? d.data().uid : null; }).catch(function(){ return null; });
         else uidP = Promise.resolve(null);
@@ -4668,7 +4683,7 @@
          cualquiera de los tres no cambia nada. */
       function openResetPasswordsConfirm(){
         if (!isAdmin()) return;
-        var targets = PROFILES.filter(function(p){ return p.role !== "admin" && p.email !== GHOST_EMAIL; });
+        var targets = PROFILES.filter(function(p){ return p.role === "equipo" && p.email !== GHOST_EMAIL; });
         /* Aviso 1 de 3 */
         var body1 = '<p class="form-note" style="font-size:15px;color:#0A0A0A"><strong>¿Estás seguro de querer restablecer las contraseñas del equipo?</strong></p>'
           + '<p class="form-note">Aviso 1 de 3. Si respondes No, no se hace ningún cambio.</p>'
@@ -5082,7 +5097,7 @@
         return true;
       }
       function writeError(err){
-        if (err && err.__pv) { toast("Vista previa de solo lectura: no se guardó ningún cambio.", true); return; }
+        if (err && err.__pv) { toast(isDirector() ? "Cuenta de solo lectura: no se guardó ningún cambio." : "Vista previa de solo lectura: no se guardó ningún cambio.", true); return; }
         console.error(err);
         toast("No se pudo guardar en Firestore. Revisa la conexión y las reglas de la base de datos.", true);
       }
@@ -5146,7 +5161,7 @@
              reglas permanentes de Firestore. */
           function subscribeActivities(){
             var q = db.collection("actividades");
-            if (!isAdmin()) {
+            if (!canSeeAll()) {
               var mine = myMemberOrden();
               q = q.where("member_id", "==", mine != null ? mine : -1);
             }
@@ -5317,7 +5332,7 @@
              usuarios con acceso; escritura solo del documento del
              propio uid). Si la lectura falla, la web sigue funcionando
              igual, simplemente sin perfiles. */
-          boardUnsubs.push(db.collection("perfiles").onSnapshot(function(snap){
+          if (!isDirector()) boardUnsubs.push(db.collection("perfiles").onSnapshot(function(snap){
             var pmap = {};
             snap.forEach(function(d){ pmap[d.id] = d.data(); });
             /* Se conserva en memoria el perfil propio ya confirmado:
@@ -5336,7 +5351,7 @@
              colección completa falla o se demora, la foto y los
              datos propios igual llegan y se muestran en Mi perfil,
              en el menú y en el cajón. */
-          if (currentUser) {
+          if (currentUser && !isDirector()) {
             boardUnsubs.push(db.collection("perfiles").doc(currentUser.uid).onSnapshot(function(docSnap){
               if (!docSnap.exists) return;
               perfiles[currentUser.uid] = docSnap.data() || {};
@@ -5411,7 +5426,7 @@
             var gq = db.collection("gastos");
             if (currentProfile && currentProfile.ghost) {
               gq = gq.where("ghost_uid", "==", currentUser ? currentUser.uid : "__sin-sesion__");
-            } else if (!isAdmin()) {
+            } else if (!canSeeAll()) {
               var gmine = myMemberOrden();
               gq = gq.where("member_id", "==", gmine != null ? gmine : -1);
             }
@@ -5439,7 +5454,7 @@
              como Seguimiento: si las reglas de Firestore aún no
              conocen las colecciones, la sección muestra su estado
              sin afectar al resto del tablero. */
-          if (typeof subscribeMensajes === "function") subscribeMensajes();
+          if (!isDirector() && typeof subscribeMensajes === "function") subscribeMensajes();
 
           /* Sin timeout fijo: la píldora la calcula el supervisor de
              sincronización (refreshLivePill) según el estado real de
@@ -5505,6 +5520,7 @@
       }
       function isOwnActivity(a){ return !!a && currentProfile && String(a.member_id) === String(myMemberOrden()); }
       function handleSetStatus(actId, status){
+        if (isDirector()) { toast("Cuenta de solo lectura: no se guardó ningún cambio.", true); return; }
         if (isAdmin()) { fsSetStatus(actId, status); return; }
         var a = activityById(actId);
         if (a) teamSetStatus(a, status);
@@ -5638,10 +5654,10 @@
         var tabs = [
           { id:"semana", label:"Semana", ic:"calendar", count: weekActs().length },
           { id:"agenda", label:"Agenda", ic:"agenda", count: visibleActivities().filter(function(a){return a.date.indexOf(monthKey)===0;}).length },
-          { id:"objetivos", label:"Objetivos", ic:"target", count: isAdmin() ? state.members.length : 1 },
+          { id:"objetivos", label:"Objetivos", ic:"target", count: canSeeAll() ? state.members.length : 1 },
           { id:"temas", label:"Comunicados", ic:"bell", count: state.topics.length },
           { id:"equipo", label:"Equipo", ic:"users", count: state.members.length },
-          { id:"reporte", label:"Reporte", ic:"report", count: state.reportsResumen.length },
+          { id:"reporte", label: isDirector() ? "Repositorio" : "Reporte", ic:"report", count: state.reportsResumen.length },
           { id:"guia", label:"Guía", ic:"book", count: 0 }
         ];
         if (isAdmin()) { tabs.push({ id:"buzon", label:"Buzón", ic:"inbox", count: 0 }); tabs.push({ id:"datos", label:"Datos", ic:"idcard", count: state.members.length }); }
@@ -5649,7 +5665,7 @@
           return '<button type="button" class="tab'+(view===t.id?" active":"")+'" data-view="'+t.id+'" aria-pressed="'+(view===t.id)+'">'+icon(t.ic,16,2.2)+'<span class="tab-label">'+t.label+'</span>'+(t.count>0?'<span class="count">'+t.count+'</span>':"")+'</button>';
         }).join("");
         var btns = $("tabs").querySelectorAll("[data-view]");
-        for (var i=0;i<btns.length;i++) btns[i].addEventListener("click", function(){ var tabId = this.getAttribute("data-view"); if (tabId === "reporte") reportSubTab = "novedades"; view = tabId; render(); });
+        for (var i=0;i<btns.length;i++) btns[i].addEventListener("click", function(){ var tabId = this.getAttribute("data-view"); if (tabId === "reporte") reportSubTab = isDirector() ? "repositorio" : "novedades"; view = tabId; render(); });
         var fab = $("fab");
         if (view === "equipo" || view === "reporte" || view === "datos" || view === "objetivos" || view === "guia" || view === "manual" || view === "buzon" || view === "mensajes" || view === "contactos" || view === "organigrama" || view === "orgformacion" || view === "gastos" || view === "descargar" || view === "feedback" || (APP_MODE && (view === "hoy" || view === "panel" || view === "mas" || view === "perfil"))) { fab.classList.add("hidden"); }
         else {
@@ -5699,7 +5715,7 @@
         ovRescuePhrase();
       }
       function filterBarHTML(actsForFilter){
-        if (!isAdmin() || (view === "semana" && semanaScope === "mio")) {
+        if (!canSeeAll() || (view === "semana" && semanaScope === "mio")) {
           var meP = memberById(myMemberOrden());
           return '<div class="filterbar"><span class="flabel">' + icon("users", 14) + ' Tu planificación</span><span class="chip-person active">' + (meP ? avatar(meP, 24) + esc(meP.name) : esc(currentProfile ? currentProfile.name : "")) + "</span></div>";
         }
@@ -5719,7 +5735,7 @@
          que se vea sin tener que buscarla. Solo admins: el equipo ya
          ve únicamente lo suyo por visibleActivities(). */
       function facilitatorFilterAppHTML(actsForFilter){
-        if (!isAdmin()) return "";
+        if (!canSeeAll()) return "";
         var sourceActs = actsForFilter || [];
         var counts = {};
         sourceActs.forEach(function(a){ if (a.member_id != null) counts[a.member_id] = (counts[a.member_id] || 0) + 1; });
@@ -5949,6 +5965,7 @@
          solo marca Completado / No Completado cuando la ventana abrió
          y con el motivo obligatorio para No Completado. */
       function activityControlsHTML(a){
+        if (isDirector()) return '<div class="team-mark"><span class="status-pill ' + (isNoCompletado(a) ? "nocompletado" : a.status === "completada" ? "done" : a.status === "en_curso" ? "curso" : "") + '">' + (STATUS_LABEL[a.status] || a.status) + "</span></div>";
         var done = a.status === "completada";
         var noComp = isNoCompletado(a);
         var h = "";
@@ -6104,7 +6121,7 @@
            volvía a mostrar todo el equipo cuando la persona no
            tenía actividades en la semana mostrada). */
         var mineOnly = semanaScope === "mio";
-        if (!isAdmin() || mineOnly) memberFilter = myMemberOrden();
+        if (!canSeeAll() || mineOnly) memberFilter = myMemberOrden();
         if (!mineOnly && memberFilter != null && !wa.some(function(a){return a.member_id===memberFilter;})) memberFilter = null;
         var visible = mineOnly ? wa.filter(function(a){return a.member_id===myMemberOrden();}) : (memberFilter == null ? wa : wa.filter(function(a){return a.member_id===memberFilter;}));
         /* Rediseño web: la misma semana en Tabla o en Kanban de
@@ -6122,7 +6139,7 @@
            18:00) que siguen sin marcar (ni Completado ni No Completado).
            Hoy antes de las 18:00 y las futuras no cuentan, porque todavía
            no se pueden marcar. Desaparece cuando todas quedan marcadas. */
-        if (!isAdmin()) {
+        if (!canSeeAll()) {
           var moToday = mondayOfISO(TODAY);
           var unmarkedMine = visibleActivities().filter(function(a){ return a.date >= moToday && actDayPassed(a) && !isClosedAct(a); });
           if (unmarkedMine.length > 0) {
@@ -6231,9 +6248,9 @@
         if (!appSemanaDay || days.indexOf(appSemanaDay) === -1) appSemanaDay = days.indexOf(TODAY) !== -1 ? TODAY : mo;
         var sel = appSemanaDay;
         var selIdx = days.indexOf(sel);
-        var facSel = (!mineOnly && isAdmin() && memberFilter != null) ? memberByOrden(memberFilter) : null;
-        var h = '<section aria-label="' + (mineOnly ? "Mi planificación" : "Semana") + '"><div class="view-head-app"><h2>' + (mineOnly ? "Mi planificación" : "Semana") + '</h2><p>' + (mineOnly || !isAdmin() ? "Solo tus actividades." : facSel ? "Solo las actividades de " + esc(facSel.name) + "." : "Toda la planificación del equipo.") + "</p></div>";
-        if (!isAdmin()) {
+        var facSel = (!mineOnly && canSeeAll() && memberFilter != null) ? memberByOrden(memberFilter) : null;
+        var h = '<section aria-label="' + (mineOnly ? "Mi planificación" : "Semana") + '"><div class="view-head-app"><h2>' + (mineOnly ? "Mi planificación" : "Semana") + '</h2><p>' + (mineOnly || !canSeeAll() ? "Solo tus actividades." : facSel ? "Solo las actividades de " + esc(facSel.name) + "." : "Toda la planificación del equipo.") + "</p></div>";
+        if (!canSeeAll()) {
           var un = unmarkedActionable();
           if (un.length > 0) {
             h += '<div class="reminder-banner" role="note"><span class="rb-ico">' + icon("bell", 17) + '</span><div class="rb-body"><p class="rb-title">Recuerda marcar como completa tu actividad</p><p class="rb-text">Tienes ' + un.length + (un.length === 1 ? " actividad" : " actividades") + ' de esta semana sin marcar y ya puedes marcarlas (los días pasados y hoy desde las 18:00).</p></div><span class="rb-count">' + un.length + ' sin marcar</span></div>';
@@ -6388,12 +6405,12 @@
         if (!currentProfile) { main.innerHTML = ""; return; }
         var first = currentProfile.name.split(" ")[0];
         var allToday = visibleActivities().filter(function(a){ return a.date === TODAY; });
-        var todayActs = (isAdmin() && memberFilter != null) ? allToday.filter(function(a){ return a.member_id === memberFilter; }) : allToday;
+        var todayActs = (canSeeAll() && memberFilter != null) ? allToday.filter(function(a){ return a.member_id === memberFilter; }) : allToday;
         var done = todayActs.filter(function(a){ return a.status === "completada"; }).length;
         var pct = todayActs.length ? Math.round(done / todayActs.length * 100) : 0;
         /* Sin datos reales todavía no hay aviso que mostrar: el
            estado de ejemplo daría recordatorios falsos. */
-        var aviso = !state.actsLoaded ? [] : (isAdmin()
+        var aviso = !state.actsLoaded ? [] : (canSeeAll()
           ? todayActs.filter(function(a){ return !isClosedAct(a); })
           : unmarkedActionable());
         var fullName = myCanonicalName() || (currentProfile ? currentProfile.name : "");
@@ -6407,17 +6424,17 @@
            copia local: el estado inicial es de ejemplo (sus fechas
            no caen en hoy) y la tarjeta lo presentaba como real. */
         if (!state.actsLoaded) {
-          h += '<div class="hoy-progress"><div class="hoy-progress-top"><span>' + (isAdmin() ? "Actividades del equipo hoy" : "Tus actividades de hoy") + '</span><strong>…</strong></div><div class="hoy-bar loading"><div style="width:36%"></div></div><p class="hoy-progress-note">Cargando tu planificación…</p></div>';
+          h += '<div class="hoy-progress"><div class="hoy-progress-top"><span>' + (canSeeAll() ? "Actividades del equipo hoy" : "Tus actividades de hoy") + '</span><strong>…</strong></div><div class="hoy-bar loading"><div style="width:36%"></div></div><p class="hoy-progress-note">Cargando tu planificación…</p></div>';
         } else {
-          h += '<div class="hoy-progress"><div class="hoy-progress-top"><span>' + (isAdmin() ? "Actividades del equipo hoy" : "Tus actividades de hoy") + "</span><strong>" + done + " de " + todayActs.length + '</strong></div><div class="hoy-bar"><div class="' + (pct === 100 && todayActs.length ? "full" : "") + '" style="width:' + pct + '%"></div></div><p class="hoy-progress-note">' + (todayActs.length ? "Progreso del día: " + pct + "% completado." : "Hoy no hay actividades programadas.") + "</p></div>";
+          h += '<div class="hoy-progress"><div class="hoy-progress-top"><span>' + (canSeeAll() ? "Actividades del equipo hoy" : "Tus actividades de hoy") + "</span><strong>" + done + " de " + todayActs.length + '</strong></div><div class="hoy-bar"><div class="' + (pct === 100 && todayActs.length ? "full" : "") + '" style="width:' + pct + '%"></div></div><p class="hoy-progress-note">' + (todayActs.length ? "Progreso del día: " + pct + "% completado." : "Hoy no hay actividades programadas.") + "</p></div>";
         }
         if (aviso.length > 0) {
-          h += '<div class="reminder-banner" role="note"><span class="rb-ico">' + icon("bell", 17) + '</span><div class="rb-body"><p class="rb-title">' + (isAdmin() ? "Actividades de hoy sin cerrar" : "Recuerda marcar como completa tu actividad") + '</p><p class="rb-text">' + (isAdmin()
+          h += '<div class="reminder-banner" role="note"><span class="rb-ico">' + icon("bell", 17) + '</span><div class="rb-body"><p class="rb-title">' + (canSeeAll() ? "Actividades de hoy sin cerrar" : "Recuerda marcar como completa tu actividad") + '</p><p class="rb-text">' + (canSeeAll()
             ? "Quedan " + aviso.length + (aviso.length === 1 ? " actividad de hoy" : " actividades de hoy") + " sin marcar como Completada o No Completado."
             : "Tienes " + aviso.length + (aviso.length === 1 ? " actividad" : " actividades") + " sin marcar. En cada tarjeta elige <strong>Completado</strong> o <strong>No Completado</strong>.") + '</p></div><span class="rb-count">' + aviso.length + " sin marcar</span></div>";
         }
-        h += '<div class="quick-row"><button type="button" class="quick red" data-goto="reporte">' + icon("report", 20, 2) + '<span>Reportar novedad<small>Formulario corto con foto</small></span></button><button type="button" class="quick q-sky" data-goto="semana">' + icon("calendar", 20, 2) + '<span>' + (isAdmin() ? "Ver la semana" : "Ver mi semana") + "</span></button>"
-          + '<button type="button" class="quick q-mint" data-goto="contactos">' + icon("phone", 20, 2) + '<span>Contactos<small>Teléfonos de oficina y locales</small></span></button><button type="button" class="quick q-lav" data-goto="gastos">' + icon("wallet", 20, 2) + '<span>Gastos<small>' + (isAdmin() ? "Movilidad del equipo" : "Mi movilidad de la semana") + "</small></span></button></div>";
+        h += '<div class="quick-row">' + (isDirector() ? '<button type="button" class="quick red" data-goto="reporte" data-repo="1">' + icon("box", 20, 2) + '<span>Repositorio de novedades<small>Reportes del equipo</small></span></button>' : '<button type="button" class="quick red" data-goto="reporte">' + icon("report", 20, 2) + '<span>Reportar novedad<small>Formulario corto con foto</small></span></button>') + '<button type="button" class="quick q-sky" data-goto="semana">' + icon("calendar", 20, 2) + '<span>' + (canSeeAll() ? "Ver la semana" : "Ver mi semana") + "</span></button>"
+          + '<button type="button" class="quick q-mint" data-goto="contactos">' + icon("phone", 20, 2) + '<span>Contactos<small>Teléfonos de oficina y locales</small></span></button><button type="button" class="quick q-lav" data-goto="gastos">' + icon("wallet", 20, 2) + '<span>Gastos<small>' + (canSeeAll() ? "Movilidad del equipo" : "Mi movilidad de la semana") + "</small></span></button></div>";
         /* Inicio recortado (pedido de Anthony): la pantalla principal
            termina en los cuatro accesos rápidos. Las actividades de
            hoy y de mañana ya no se listan aquí; se ven en Semana.
@@ -6429,7 +6446,7 @@
       }
       /* ---------- view: Panel (solo admin, modo app) ---------- */
       function renderPanel(main){
-        if (!isAdmin()) { view = "hoy"; renderHoy(main); return; }
+        if (!canSeeAll()) { view = "hoy"; renderHoy(main); return; }
         loadBaseTempPass();
         var todayAll = state.activities.filter(function(a){ return a.date === TODAY; });
         var sinMarcarHoy = todayAll.filter(function(a){ return !isClosedAct(a); });
@@ -6490,7 +6507,7 @@
           });
         }
         /* Restablecer contraseñas del equipo (solo admins) */
-        h += '<div class="sec-head" style="margin-top:1.75rem"><h2>' + secBadge("key", true) + "Contraseñas del equipo</h2></div>"
+        if (isAdmin()) h += '<div class="sec-head" style="margin-top:1.75rem"><h2>' + secBadge("key", true) + "Contraseñas del equipo</h2></div>"
           + '<details class="ux-details"><summary>Administración de contraseñas (fuera del flujo diario)</summary><div style="padding:0 0 1rem"><p style="font-size:14px;font-weight:600;line-height:1.55;color:var(--dim);margin:0 0 .6rem">Todos los miembros quedan con contraseña temporal: al ingresar deberán registrar su pregunta de recuperación y crear su contraseña nueva. Administradores y usuario fantasma quedan fuera.</p>'
           + '<p style="font-size:13.5px;font-weight:600;margin:0 0 .8rem">Contraseña base para comunicar al equipo: ' + (baseTempPass ? '<strong>' + esc(baseTempPass) + '</strong>' : '<strong>todavía no definida</strong>') + '</p>'
           + '<div style="display:flex;gap:.5rem;flex-wrap:wrap"><button type="button" class="btn-red" id="resetPassBtn">Restablecer contraseñas del equipo</button><button type="button" class="btn-black" id="basePassBtn">' + (baseTempPass ? "Cambiar contraseña base" : "Definir contraseña base") + '</button></div></div></details>';
@@ -6516,6 +6533,17 @@
       }
       function renderPerfil(main){
         if (!currentProfile) { main.innerHTML = ""; return; }
+        if (isDirector()) {
+          main.innerHTML = '<section aria-label="Mi perfil"><h3 class="app-sec-title">Perfil y cuenta</h3>'
+            + '<div class="profile-head">' + avatar({ name: currentProfile.name, color: "#0A0A0A" }, 76)
+            + '<p class="pname">' + esc(currentProfile.name) + '</p><p class="prole">Director · Solo lectura</p>'
+            + '<div class="pmeta"><p><strong>Correo:</strong> ' + esc(currentProfile.email) + "</p></div></div>"
+            + '<div class="menu-group"><button type="button" class="menu-row" data-goto="descargar"><span class="ic lav">' + icon("download", 19, 2) + '</span><span class="mt"><span class="tt">Instalar o descargar la app</span><span class="ds">Acceso desde la pantalla de inicio</span></span></button>'
+            + '<button type="button" class="menu-row" id="perfilLogout"><span class="ic red">' + icon("logout", 19, 2) + '</span><span class="mt"><span class="tt" style="color:var(--accent-ink)">Cerrar sesión</span><span class="ds">Salir de tu cuenta en este dispositivo</span></span></button></div></section>';
+          bindGoto(main);
+          $("perfilLogout").addEventListener("click", function(){ signOutSession(false); });
+          return;
+        }
         var meM = memberByOrden(myMemberOrden());
         var pf = (currentUser && perfiles[currentUser.uid]) || {};
         var h = '<section aria-label="Mi perfil"><h3 class="app-sec-title">Perfil y cuenta</h3>';
@@ -6586,7 +6614,7 @@
             + (rec.total ? '<span class="wa-love">' + icon("heart", 13, 2.2) + rec.total + "</span>" : "")
             + '<span class="wa-chev">' + icon("chevR", 17, 2.2) + "</span></button>";
         });
-        h += '</div><p class="app-note">Toca a una persona para ver su perfil y dejarle un mensaje de ánimo.</p></section>';
+        h += '</div>' + (isDirector() ? "" : '<p class="app-note">Toca a una persona para ver su perfil y dejarle un mensaje de ánimo.</p>') + '</section>';
         main.innerHTML = h;
         Array.prototype.forEach.call(main.querySelectorAll("[data-perfil-orden]"), function(btn){
           btn.addEventListener("click", function(){
@@ -6601,7 +6629,7 @@
         if (!APP_MODE) { nav.innerHTML = ""; return; }
         var badge = 0;
         if (currentProfile) {
-          badge = isAdmin()
+          badge = canSeeAll()
             ? visibleActivities().filter(function(a){ return a.date === TODAY && !isClosedAct(a); }).length
             : unmarkedActionable().length;
         }
@@ -6609,7 +6637,7 @@
         if (currentProfile) {
           repBadge = state.reportsResumen.filter(function(r){
             if ((r.estado || "Recibido") !== "Recibido") return false;
-            return isAdmin() || (currentUser && r.reporter_uid === currentUser.uid);
+            return canSeeAll() || (currentUser && r.reporter_uid === currentUser.uid);
           }).length;
         }
         var perfilActive = ["agenda", "objetivos", "temas", "mensajes", "equipo", "panel", "buzon", "datos", "perfil", "mas", "manual", "contactos", "organigrama", "orgformacion", "gastos", "descargar", "feedback", "segmi", "segpanel", "segpersonas", "segregistro", "segvalidacion", "segcontroles", "segformadores", "segcierre", "seglocales", "segresultados", "vercomo"].indexOf(view) !== -1;
@@ -6626,7 +6654,7 @@
           { id: "semana", label: "Semana", ic: "calendar", badge: 0 }
         ];
         if (segId) items.push({ id: segId, label: "Seguimiento", ic: "checkCircle", badge: 0, seg: true });
-        items.push({ id: "reporte", label: "Reporte", ic: "report", badge: repBadge });
+        items.push({ id: "reporte", label: isDirector() ? "Repositorio" : "Reporte", ic: "report", badge: repBadge });
         if (!segId) items.push({ id: "guia", label: "Guía", ic: "book", badge: 0 });
         items.push({ id: "perfil", label: "Perfil", ic: "user", badge: 0 });
         nav.innerHTML = items.map(function(it){
@@ -6634,7 +6662,7 @@
           return '<button type="button" class="app-nav-btn' + (active ? " active" : "") + '" data-appnav="' + it.id + '" aria-pressed="' + active + '">' + icon(it.ic, 21, 2.1) + "<span>" + it.label + "</span>" + (it.badge ? '<span class="app-nav-badge">' + it.badge + "</span>" : "") + "</button>";
         }).join("");
         var btns = nav.querySelectorAll("[data-appnav]");
-        for (var i = 0; i < btns.length; i++) btns[i].addEventListener("click", function(){ var navId = this.getAttribute("data-appnav"); if (navId === "reporte") reportSubTab = "novedades"; if (navId === "semana") semanaScope = "equipo"; view = navId; window.scrollTo(0, 0); render(); });
+        for (var i = 0; i < btns.length; i++) btns[i].addEventListener("click", function(){ var navId = this.getAttribute("data-appnav"); if (navId === "reporte") reportSubTab = isDirector() ? "repositorio" : "novedades"; if (navId === "semana") semanaScope = "equipo"; view = navId; window.scrollTo(0, 0); render(); });
       }
 
       /* ---------- view: Agenda ---------- */
@@ -6644,7 +6672,7 @@
         var gridStart = mondayOfISO(monthStart);
         var days = []; for (var i=0;i<42;i++) days.push(addDaysISO(gridStart, i));
         var mk = agendaMonthKey();
-        if (!isAdmin()) memberFilter = myMemberOrden();
+        if (!canSeeAll()) memberFilter = myMemberOrden();
         var monthAll = visibleActivities().filter(function(a){return a.date.indexOf(mk)===0;});
         if (memberFilter != null && !monthAll.some(function(a){return a.member_id===memberFilter;})) memberFilter = null;
         var monthActs = memberFilter == null ? monthAll : monthAll.filter(function(a){return a.member_id===memberFilter;});
@@ -6679,7 +6707,7 @@
           h += "</button>";
         });
         h += "</div></div>";
-        h += '<p class="cal-note">'+icon("users",14)+(isAdmin() ? "Cada punto es una actividad y su color indica quién la hizo. Toca un día para ver su detalle." : "Toca un día para ver el detalle de tus actividades.")+"</p>";
+        h += '<p class="cal-note">'+icon("users",14)+(canSeeAll() ? "Cada punto es una actividad y su color indica quién la hizo. Toca un día para ver su detalle." : "Toca un día para ver el detalle de tus actividades.")+"</p>";
         var selActs = byDate[selectedDay] || [];
         var selDone = selActs.filter(function(a){return a.status==="completada";}).length;
         var selPct = selActs.length ? Math.round(selDone/selActs.length*100) : 0;
@@ -6707,7 +6735,7 @@
             if (a.deliverable) h += '<span style="display:inline-flex;align-items:center;gap:.25rem">'+icon("box",12)+esc(a.deliverable)+"</span>";
             if (overdue) h += '<span class="venc">'+icon("alert",12)+"Vencida</span>";
             if (!isAdmin() && isOwnActivity(a) && a.date >= mondayOfISO(TODAY) && actDayPassed(a) && !isClosedAct(a)) h += '<span class="sinmarcar-tag">'+icon("alert",11,2.4)+"Sin marcar</span>";
-            if (!isAdmin() && !actWeekOpen(a)) h += '<span class="pill pill-meta">'+icon("lock",11,2.4)+"Semana cerrada</span>";
+            if (!canSeeAll() && !actWeekOpen(a)) h += '<span class="pill pill-meta">'+icon("lock",11,2.4)+"Semana cerrada</span>";
             h += '</p></div><button type="button" class="icon-btn" data-act-edit="'+esc(a.id)+'" aria-label="Editar '+esc(a.title)+'">'+icon("pencil",15)+'</button>';
             if (!isAdmin()) {
               /* Equipo: estado actual fijo + solo dos botones (Completado /
@@ -6717,7 +6745,7 @@
                  y en días futuros no hay botones: el estado se ve
                  Pendiente / En curso. */
               h += '<span class="status-pill '+(noComp ? "nocompletado" : pillCls)+'" aria-label="Estado de '+esc(a.title)+": "+STATUS_LABEL[a.status]+'">'+(noComp ? STATUS_LABEL.no_completado : STATUS_LABEL[a.status])+"</span>";
-              if (actWeekOpen(a) && actDayPassed(a)) {
+              if (!isDirector() && actWeekOpen(a) && actDayPassed(a)) {
                 h += '<button type="button" class="mark-btn ok sm'+(done?" on":"")+'" data-act-id="'+esc(a.id)+'" data-act-status="completada" aria-pressed="'+done+'" aria-label="Marcar '+esc(a.title)+' como Completado">'+icon("check",12,3)+'Completado</button>';
                 h += '<button type="button" class="mark-btn no sm'+(noComp?" on":"")+'" data-act-nocomp="'+esc(a.id)+'" aria-pressed="'+noComp+'" aria-label="Marcar '+esc(a.title)+' como No Completado">'+icon("x",12,3)+'No Completado</button>';
               }
@@ -6803,7 +6831,7 @@
         var wa = weekActs();
         var wl = weekLabel(mo);
         var h = "";
-        if (!isAdmin()) {
+        if (!canSeeAll()) {
           var mineOrden = myMemberOrden();
           var me = mineOrden != null ? memberByOrden(mineOrden) : undefined;
           h += '<section aria-label="Mi objetivo semanal"><div class="sec-head"><h2>' + secBadge("target") + 'Mi objetivo semanal</h2></div>';
@@ -6984,13 +7012,13 @@
         if (WEB_MODE) { renderEquipoWeb(main); return; }
         var mo = monday();
         var wa = weekActs();
-        var mineOrden = isAdmin() ? null : myMemberOrden();
+        var mineOrden = canSeeAll() ? null : myMemberOrden();
         var h = '<section aria-label="Equipo"><div class="sec-head" style="margin-bottom:.5rem"><h2>'+secBadge("users")+"Equipo de Formación</h2></div>";
-        h += '<p class="team-sub">'+icon("trending",15)+(isAdmin() ? "Carga de trabajo en la "+weekLabel(mo).toLowerCase()+"." : "Todo el equipo de Formación. Solo tu tarjeta muestra actividades y avance: es tu planificación.")+'</p>';
+        h += '<p class="team-sub">'+icon("trending",15)+(canSeeAll() ? "Carga de trabajo en la "+weekLabel(mo).toLowerCase()+"." : "Todo el equipo de Formación. Solo tu tarjeta muestra actividades y avance: es tu planificación.")+'</p>';
         h += '<div class="grid-3">';
         state.members.forEach(function(m){
-          var isMine = !isAdmin() && mineOrden != null && m.orden === mineOrden;
-          if (!isAdmin() && !isMine) {
+          var isMine = !canSeeAll() && mineOrden != null && m.orden === mineOrden;
+          if (!canSeeAll() && !isMine) {
             h += '<article class="card team-card" style="--team-color:'+m.color+'"><div class="team-top"><div class="team-who">'+avatar(m,52)+"<div><h3>"+esc(m.name)+"</h3><p>"+esc(m.role || "Equipo de Formación")+'</p></div></div></div><p class="team-note" style="margin-top:1rem">Equipo de Formación</p></article>';
             return;
           }
@@ -7018,6 +7046,7 @@
         if (!m) return null;
         var nn = normName(m.name), first = nn.split(" ")[0], found = null;
         PROFILES.forEach(function(p){
+          if (p.role === "director") return;
           var pn = normName(p.name);
           if (pn === nn) found = p;
           else if (!found && pn.split(" ")[0] === first) found = p;
@@ -7115,6 +7144,7 @@
          mensajes de ánimo recibidos y el selector para dejarle uno. */
       function openPerfilView(m){
         if (!m) return;
+        if (isDirector()) { openModal("Perfil", '<div class="pv-head">' + avatar(m, 76) + "<div><h4>" + esc(m.name) + "</h4><p>" + esc(m.role || "Equipo de Formación") + "</p></div></div>"); return; }
         var pf = perfilDeMember(m) || {};
         var uid = uidDeMember(m);
         var isMe = !!uid && !!currentUser && uid === currentUser.uid;
@@ -7276,8 +7306,8 @@
       /* ---------- Equipo web: tarjeta limpia (foto + nombre + rol);
          al tocarla se abre el perfil personal de la persona ---------- */
       function renderEquipoWeb(main){
-        var h = '<section aria-label="Equipo"><div class="sec-head"><h2>' + secBadge("users") + 'Equipo de Formación</h2><button type="button" class="btn-red pf-open" id="btnMiPerfil">' + icon("pencil", 14, 2.4) + ' Editar mi perfil</button></div>';
-        h += '<p class="team-sub">Todas las personas del equipo de Formación y Desarrollo. Toca una tarjeta para ver su perfil y dejarle un mensaje de ánimo.</p><div class="grid-3">';
+        var h = '<section aria-label="Equipo"><div class="sec-head"><h2>' + secBadge("users") + 'Equipo de Formación</h2>' + (isDirector() ? "" : '<button type="button" class="btn-red pf-open" id="btnMiPerfil">' + icon("pencil", 14, 2.4) + ' Editar mi perfil</button>') + '</div>';
+        h += '<p class="team-sub">Todas las personas del equipo de Formación y Desarrollo.' + (isDirector() ? "" : " Toca una tarjeta para ver su perfil y dejarle un mensaje de ánimo.") + '</p><div class="grid-3">';
         state.members.forEach(function(m){
           var rec = reaccionesRecibidas(uidDeMember(m));
           h += '<button type="button" class="card team-card team-card-btn" style="--team-color:' + m.color + '" data-perfil-orden="' + m.orden + '" aria-label="Ver el perfil de ' + esc(m.name) + '"><span class="team-top"><span class="team-who">' + perfilAvatarHTML(m, 52) + "<span><h3>" + esc(m.name) + "</h3><p>" + esc(m.role || "Equipo de Formación") + "</p></span></span></span>"
@@ -7303,7 +7333,7 @@
         var fullName = myCanonicalName() || (currentProfile ? currentProfile.name : "");
         var h = '<section aria-label="Hoy">' + xmasSnowHTML() + '<div class="hoy-greet inicio-greet"><h2 class="inicio-hola">Hola, ' + esc(ovFirstName(fullName)) + '</h2><p class="inicio-sub">¡Qué bueno verte de nuevo!</p></div>';
         h += inicioCarouselHTML(); /* comunicado inmediatamente despues del saludo */
-        if (isAdmin()) {
+        if (canSeeAll()) {
           /* Sin datos reales todavía: estado de carga, nunca KPIs
              en cero calculados desde los datos de ejemplo. */
           if (!state.actsLoaded) {
@@ -8041,7 +8071,7 @@
         return state.reportsResumen.filter(function(r){ return normName(r.reporter_nombre || "").split(" ")[0] === first; });
       }
       function renderPanelWeb(main){
-        if (!isAdmin()) { view = "hoy"; renderHoyWeb(main); return; }
+        if (!canSeeAll()) { view = "hoy"; renderHoyWeb(main); return; }
         loadBaseTempPass();
         var wa = weekActs();
         var total = wa.length;
@@ -8112,7 +8142,7 @@
         h += "</tbody></table></div>";
         h += '<p style="margin-top:.75rem;font-size:12.5px;font-weight:600;color:var(--dim)">Cumplimiento y completadas se calculan con las actividades de la semana que muestra el tablero; los reportes se cuentan de todo el historial cargado, por la persona que reportó.</p>';
         /* Restablecer contraseñas del equipo (solo admins) */
-        h += '<div class="sec-head" style="margin-top:2rem"><h2>' + secBadge("key", true) + "Contraseñas del equipo</h2></div>"
+        if (isAdmin()) h += '<div class="sec-head" style="margin-top:2rem"><h2>' + secBadge("key", true) + "Contraseñas del equipo</h2></div>"
           + '<div class="card" style="padding:1rem 1.1rem"><p style="font-size:13.5px;font-weight:600;line-height:1.55;color:var(--dim);margin:0 0 .6rem">Todos los miembros quedan con contraseña temporal: al ingresar deberán registrar su pregunta de recuperación y crear su contraseña nueva. Administradores y usuario fantasma quedan fuera.</p>'
           + '<p style="font-size:13.5px;font-weight:600;margin:0 0 .8rem">Contraseña base para comunicar al equipo: ' + (baseTempPass ? '<strong>' + esc(baseTempPass) + '</strong>' : '<strong>todavía no definida</strong>') + '</p>'
           + '<div style="display:flex;gap:.5rem;flex-wrap:wrap"><button type="button" class="btn-red" id="resetPassBtn">Restablecer contraseñas del equipo</button><button type="button" class="btn-black" id="basePassBtn">' + (baseTempPass ? "Cambiar contraseña base" : "Definir contraseña base") + '</button></div></div>';
@@ -8240,7 +8270,39 @@
       }
 
       /* ---------- Barra lateral y encabezado web ---------- */
+      function directorNavGroups(app){
+        var appItems = [];
+        if (!(window.__appInstalledNow && window.__appInstalledNow())) appItems.push({ id: "descargar", label: "Descargar la app", ic: "download" });
+        appItems.push({ id: "perfil", label: "Mi perfil", ic: "user" });
+        var groups = [
+          { label: "Operación", items: [
+            { id: "hoy", label: app ? "Inicio" : "Hoy", ic: app ? "home" : "sun" },
+            { id: "semana", label: app ? "Planificación" : "Semana", ic: "calendar" },
+            { id: "agenda", label: "Agenda", ic: "agenda" },
+            { id: "objetivos", label: "Objetivos", ic: "target" }
+          ] }
+        ];
+        var segItems = segNavItems();
+        if (segItems.length) groups.push({ label: "Seguimiento", items: segItems });
+        groups.push({ label: "Control", items: [
+          { id: "panel", label: "Panel de la oficina", ic: "chart" },
+          { id: "segresultados", label: "Resultados", ic: "target" }
+        ]});
+        groups.push({ label: "Recursos", items: [
+          { id: "guia", label: app ? "Guía para el Formador" : "Guía", ic: "book" },
+          { id: "temas", label: "Comunicados", ic: "bell" },
+          { id: "organigrama", label: "Organigrama Operaciones", ic: "layers" },
+          { id: "orgformacion", label: "Organigrama Formación", ic: "grid" },
+          { id: "contactos", label: "Contactos", ic: "phone" },
+          { id: "repositorio", label: "Repositorio de novedades", ic: "box" },
+          { id: "equipo", label: "Equipo", ic: "users" }
+        ]});
+        groups.push({ label: "Finanzas", items: [{ id: "gastos", label: "Gastos", ic: "wallet" }] });
+        groups.push({ label: "App", items: appItems });
+        return groups;
+      }
       function webNavGroups(){
+        if (isDirector()) return directorNavGroups(false);
         /* «Operación»: el flujo operativo diario — Hoy, Semana,
            Mi planificación —SOLO administradores—, Agenda,
            Objetivos y Reporte, en ese orden. */
@@ -8316,7 +8378,7 @@
       function webNotifications(){
         var list = [];
         if (!currentProfile) return list;
-        if (isAdmin()) {
+        if (canSeeAll()) {
           var sinHoy = state.activities.filter(function(a){ return a.date === TODAY && !isClosedAct(a); });
           if (sinHoy.length) list.push({ ic: "alert", title: sinHoy.length + (sinHoy.length === 1 ? " actividad de hoy sin marcar" : " actividades de hoy sin marcar"), sub: "El equipo marca desde las 18:00", go: "panel" });
           var venc = state.activities.filter(function(a){ return a.date < TODAY && !isClosedAct(a); });
@@ -8338,7 +8400,7 @@
           if (sgRoleN === "formador" || (currentUser && currentUser.uid === SEG_JESUS_UID)) {
             var unSeen = segMyAlerts(false).length;
             if (unSeen) list.push({ ic: "bell", title: "Seguimiento: tienes " + unSeen + (unSeen === 1 ? " alerta del regional sin ver" : " alertas del regional sin ver"), sub: "Están al frente de tu Mi control", go: "segmi" });
-          } else if (sgRoleN === "admin" || sgRoleN === "control") {
+          } else if (sgRoleN === "admin" || sgRoleN === "control" || sgRoleN === "director") {
             var incN = segAlertas(segVisiblePersonas()).filter(function(a){ return a.tipo === "incumpl"; }).length;
             if (incN) list.push({ ic: "alert", title: "Seguimiento: " + incN + (incN === 1 ? " incumplimiento en la región" : " incumplimientos en la región"), sub: "El detalle está en el Panel de Seguimiento", go: "segpanel" });
           }
@@ -8353,8 +8415,8 @@
         if (!WEB_MODE) return;
         var nav = $("wsideNav");
         if (!nav) return;
-        var un = (!isAdmin() && currentProfile) ? unmarkedActionable().length : 0;
-        var sinHoyN = isAdmin() ? state.activities.filter(function(a){ return a.date === TODAY && !isClosedAct(a); }).length : 0;
+        var un = (!canSeeAll() && currentProfile) ? unmarkedActionable().length : 0;
+        var sinHoyN = canSeeAll() ? state.activities.filter(function(a){ return a.date === TODAY && !isClosedAct(a); }).length : 0;
         var abiertosN = state.reportsResumen.filter(function(r){ return (r.estado || "Recibido") !== "Cerrado"; }).length;
         function badgeFor(id){
           if (id === "hoy" && un) return '<span class="wside-badge">' + un + "</span>";
@@ -8393,17 +8455,17 @@
         if (currentProfile) {
           var meM = memberByOrden(myMemberOrden());
           var av = meM ? perfilAvatarHTML(meM, 38) : avatar({ name: myCanonicalName(), color: "#0A0A0A" }, 38);
-          var roleTxt = isAdmin() ? "Administrador" : "Equipo de Formación";
+          var roleTxt = isAdmin() ? "Administrador" : isDirector() ? "Director · Solo lectura" : "Equipo de Formación";
           var myFull = meM ? meM.name : myCanonicalName();
-          if (su) su.innerHTML = '<button type="button" class="wside-user-main" id="wMiPerfil" title="Editar mi perfil">' + av + '<span class="wside-user-txt"><strong>' + esc(myFull) + "</strong><span>" + roleTxt + '</span></span></button><div class="wside-user-btns"><button type="button" class="wside-btn" id="wPassBtn">Cambiar contraseña</button><button type="button" class="wside-btn logout" id="wLogoutBtn">Cerrar sesión</button></div>';
+          if (su) su.innerHTML = '<button type="button" class="wside-user-main" id="wMiPerfil" title="' + (isDirector() ? "Mi perfil" : "Editar mi perfil") + '">' + av + '<span class="wside-user-txt"><strong>' + esc(myFull) + "</strong><span>" + roleTxt + '</span></span></button><div class="wside-user-btns">' + (isDirector() ? "" : '<button type="button" class="wside-btn" id="wPassBtn">Cambiar contraseña</button>') + '<button type="button" class="wside-btn logout" id="wLogoutBtn">Cerrar sesión</button></div>';
           if (tu) tu.innerHTML = '<div class="wpop-wrap"><button type="button" class="wtop-userbtn" id="wUserBtn" aria-haspopup="menu" aria-expanded="' + (webUserOpen ? "true" : "false") + '" title="Mi cuenta">' + av + '<span class="wtop-user-txt"><strong>' + esc(myFull) + "</strong><span>" + roleTxt + '</span></span><svg class="wuser-caret" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>'
             + '<div class="wpop wuser-menu' + (webUserOpen ? "" : " hidden") + '" id="wUserMenu" role="menu">'
             + '<button type="button" id="wMenuPerfil">' + icon("user", 16, 2.2) + "Mi perfil</button>"
-            + '<button type="button" id="wMenuPass">' + icon("key", 16, 2.2) + "Cambiar contraseña</button>"
+            + (isDirector() ? "" : '<button type="button" id="wMenuPass">' + icon("key", 16, 2.2) + "Cambiar contraseña</button>")
             + ((window.__appInstalledNow && window.__appInstalledNow()) ? "" : '<button type="button" id="wMenuDescargar">' + icon("download", 16, 2.2) + "Descargar la app</button>")
             + '<button type="button" class="wuser-logout" id="wMenuLogout">' + icon("logout", 16, 2.2) + "Cerrar sesión</button>"
             + "</div></div>";
-          var mp = $("wMiPerfil"); if (mp) mp.addEventListener("click", openPerfilModal);
+          var mp = $("wMiPerfil"); if (mp) mp.addEventListener("click", function(){ if (isDirector()) { view = "perfil"; window.scrollTo(0, 0); render(); } else openPerfilModal(); });
           var pb = $("wPassBtn"); if (pb) pb.addEventListener("click", function(){ openChangePasswordModal(); });
           var lb = $("wLogoutBtn"); if (lb) lb.addEventListener("click", function(){ signOutSession(false); });
           /* Menú de la cuenta en la barra superior: es la vía que
@@ -8454,6 +8516,7 @@
             });
           }
         }
+        var nuevoBtn = $("wNuevoBtn"); if (nuevoBtn) { if (isDirector()) nuevoBtn.style.setProperty("display", "none", "important"); else nuevoBtn.style.removeProperty("display"); }
         var menu = $("wNuevoMenu");
         if (menu) {
           menu.innerHTML = (isAdmin() ? '<button type="button" data-wnuevo="actividad">Nueva actividad</button><button type="button" data-wnuevo="tema">Nuevo comunicado</button>' : "") + '<button type="button" data-wnuevo="reporte">Nuevo reporte de novedad</button>';
@@ -8501,7 +8564,7 @@
           if (!r) return;
           if (r.kind === "act") {
             weekOffset = Math.round((parseISO(mondayOfISO(r.a.date)) - parseISO(mondayOfISO(TODAY))) / 604800000);
-            if (isAdmin()) memberFilter = r.a.member_id;
+            if (canSeeAll()) memberFilter = r.a.member_id;
             semanaScope = "equipo";
             semWebMode = "cal";
             view = "semana";
@@ -8777,7 +8840,7 @@
       function repoFilteredReports(){ return state.reportsResumen.filter(repoMatchesFilters); }
       function repoReporterNames(){
         var seen = {}, names = [];
-        PROFILES.forEach(function(p){ if (!seen[p.name]) { seen[p.name] = true; names.push(p.name); } });
+        PROFILES.forEach(function(p){ if (p.role !== "director" && !seen[p.name]) { seen[p.name] = true; names.push(p.name); } });
         state.reportsResumen.forEach(function(r){ var n = r.reporter_nombre || ""; if (n && !seen[n]) { seen[n] = true; names.push(n); } });
         return names;
       }
@@ -8848,7 +8911,7 @@
         if (!pdfDesde) { pdfDesde = mondayOfISO(TODAY); pdfHasta = TODAY; }
         var filtered = repoFilteredReports();
         var anyFilter = !!(repoFilterDay || repoFilterReporter || repoFilterTipo || repoFilterGravedad.length);
-        var h = '<p style="margin:-.25rem 0 1.25rem;font-size:13.5px;font-weight:600;line-height:1.55;color:var(--dim)">Todos los reportes del equipo. Toca uno para ver su detalle y cambiar su estado.</p>';
+        var h = '<p style="margin:-.25rem 0 1.25rem;font-size:13.5px;font-weight:600;line-height:1.55;color:var(--dim)">Todos los reportes del equipo. Toca uno para ver su detalle' + (isAdmin() ? " y cambiar su estado" : "") + '.</p>';
         h += '<div class="repo-filters-box"><div class="repo-filters">'
           + '<div><label class="flabel" for="repoDay">Por día</label><div class="repo-day-row"><input class="input" id="repoDay" type="date" value="' + esc(repoFilterDay) + '"><button type="button" class="repo-all-btn' + (repoFilterDay ? "" : " on") + '" id="repoDayAll" aria-pressed="' + (!repoFilterDay) + '">Todos</button></div></div>'
           + '<div><label class="flabel" for="repoReporter">Por formador</label><select class="input" id="repoReporter"><option value=""' + (repoFilterReporter ? "" : " selected") + '>Todos</option>' + repoReporterNames().map(function(n){ return '<option value="' + esc(n) + '"' + (repoFilterReporter === n ? " selected" : "") + ">" + esc(n) + "</option>"; }).join("") + "</select></div>"
@@ -8884,7 +8947,7 @@
               + (r.foto_count ? '<span class="pill pill-meta">' + icon("camera", 11) + r.foto_count + (r.foto_count === 1 ? " foto" : " fotos") + "</span>" : "")
               + (own ? '<span class="pill" style="background:#000;color:#fff">Tu reporte</span>' : "")
               + "</span></span></button>"
-              + '<button type="button" class="repo-del" data-report-delete="' + esc(r.id) + '" aria-label="Borrar el reporte de ' + esc(lugar) + '">' + icon("trash", 13, 2.4) + 'Borrar reporte</button></div>';
+              + (isAdmin() ? '<button type="button" class="repo-del" data-report-delete="' + esc(r.id) + '" aria-label="Borrar el reporte de ' + esc(lugar) + '">' + icon("trash", 13, 2.4) + 'Borrar reporte</button>' : "") + "</div>";
           });
           h += "</div>";
         }
@@ -8906,9 +8969,9 @@
         var wa = reportWeekActs();
         var mine = myMemberOrden();
         var admin = isAdmin();
-        var enRepo = admin && reportSubTab === "repositorio";
+        var enRepo = canSeeAll() && reportSubTab === "repositorio";
         var h = '<section aria-label="' + (enRepo ? "Repositorio de novedades" : "Reporte de novedades") + '"><div class="sec-head"><h2>' + secBadge(enRepo ? "box" : "report", true) + (enRepo ? "Repositorio de novedades" : "Reporte de novedades") + '</h2></div>';
-        if (admin) {
+        if (canSeeAll()) {
           /* El Repositorio vive SOLO en Administración: en la web, en su
              apartado de la barra lateral; en la app, en Perfil >
              Administración. Dentro de Reporte no aparece ninguna
@@ -9145,7 +9208,7 @@
         state.reportsResumen.forEach(function(x){ if (x.id === id) r = x; });
         if (!r) return;
         var own = currentUser && r.reporter_uid === currentUser.uid;
-        if (!isAdmin() && !own) {
+        if (!canSeeAll() && !own) {
           openModal("Detalle no disponible", '<p class="form-note">Este reporte es de otro compañero. Solo puedes abrir <strong>tus propios reportes</strong> completos.</p>');
           return;
         }
@@ -9185,7 +9248,7 @@
           if (isAdmin()) {
             body += '<form class="form" id="repEstadoForm" style="margin-top:1rem"><div><label class="flabel" for="repEstado">Cambiar estado</label><select class="input" id="repEstado">' + [["Recibido", "Pendiente"], ["En revisión", "En revisión"], ["Cerrado", "Concluido"]].map(function(par){ return '<option value="' + par[0] + '"' + ((resumen.estado || "Recibido") === par[0] ? " selected" : "") + ">" + par[1] + "</option>"; }).join("") + '</select></div><div class="form-actions"><button type="submit" class="btn-save" id="repEstadoBtn">Guardar estado</button></div></form>';
             body += '<p class="form-note" style="margin-top:1rem">Si este reporte está mal o sobra, puedes borrarlo: se elimina con su detalle y sus fotos, y desaparece del historial para todos.</p>' + deleteBlockHTML().replace("Eliminar", "Borrar reporte").replace("Sí, eliminar", "Sí, borrar");
-          } else {
+          } else if (!isDirector()) {
             body += '<p class="form-note" style="margin-top:1rem">Es tu reporte: puedes verlo completo con sus fotos, pero no editarlo ni cambiar su estado.</p>';
           }
           openModal("Detalle del reporte", body);
@@ -9269,7 +9332,7 @@
         return jspdfPromise;
       }
       function downloadNovedadesPDF(desde, hasta){
-        if (!isAdmin()) return;
+        if (!canSeeAll()) return;
         if (!requireDb()) return;
         if (!desde || !hasta) { toast("Elige las fechas Desde y Hasta para generar el PDF.", true); return; }
         if (desde > hasta) { toast("La fecha Desde no puede ser mayor que la fecha Hasta.", true); return; }
@@ -9644,8 +9707,8 @@
         var admin = isAdmin();
         if (!admin) guiaEditing = false;
         var vis = guiaVisibles();
-        var shownTabs = GUIA_TABS.filter(function(t){ return admin || vis[t.id]; });
-        if (!admin && shownTabs.length && !vis[guiaTab]) guiaTab = shownTabs[0].id;
+        var shownTabs = GUIA_TABS.filter(function(t){ return canSeeAll() || vis[t.id]; });
+        if (!canSeeAll() && shownTabs.length && !vis[guiaTab]) guiaTab = shownTabs[0].id;
         var h = '<div class="sec-head"><h2>' + secBadge("book", true) + 'Guía para el Formador</h2>';
         if (admin) h += '<button type="button" class="btn-black" data-guia-edit-toggle>' + icon(guiaEditing ? "check" : "pencil", 14) + (guiaEditing ? "Terminar edición" : "Editar guía") + '</button>';
         h += '</div>';
@@ -9870,6 +9933,7 @@
       function segRole(){
         if (!currentProfile) return null;
         if (isAdmin()) return "admin";
+        if (isDirector()) return "director";
         if (segControlCats()) return "control";
         if (segMyPuesto()) return "formador";
         var m = memberByOrden(myMemberOrden());
@@ -9878,7 +9942,7 @@
       }
       function segCats(){
         var r = segRole();
-        if (r === "admin") return ["operativo", "lider", "zonal"];
+        if (r === "admin" || r === "director") return ["operativo", "lider", "zonal"];
         if (r === "control") return segControlCats() || [];
         if (r === "formador") {
           var p = segMyPuesto();
@@ -9890,7 +9954,7 @@
         return [];
       }
       function segHasMicro(){ return segRole() === "formador" || segIsJesus(); }
-      function segHasMacro(){ var r = segRole(); return r === "admin" || r === "control"; }
+      function segHasMacro(){ var r = segRole(); return r === "admin" || r === "control" || r === "director"; }
       function segEsValco(){ var pu = segMyPuesto(); return !!pu && pu.tipo === "registro"; }
       function segCatsPuesto(puesto){
         if (!puesto) return ["operativo"];
@@ -9958,7 +10022,7 @@
         if (!currentProfile) return false;
         if (segCats().indexOf(segCatDe(p)) === -1) return false;
         var r = segRole();
-        if (r === "admin" || r === "control") return true;
+        if (r === "admin" || r === "control" || r === "director") return true;
         if (r === "formador") { var pu = segMyPuesto(); return pu ? segScopeVePuesto(pu, p) : false; }
         return false;
       }
@@ -10236,7 +10300,7 @@
          campo «validacion» en la evaluación = pendiente de validar:
          las evaluaciones ya registradas cuentan como pendientes sin
          tocar ningún dato existente. */
-      function segValVisible(){ var r = segRole(); return r === "control" || r === "admin"; }
+      function segValVisible(){ var r = segRole(); return r === "control" || r === "admin" || r === "director"; }
       function segValCanAct(){ return segRole() === "control"; }
       function segValItems(){
         var cats = segCats(), out = [];
@@ -10275,7 +10339,7 @@
         if (segHasMacro()) {
           items.push({ id: "segcontroles", label: "Controles", ic: "report" });
           items.push({ id: "segformadores", label: "Formadores", ic: "trending" });
-          items.push({ id: "segcierre", label: "Cierre de proceso", ic: "flag" });
+          if (r !== "director") items.push({ id: "segcierre", label: "Cierre de proceso", ic: "flag" });
         }
         return items;
       }
@@ -10510,6 +10574,7 @@
         return !!currentProfile && currentProfile.uid === PV_OWNER_UID;
       }
       function pvGuardWrite(){
+        if (isDirector()) { toast("Cuenta de solo lectura: no se guardó ningún cambio.", true); return true; }
         if (!pvActive) return false;
         toast("Vista previa de solo lectura: no se guardó ningún cambio.", true);
         return true;
@@ -10529,7 +10594,7 @@
             if (!obj || typeof obj[name] !== "function" || obj[name].__pvWrapped) return;
             var orig = obj[name];
             var wrapped = function(){
-              if (pvActive) { pvGuardWrite(); return Promise.reject(pvError()); }
+              if (pvActive || isDirector()) { pvGuardWrite(); return Promise.reject(pvError()); }
               return orig.apply(this, arguments);
             };
             wrapped.__pvWrapped = true;
@@ -10538,7 +10603,7 @@
           function wrapChain(obj, name){
             if (!obj || typeof obj[name] !== "function" || obj[name].__pvWrapped) return;
             var orig = obj[name];
-            var wrapped = function(){ if (pvActive) return this; return orig.apply(this, arguments); };
+            var wrapped = function(){ if (pvActive || isDirector()) return this; return orig.apply(this, arguments); };
             wrapped.__pvWrapped = true;
             obj[name] = wrapped;
           }
@@ -10586,7 +10651,7 @@
           var excluidos = [SEG_JELEXI_UID, SEG_JESUS_UID, "sIoSfhxRhUYakOD98bvzwtJjqnI2", "4qhocW1IlvhfqM9gDf28qD4kmjk1", "6eZCMC4bnhUySeZGLfAE5eGdRwl2", "7jXV5g5eCphMzPSGBws8ct4i6ez1", "TcxYh5qYzJMuz9UamIpBomNsab42"];
           var pick = null;
           PROFILES.forEach(function(p){
-            if (pick || p.role === "admin" || excluidos.indexOf(p.uid) !== -1) return;
+            if (pick || p.role !== "equipo" || excluidos.indexOf(p.uid) !== -1) return;
             if (seg.formadores.some(function(f){ return f.uid === p.uid; })) return;
             var m = null;
             state.members.forEach(function(mm){ if (normName(mm.name) === normName(p.name)) m = mm; });
@@ -10976,7 +11041,7 @@
         var gente = segActivas();
         if (segMotivoFiltro) gente = gente.filter(segMotivoMatch);
         var alertas = segAlertas(gente);
-        var clicable = segRole() === "control" || modo === "micro";
+        var clicable = segRole() === "control" || isDirector() || modo === "micro";
         var h = "";
         if (modo === "micro") {
           h += segHead("Mi control", "checkCircle", segIsJesus()
@@ -11028,7 +11093,7 @@
           else if (segMicroTab === "controles") h += segListaAlertasPorLocal(alertas.filter(function(a){ return a.tipo === "controles"; }), clicable, "controles");
           else h += segListaAlertasPorLocal(alertas.filter(function(a){ return a.tipo === segMicroTab; }), clicable, "avisos");
         } else {
-          var catsLbl = segRole() === "admin" ? "todas las categorías" : segCats().map(function(c){ return SEG_CATS[c] + "s"; }).join(" y ");
+          var catsLbl = canSeeAll() ? "todas las categorías" : segCats().map(function(c){ return SEG_CATS[c] + "s"; }).join(" y ");
           h += segHead("Panel", "chart", "Alertas de la región (" + catsLbl + "): vencidas, por vencer y en refuerzo.");
           h += segMotivoSegHTML();
           var tabsP = [
@@ -11367,7 +11432,7 @@
         var hist = todos.filter(function(it){ return !!it.ev.validacion; });
         /* El historial se ve de lo más reciente a lo más antiguo. */
         hist.sort(function(a, b){ return String(b.ev.validacion_fecha || b.ev.fecha || "") < String(a.ev.validacion_fecha || a.ev.fecha || "") ? -1 : 1; });
-        var catsLbl = segRole() === "admin" ? "todas las categorías" : segCats().map(function(c){ return SEG_CATS[c] + "s"; }).join(" y ");
+        var catsLbl = canSeeAll() ? "todas las categorías" : segCats().map(function(c){ return SEG_CATS[c] + "s"; }).join(" y ");
         var h = segHead("Validación", "checkCircle", canAct
           ? "Valida o devuelve las evaluaciones de tu región (" + catsLbl + "). Al devolver, el formador la corrige y vuelve a esta cola."
           : "Estado de validación de todas las categorías. Validar y devolver es de los regionales.");
@@ -11487,7 +11552,7 @@
             + (c.refuerzo ? '<span class="b-obs"><b>Refuerzo</b>' + esc(c.refuerzo) + "</span>" : "")
             + (c.resolucion ? '<span class="b-obs"><b>Resolución</b>' + esc(c.resolucion) + "</span>" : "")
             + '<span class="sgx-sub">' + esc(segLocalDe(p).nombre) + (segDistritoDe(p) ? " · Distrito&nbsp;" + segDistritoDe(p) : "") + " · " + fmtShort(c.fecha) + '</span><span class="b-author">Registrado por <b>' + esc(c.autor_nombre || "") + "</b></span></span>";
-          if (c.estado !== "resuelta") {
+          if (c.estado !== "resuelta" && !isDirector()) {
             h += '<span style="display:flex;flex-direction:column;gap:.35rem">'
               + (c.estado === "abierta" ? '<button type="button" class="chip" data-seg-ctrl-seg="' + esc(c.id) + '">Pasar a En seguimiento</button>' : "")
               + '<button type="button" class="chip" data-seg-ctrl-res="' + esc(c.id) + '">Marcar resuelto</button></span>';
@@ -11522,7 +11587,7 @@
           h += '<td data-l="Resultado final">' + (rf === "En curso" ? '<span class="sgx-pill mut">En curso</span>' : '<span class="sgx-pill ' + (rf === "Aprobado" ? "ok" : "bad") + '">' + rf + "</span>") + "</td></tr>";
         });
         h += "</tbody></table></div>"
-          + '<div class="sgx-form" style="margin-top:.9rem"><div><label class="flabel" for="segMinNota">Nota mínima de plataforma (sobre 100)</label><input class="input" id="segMinNota" type="number" min="0" max="100" value="' + min + '"></div><div style="display:flex;align-items:flex-end"><button type="button" class="btn-save" id="segMinSave">Guardar mínimo</button></div></div></div>';
+          + (isDirector() ? "</div>" : '<div class="sgx-form" style="margin-top:.9rem"><div><label class="flabel" for="segMinNota">Nota mínima de plataforma (sobre 100)</label><input class="input" id="segMinNota" type="number" min="0" max="100" value="' + min + '"></div><div style="display:flex;align-items:flex-end"><button type="button" class="btn-save" id="segMinSave">Guardar mínimo</button></div></div></div>');
         main.innerHTML = h + "</section>";
         bindOvSelect(main, "data-seg-dtab", function(v){ segCtrlDistrito = v; render(); });
         bindGoto(main);
@@ -11540,7 +11605,7 @@
           b.addEventListener("click", function(){ segResolverControl(b.getAttribute("data-seg-ctrl-res")); });
         });
         $("segNotasForm").addEventListener("submit", function(ev){ ev.preventDefault(); segNotasQuery = $("segNotasQ").value.trim(); render(); });
-        $("segMinSave").addEventListener("click", function(){
+        var segMinBtn = $("segMinSave"); if (segMinBtn) segMinBtn.addEventListener("click", function(){
           var v = Number($("segMinNota").value);
           if (isNaN(v) || v < 0 || v > 100) { toast("La nota mínima va de 0 a 100.", true); return; }
           if (!requireDb()) return;
@@ -11561,7 +11626,7 @@
 
       /* ---------- Vista: Formadores ---------- */
       function segFormGrupos(){
-        var cats = segRole() === "admin" ? ["operativo", "lider", "zonal"] : segCats();
+        var cats = canSeeAll() ? ["operativo", "lider", "zonal"] : segCats();
         var g = [];
         if (cats.indexOf("operativo") !== -1) {
           [1, 2, 3, 4].forEach(function(d){ g.push({ key: "d" + d, label: "Distrito " + d }); });
@@ -11636,7 +11701,7 @@
             h += '<p class="sgx-sub">· ' + esc(a.mensaje) + ' <span class="sgx-pill ' + (a.vista ? "ok" : "warn") + '">' + (a.vista ? "VISTA" : "SIN VER") + "</span> <span>" + fmtShort(a.fecha) + " · " + esc(a.remitente || "") + "</span></p>";
           });
         }
-        if (pu.uid !== SEG_JESUS_UID && (!currentUser || pu.uid !== currentUser.uid)) {
+        if (!isDirector() && pu.uid !== SEG_JESUS_UID && (!currentUser || pu.uid !== currentUser.uid)) {
           h += '<div class="sgx-form" style="margin-top:.7rem;margin-bottom:0"><div><label class="flabel">Enviar alerta · criterio</label><select class="input" id="segAlCrit-' + esc(pu.id) + '"><option value="visitas">Visitas</option><option value="evaluaciones">Evaluaciones</option><option value="controles">Controles</option><option value="resultado">Resultado de su gente</option><option value="general">General</option></select></div>'
             + '<div><label class="flabel">Mensaje</label><input class="input" id="segAlMsg-' + esc(pu.id) + '" type="text" placeholder="Tienes que cumplir en…"></div>'
             + '<div style="display:flex;align-items:flex-end"><button type="button" class="btn-save" data-seg-send="' + esc(pu.id) + '">Enviar alerta</button></div></div>'
@@ -11694,7 +11759,7 @@
 
       /* ---------- Vista: Cierre de proceso ---------- */
       function renderSegCierre(main){
-        if (!segHasMacro()) { segSinAcceso(main); return; }
+        if (!segHasMacro() || isDirector()) { segSinAcceso(main); return; }
         if (!seg.loaded) { segCargando(main, "Cierre de proceso", "flag"); return; }
         var activas = segActivas();
         var listos = activas.filter(function(p){
@@ -11827,7 +11892,7 @@
       function renderSegLocales(main){
         if (!isAdmin()) { segSinAcceso(main); return; }
         if (!seg.loaded) { segCargando(main, "Locales y asignaciones", "pin"); return; }
-        var equipoOpts = PROFILES.filter(function(p){ return p.role !== "admin"; });
+        var equipoOpts = PROFILES.filter(function(p){ return p.role === "equipo"; });
         var h = segHead("Locales y asignaciones", "pin", "Quién cubre qué: puestos de formador, su alcance, los locales y las personas nuevas.");
         /* Rol Control de seguimiento */
         h += '<div class="sgx-card"><h3>Rol «Control de seguimiento»</h3><p class="desc">Jelexi Merchán ya es la regional de Trabajadores Operativos por su cuenta, y Jesús Menoscal el regional (y formador) de Líderes y Zonales por la suya. Si mañana cambia la persona, asigna aquí otra cuenta como regional general.</p>'
@@ -12139,7 +12204,7 @@
         });
       }
       function renderSegResultados(main){
-        if (!isAdmin()) { segSinAcceso(main); return; }
+        if (!canSeeAll()) { segSinAcceso(main); return; }
         if (!seg.loaded) { segCargando(main, "Resultados", "target"); return; }
         var mes = segResMes;
         var h = segHead("Resultados", "target", "Registro mensual: formadores distritales y los KPI de cada regional.");
@@ -12383,6 +12448,11 @@
 
       function render(){
         if (view === "mas" || view === "ajustes") view = "perfil"; /* rutas viejas -> Mi perfil */
+        if (isDirector()) {
+          semanaScope = "equipo";
+          if (view === "reporte") reportSubTab = "repositorio";
+          if (["hoy","semana","agenda","objetivos","temas","equipo","reporte","guia","perfil","contactos","organigrama","orgformacion","gastos","descargar","panel","segpanel","segpersonas","segvalidacion","segcontroles","segformadores","segresultados"].indexOf(view) === -1) view = "hoy";
+        }
         ovRescuePhrase();
         renderHeader();
         renderPhrase();
@@ -12764,6 +12834,7 @@
         return String(full || "");
       }
       function gdnDrawerItems(){
+        if (isDirector()) return directorNavGroups(true);
         /* «Operación»: el flujo operativo diario — Inicio,
            Planificación, Mi planificación —SOLO administradores:
            para el equipo sería idéntica a Planificación—,
@@ -12836,7 +12907,7 @@
            2026-12-04): dos nombres y dos apellidos según el roster
            de la colección equipo; no se recorta a nombre + apellido. */
         var fullName = (meM && meM.name) || (typeof canonicalMemberName === "function" ? canonicalMemberName(name) : name);
-        var role = meM && meM.role ? meM.role : (isAdmin() ? "Administrador" : "Equipo de Formación");
+        var role = isDirector() ? "Director · Solo lectura" : (meM && meM.role ? meM.role : (isAdmin() ? "Administrador" : "Equipo de Formación"));
         head.innerHTML = (meM ? perfilAvatarHTML(meM, 48) : avatar({ name: name || "OV", color: "#3F3F46" }, 48))
           + '<div style="min-width:0"><p class="gdn-dname">' + esc(fullName) + '</p><p class="gdn-drole">' + esc(role) + "</p></div>";
         var h = "";
@@ -13077,6 +13148,16 @@
         var totalList = list.reduce(function(s, g){ return s + (Number(g.monto) || 0); }, 0);
         var pendGlobal = all.reduce(function(s, g){ return s + gastoPendiente(g); }, 0);
         var pendList = list.reduce(function(s, g){ return s + gastoPendiente(g); }, 0);
+        if (isDirector()) {
+          main.innerHTML = '<section aria-label="Gastos"><div class="sec-head"><h2>' + secBadge("wallet", true) + 'Gastos</h2></div>'
+            + (state.gastosError ? '<div class="rules-note">Los gastos no respondieron desde la base de datos. La conexión se está reintentando sola.</div>' : "")
+            + (!state.gastosLoaded ? '<p class="sgx-note">Cargando los gastos…</p>'
+              : '<div class="gs-total"><div class="gs-total-row"><span class="t">Total global del equipo</span><span class="v">' + fmtMoney(totalGlobal) + '</span></div>'
+                + '<div class="gs-total-sub"><span>Pendiente por pagar</span><span class="v2">' + fmtMoney(pendGlobal) + "</span></div>"
+                + '<div class="gs-total-sub"><span>Gastos registrados</span><span class="v2">' + all.length + "</span></div></div>")
+            + "</section>";
+          return;
+        }
         var h = '<section aria-label="Gastos"><div class="sec-head"><h2>' + secBadge("wallet", true) + 'Gastos</h2>'
           + '<button type="button" class="btn-red gs-add" id="gsAdd">' + icon("plus", 15, 2.4) + " Agregar gasto</button></div>";
         if (state.gastosError) h += '<div class="rules-note">Los gastos no respondieron desde la base de datos. La conexión se está reintentando sola.</div>';
@@ -13825,7 +13906,7 @@
       function msgDirectory(){
         var me = msgMyUid();
         return PROFILES.filter(function(p){
-          return p.uid && p.uid !== me && !(typeof GHOST_EMAIL !== "undefined" && p.email === GHOST_EMAIL);
+          return p.uid && p.role !== "director" && p.uid !== me && !(typeof GHOST_EMAIL !== "undefined" && p.email === GHOST_EMAIL);
         }).slice().sort(function(a, b){ return String(a.name).localeCompare(String(b.name), "es"); });
       }
       function msgPerson(uid){

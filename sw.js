@@ -1,4 +1,6 @@
 /* Virtual Office Formación — Service Worker (PWA) — v22 mini Sofi 2026-12-11
+   v24: rol director de solo lectura (operación y Seguimiento
+   completos, sin acciones ni secciones privadas). Caché v24.
    v23: Mensajes carga la conversación con los dos sentidos
    demostrables ante la regla (yo-persona y persona-yo; por
    chat_id a secas Firestore la rechazaba) y la mini Sofi lleva
@@ -63,7 +65,7 @@
      los datos en vivo siempre vienen de la red. */
 "use strict";
 
-var CACHE_NAME = "formacion-pwa-v23";
+var CACHE_NAME = "formacion-pwa-v24";
 var CORE_ASSETS = [
   "./",
   "./index.html",
