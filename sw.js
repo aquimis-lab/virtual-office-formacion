@@ -1,4 +1,8 @@
 /* Virtual Office Formación — Service Worker (PWA) — v22 mini Sofi 2026-12-11
+   v23: Mensajes carga la conversación con los dos sentidos
+   demostrables ante la regla (yo-persona y persona-yo; por
+   chat_id a secas Firestore la rechazaba) y la mini Sofi lleva
+   el icono Pixel Dos Cumbres en vez de audífonos. Caché v23.
    v22: botón rojo flotante de la mini Sofi tras el ingreso y
    su hoja de chat (cero pedidos hasta tocarlo; el Worker
    protegido es otro origen y este worker no lo intercepta).
@@ -59,7 +63,7 @@
      los datos en vivo siempre vienen de la red. */
 "use strict";
 
-var CACHE_NAME = "formacion-pwa-v22";
+var CACHE_NAME = "formacion-pwa-v23";
 var CORE_ASSETS = [
   "./",
   "./index.html",
