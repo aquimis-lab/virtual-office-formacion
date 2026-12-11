@@ -1,4 +1,7 @@
 /* Virtual Office Formación — Service Worker (PWA) — v22 mini Sofi 2026-12-11
+   v25: Feedback — hasta 8 fotos por reporte, filtro de la
+   ruta por día de control (5/30/60/80) y locales con código +
+   nombre filtrables por código o nombre. Caché v25.
    v24: rol director de solo lectura (operación y Seguimiento
    completos, sin acciones ni secciones privadas). Caché v24.
    v23: Mensajes carga la conversación con los dos sentidos
@@ -74,7 +77,7 @@
      los datos en vivo siempre vienen de la red. */
 "use strict";
 
-var CACHE_NAME = "formacion-pwa-v24";
+var CACHE_NAME = "formacion-pwa-v25";
 var PAGE_URL = "../index.html";
 var CORE_ASSETS = [
   "../",

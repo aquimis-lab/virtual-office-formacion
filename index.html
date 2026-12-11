@@ -8810,6 +8810,15 @@
       /* ---------- view: Reporte de novedades ---------- */
       var reportMode = "actividad";
       var reportFiles = [];
+      /* v25 (Feedback): hasta 8 fotos por reporte (antes 3). Es seguro
+         porque cada foto va en SU PROPIO documento
+         (reportes_detalle/{id}/fotos/fotoN): el límite de 1 MiB de
+         Firestore es por documento, no por reporte, y las reglas no
+         topan foto_count ni el número de fotos. La compresión del
+         reporte baja a 750 000 caracteres por foto (1280 px), así el
+         lote completo de 8 queda en ~6 MB, con margen. Detalle y PDF
+         ya recorrían todas las fotos guardadas, sin tope. */
+      var REPORT_MAX_FOTOS = 8;
       /* Rango elegido por el admin para el PDF de novedades (Desde/Hasta);
          por defecto, del lunes de la semana actual a hoy. */
       var pdfDesde = null, pdfHasta = null;
@@ -9020,7 +9029,7 @@
         /* La opción de escalación guarda el valor de siempre en la
            base; su etiqueta visible no nombra a nadie. */
         h += '<div><label class="flabel" for="rSeg">Seguimiento</label><select class="input" id="rSeg"><option>Resuelta en sitio</option><option>No requiere seguimiento</option><option>Lo sigue el responsable</option><option value="Se escala a Gio o Anthony">Se escala a la jefatura</option><option>Se escala al Adm. Zonal</option><option>Se escala al Distrital</option></select></div>';
-        h += '<div><span style="display:block;margin-bottom:.375rem;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#52525b">Evidencia (máx. 3 fotos)</span><div class="rep-photo-row"><label class="rep-photo-btn">' + icon("camera", 15) + 'Tomar foto<input type="file" id="rTake" accept="image/*" capture="environment" class="hidden"></label><label class="rep-photo-btn alt">' + icon("image", 15) + 'Adjuntar foto<input type="file" id="rAttach" accept="image/*" multiple class="hidden"></label><span class="rep-photo-name" id="rPhotoInfo">Sin fotos</span></div></div>';
+        h += '<div><span style="display:block;margin-bottom:.375rem;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#52525b">Evidencia (máx. ' + REPORT_MAX_FOTOS + ' fotos)</span><div class="rep-photo-row"><label class="rep-photo-btn">' + icon("camera", 15) + 'Tomar foto<input type="file" id="rTake" accept="image/*" capture="environment" class="hidden"></label><label class="rep-photo-btn alt">' + icon("image", 15) + 'Adjuntar foto<input type="file" id="rAttach" accept="image/*" multiple class="hidden"></label><span class="rep-photo-name" id="rPhotoInfo">Sin fotos</span></div></div>';
         h += '<div class="form-error" id="formError"></div>';
         h += '<div class="form-actions"><button type="submit" class="btn-save" id="rSaveBtn">Enviar reporte</button></div>';
         h += "</div></form>";
@@ -9089,12 +9098,12 @@
         if (fnTouched) fnTouched.addEventListener("change", function(){ this._touched = true; });
         function photoInfo(){
           var el = $("rPhotoInfo");
-          if (el) el.textContent = reportFiles.length ? reportFiles.length + (reportFiles.length === 1 ? " foto lista: " : " fotos listas: ") + reportFiles.map(function(f){ return f.name; }).join(", ") : "Sin fotos";
+          if (el) el.textContent = reportFiles.length ? reportFiles.length + " de " + REPORT_MAX_FOTOS + (reportFiles.length === 1 ? " foto lista: " : " fotos listas: ") + reportFiles.map(function(f){ return f.name; }).join(", ") : "Sin fotos";
         }
         function addFiles(list){
           if (!list) return;
           for (var j = 0; j < list.length; j++) {
-            if (reportFiles.length >= 3) { toast("Máximo 3 fotos por reporte.", true); break; }
+            if (reportFiles.length >= REPORT_MAX_FOTOS) { toast("Máximo " + REPORT_MAX_FOTOS + " fotos por reporte.", true); break; }
             /* Solo fotos: un archivo que no es imagen (un video, un
                PDF elegido desde Archivos) ocuparía un cupo y fallaría
                recién al enviar; se avisa aquí mismo y no entra. */
@@ -9154,10 +9163,10 @@
            su reporte con un error genérico de conexión. Ahora el
            reporte se envía con las fotos que sí se pudieron procesar
            y al final se avisa cuántas quedaron fuera y por qué. */
-        var fotosPedidas = Math.min(reportFiles.length, 3);
+        var fotosPedidas = Math.min(reportFiles.length, REPORT_MAX_FOTOS);
         var fotosFallidas = 0;
-        var photoPromises = reportFiles.slice(0, 3).map(function(f){
-          return compressPhoto(f).then(function(du){ return du; }, function(){ return null; });
+        var photoPromises = reportFiles.slice(0, REPORT_MAX_FOTOS).map(function(f){
+          return compressPhoto(f, { maxDim: 1280, maxLen: 750000 }).then(function(du){ return du; }, function(){ return null; });
         });
         var pendingResumen = null, pendingId = null;
         Promise.all(photoPromises).then(function(rawUrls){
@@ -9908,6 +9917,7 @@
       var segResMes = TODAY.slice(0, 7), segResTab = "distritos";
       var segValTab = "cola";   /* cola | historial — vista Validación */
       var segMotivoFiltro = "";   /* "" | "apertura" | "requerimiento" — corte superior por motivo (solo presentación) */
+      var segDiaFiltro = 0;       /* 0 | 5 | 30 | 60 | 80 — compuerta que le toca (solo presentación) */
       var segReg = { cedula: "", personaId: null, filtro: 0, nota: 0, novedad: "no", prioridad: "media", buscado: false };
 
       /* ---------- Roles y categorías ---------- */
@@ -9997,6 +10007,58 @@
       }
       function segLocalDe(p){
         return segLocalById(p.local_id) || { nombre: p.local_nombre || "Sin local", distrito: 0 };
+      }
+      /* v25 (Feedback): un local nunca se muestra solo con el nombre
+         cuando tiene código — «código · nombre» en selectores y filas
+         (las tarjetas por local ya llevaban la caja con el código).
+         Si el nombre ya empieza con su código, no se duplica. */
+      function segLocalEtiqueta(l){
+        if (!l) return "Sin local";
+        var nom = String(l.nombre || "Sin nombre");
+        var cod = l.codigo != null ? String(l.codigo).trim() : "";
+        if (!cod) return nom;
+        var ini = normName(nom).replace(/^local\s+/, "");
+        if (ini === normName(cod) || ini.indexOf(normName(cod) + " ") === 0 || ini.indexOf(normName(cod) + "·") === 0 || ini.indexOf(normName(cod) + "-") === 0) return nom;
+        return cod + " · " + nom;
+      }
+      function segLocalCoincide(l, q){
+        q = normName(q);
+        if (!q) return true;
+        return normName(segLocalEtiqueta(l) + " " + (l && l.codigo != null ? l.codigo : "") + " " + (l && l.nombre || "")).indexOf(q) !== -1;
+      }
+      /* Opciones de local ordenadas por código (luego nombre), con
+         código + nombre + distrito; el valor sigue siendo el id. */
+      function segLocalOptionsHTML(){
+        return seg.locales.slice().sort(function(a, b){
+          var ca = parseInt(a.codigo, 10), cz = parseInt(b.codigo, 10);
+          ca = isNaN(ca) ? 1e9 : ca; cz = isNaN(cz) ? 1e9 : cz;
+          if (ca !== cz) return ca - cz;
+          return String(a.nombre || "").localeCompare(String(b.nombre || ""), "es");
+        }).map(function(l){
+          return '<option value="' + esc(l.id) + '">' + esc(segLocalEtiqueta(l)) + (Number(l.distrito) ? " · Distrito " + Number(l.distrito) : "") + "</option>";
+        }).join("");
+      }
+      function segLocalBuscaHTML(selId){
+        return '<input class="input" type="search" data-seg-local-busca="' + selId + '" placeholder="Filtrar por código o nombre…" aria-label="Filtrar locales por código o nombre" autocomplete="off" style="margin-bottom:.4rem">';
+      }
+      /* Filtra en vivo las opciones del selector de locales por código
+         o nombre (sin tildes). Si lo elegido queda fuera, pasa a la
+         primera opción visible; sin coincidencias, el selector queda
+         sin valor y el guardado avisa en vez de guardar otro local. */
+      function segBindLocalBusca(root){
+        root.querySelectorAll("[data-seg-local-busca]").forEach(function(inp){
+          var sel = document.getElementById(inp.getAttribute("data-seg-local-busca"));
+          if (!sel) return;
+          /* Se reconstruyen las opciones (no se ocultan: el selector
+             nativo de iPhone ignora hidden en <option>). */
+          var todas = Array.prototype.map.call(sel.options, function(o){ return { v: o.value, t: o.textContent }; });
+          inp.addEventListener("input", function(){
+            var q = normName(inp.value), antes = sel.value;
+            var vis = todas.filter(function(o){ return !q || normName(o.t).indexOf(q) !== -1; });
+            sel.innerHTML = vis.map(function(o){ return '<option value="' + esc(o.v) + '">' + esc(o.t) + "</option>"; }).join("");
+            sel.value = vis.some(function(o){ return o.v === antes; }) ? antes : (vis.length ? vis[0].v : "");
+          });
+        });
       }
       function segDistritoDe(p){ var l = segLocalById(p.local_id); return l ? (Number(l.distrito) || 0) : 0; }
       function segCatDe(p){ return p.categoria || "operativo"; }
@@ -10122,9 +10184,28 @@
           [{ id: "", label: "Todos" }, { id: "apertura", label: "Por Apertura" }, { id: "requerimiento", label: "Por Requerimiento" }],
           segMotivoFiltro);
       }
+      /* v25 (Feedback): filtro de la ruta por día de control. «Día 30»
+         es a quien LE TOCA la compuerta del día 30: su evaluación
+         pendiente más temprana (segNextDue, el mismo cálculo de
+         siempre), esté vencida, sea hoy o venga. No es el día exacto
+         de la ruta —eso dejaría fuera a los vencidos, que son justo
+         los de la visita— y no toca datos ni notas. Quien ya tiene
+         las 4 evaluaciones no entra en ningún día. Se combina con
+         motivo, distrito y búsqueda en Mi control, Panel, Personas
+         y Controles, igual para admin, regional, equipo y director
+         (solo lectura: filtrar no escribe nada). */
+      function segDiaMatch(p){ return !segDiaFiltro || segNextDue(p).f === segDiaFiltro; }
+      function segFiltrosRutaHTML(){
+        return '<div class="ov-filter-row">' + segMotivoSegHTML()
+          + ovSelectHTML("Le toca", "seg-dia",
+              [{ id: "0", label: "Todos los días" }].concat(SEG_EVALS.map(function(e){ return { id: String(e.f), label: "Día " + e.f }; })),
+              String(segDiaFiltro))
+          + "</div>";
+      }
       function segBindMotivoSeg(root){
         if (!root) return;
         bindOvSelect(root, "seg-motivo", function(v){ segMotivoFiltro = v || ""; render(); });
+        bindOvSelect(root, "seg-dia", function(v){ segDiaFiltro = Number(v) || 0; render(); });
       }
       function segEstadoPill(p){
         if (p.estado === "cerrada") return '<span class="sgx-pill mut">CERRADA</span>';
@@ -10866,7 +10947,7 @@
         if (!p) return;
         var loc = segLocalDe(p);
         var h = '<div style="padding:0 1.25rem 1.25rem">';
-        h += '<p class="sgx-sub" style="font-size:13px">' + esc(p.cedula) + " · " + esc(loc.nombre)
+        h += '<p class="sgx-sub" style="font-size:13px">' + esc(p.cedula) + " · " + esc(segLocalEtiqueta(loc))
           + (segDistritoDe(p) ? " · Distrito " + segDistritoDe(p) : "")
           + (segCatDe(p) !== "operativo" ? " · " + SEG_CATS[segCatDe(p)] : "")
           + segMotivoPill(p)
@@ -10897,7 +10978,7 @@
           if (ev) tl.push({ fecha: ev.fecha, ic: "checkCircle", t: "<b>" + esc(segEvalNombre(e.f)) + "</b> · Nota " + esc(ev.nota) + " de 5 · " + esc(ev.resultado), s: "Registrada por " + esc(ev.autor_nombre || "") + (ev.observacion ? " · " + esc(ev.observacion) : "") });
         });
         seg.visitas.filter(function(v){ return v.persona_id === p.id; }).forEach(function(v){
-          tl.push({ fecha: v.fecha, ic: "pin", t: v.realizada ? "<b>Visita realizada</b> en " + esc(segLocalDe(p).nombre) : "<b>Visita marcada como no realizada</b>", s: "Registrada por " + esc(v.autor_nombre || "") });
+          tl.push({ fecha: v.fecha, ic: "pin", t: v.realizada ? "<b>Visita realizada</b> en " + esc(segLocalEtiqueta(segLocalDe(p))) : "<b>Visita marcada como no realizada</b>", s: "Registrada por " + esc(v.autor_nombre || "") });
         });
         seg.controles.filter(function(c){ return c.persona_id === p.id; }).forEach(function(c){
           tl.push({ fecha: c.fecha, ic: "report", t: "<b>Control</b> · " + esc(c.descripcion), s: "Prioridad " + (c.prioridad === "alta" ? "Urgente" : c.prioridad === "media" ? "Medio" : "Bajo") + " · Estado: " + (c.estado === "resuelta" ? "Resuelto" : c.estado === "en_seguimiento" ? "En seguimiento" : "Abierto") + (c.refuerzo ? " · Refuerzo: " + esc(c.refuerzo) : "") + (c.resolucion ? " · Resolución: " + esc(c.resolucion) : "") });
@@ -11038,8 +11119,7 @@
         if (modo === "macro" && !segHasMacro()) { segSinAcceso(main); return; }
         if (modo === "micro" && !segHasMicro()) { segSinAcceso(main); return; }
         if (!seg.loaded) { segCargando(main, modo === "micro" ? "Mi control" : "Panel", "chart"); return; }
-        var gente = segActivas();
-        if (segMotivoFiltro) gente = gente.filter(segMotivoMatch);
+        var gente = segActivas().filter(function(p){ return segMotivoMatch(p) && segDiaMatch(p); });
         var alertas = segAlertas(gente);
         var clicable = segRole() === "control" || isDirector() || modo === "micro";
         var h = "";
@@ -11047,7 +11127,7 @@
           h += segHead("Mi control", "checkCircle", segIsJesus()
             ? "Tu día a día con Líderes y Zonales: visitas, notas y controles."
             : "Tu control de campo: tus pendientes con tu gente.");
-          h += segMotivoSegHTML();
+          h += segFiltrosRutaHTML();
           var sinVer = segMyAlerts(true);
           if (sinVer.length) {
             h += '<div class="sgx-alertbox"><h3>Alertas del regional para ti</h3><div class="sgx-list">';
@@ -11060,7 +11140,7 @@
           if (pu) {
             var cs = segCumplimientoSemana(pu, mondayOfISO(TODAY));
             var scTxt = segScopesOf(pu).map(function(s){
-              return s.territorio === "region" ? "Toda la región" : s.territorio === "distrito" ? "Distrito " + s.distrito : "Local: " + ((segLocalById(s.local_id) || {}).nombre || s.local_id);
+              return s.territorio === "region" ? "Toda la región" : s.territorio === "distrito" ? "Distrito " + s.distrito : "Local: " + (segLocalById(s.local_id) ? segLocalEtiqueta(segLocalById(s.local_id)) : s.local_id);
             }).join(" · ") + segScopesOf(pu).filter(function(s){ return s.etapa; }).map(function(s){ return " · Solo día " + s.etapa; }).join("");
             h += '<div class="sgx-card"><div class="sgx-kpirow">'
               + '<span class="k"><span>Tu asignación</span><b style="font-size:14px">' + esc(scTxt || "Sin asignación todavía") + "</b></span>"
@@ -11095,7 +11175,7 @@
         } else {
           var catsLbl = canSeeAll() ? "todas las categorías" : segCats().map(function(c){ return SEG_CATS[c] + "s"; }).join(" y ");
           h += segHead("Panel", "chart", "Alertas de la región (" + catsLbl + "): vencidas, por vencer y en refuerzo.");
-          h += segMotivoSegHTML();
+          h += segFiltrosRutaHTML();
           var tabsP = [
             { id: "resumen", label: "Resumen" },
             { id: "alertas", label: "Alertas", n: alertas.length },
@@ -11187,18 +11267,17 @@
         var micro = segHasMicro() && !segEsValco();
         var q = normName(segPerQuery);
         var gente = segActivas().filter(function(p){
-          if (!segMotivoMatch(p)) return false;
+          if (!segMotivoMatch(p) || !segDiaMatch(p)) return false;
           if (!q) return true;
           if (normName(p.nombre).indexOf(q) !== -1 || String(p.cedula).indexOf(segPerQuery) !== -1) return true;
-          var locB = segLocalDe(p);
-          return normName(locB.nombre).indexOf(q) !== -1 || (locB.codigo != null && String(locB.codigo).indexOf(segPerQuery) !== -1);
+          return segLocalCoincide(segLocalDe(p), segPerQuery);
         });
         var h = segHead("Personas", "users", micro
           ? "Tu gente por local. La visita se marca aquí; las notas van en Registro rápido."
           : "Tu alcance por local, con su próximo vencimiento. Toca una fila para ver el expediente.");
-        h += segMotivoSegHTML();
-        h += '<form id="segPerForm" class="plan-search" style="max-width:26rem">' + icon("search", 16) + '<input id="segPerQ" type="search" placeholder="Buscar por nombre, cédula o local…" value="' + esc(segPerQuery) + '" aria-label="Buscar persona"><button type="submit" class="chip">Buscar</button></form>';
-        if (!gente.length) h += '<p class="sgx-note">' + (segPerQuery ? "Nadie coincide con esa búsqueda en tu alcance." : "Todavía no hay personas en ruta en tu alcance. Entran desde Administración › Locales y asignaciones.") + "</p>";
+        h += segFiltrosRutaHTML();
+        h += '<form id="segPerForm" class="plan-search" style="max-width:26rem">' + icon("search", 16) + '<input id="segPerQ" type="search" placeholder="Buscar por nombre, cédula, código o local…" value="' + esc(segPerQuery) + '" aria-label="Buscar persona"><button type="submit" class="chip">Buscar</button></form>';
+        if (!gente.length) h += '<p class="sgx-note">' + ((segPerQuery || segMotivoFiltro || segDiaFiltro) ? "Nadie coincide con esos filtros en tu alcance." : "Todavía no hay personas en ruta en tu alcance. Entran desde Administración › Locales y asignaciones.") + "</p>";
         /* Agrupado por local (Idea C): una tarjeta por local, ordenada
            por distrito y luego por número de local; dentro de cada
            local, las personas van en orden alfabético. */
@@ -11247,11 +11326,11 @@
           });
           h += "</div>";
         });
-        var hist = segVisiblePersonas().filter(function(p){ return p.estado !== "en_ruta" && segMotivoMatch(p); });
+        var hist = segVisiblePersonas().filter(function(p){ return p.estado !== "en_ruta" && segMotivoMatch(p) && segDiaMatch(p); });
         if (hist.length) {
           h += '<div class="sgx-hist" style="margin-top:1.2rem"><h3 style="margin:0 0 .5rem;font-family:var(--font-display);font-size:15px"><span class="sgx-archivo">Historial</span> Procesos cerrados</h3><div class="sgx-list">';
           hist.forEach(function(p){
-            h += '<div class="sgx-row"><span class="sgx-main"><span class="sgx-name" style="font-size:14px">' + esc(p.nombre) + '</span>' + segMotivoPill(p) + '<span class="sgx-sub">' + esc(p.cedula) + " · " + esc(segLocalDe(p).nombre) + " · " + (p.estado === "baja" ? "Baja anticipada: " + esc(p.baja_motivo || "") + " · " + fmtShort(p.baja_fecha) : "Cierre: " + esc(p.cierre_resultado || "") + " · " + fmtShort(p.cierre_fecha)) + '</span></span><button type="button" class="chip" data-seg-exp="' + esc(p.id) + '">Expediente</button></div>';
+            h += '<div class="sgx-row"><span class="sgx-main"><span class="sgx-name" style="font-size:14px">' + esc(p.nombre) + '</span>' + segMotivoPill(p) + '<span class="sgx-sub">' + esc(p.cedula) + " · " + esc(segLocalEtiqueta(segLocalDe(p))) + " · " + (p.estado === "baja" ? "Baja anticipada: " + esc(p.baja_motivo || "") + " · " + fmtShort(p.baja_fecha) : "Cierre: " + esc(p.cierre_resultado || "") + " · " + fmtShort(p.cierre_fecha)) + '</span></span><button type="button" class="chip" data-seg-exp="' + esc(p.id) + '">Expediente</button></div>';
           });
           h += "</div></div>";
         }
@@ -11291,13 +11370,13 @@
           var p = segPersonaByCedula(segReg.cedula);
           if (!p) h += '<div class="sgx-err">No hay ninguna persona registrada con esa cédula. Revisa el número o pide que la carguen en Locales y asignaciones.</div>';
           else if (p.estado !== "en_ruta") h += '<div class="sgx-err">' + esc(p.nombre) + " ya salió de la ruta (proceso cerrado): su expediente está en el Historial de Personas.</div>";
-          else if (!segSees(p)) h += '<div class="sgx-err">' + esc(p.nombre) + " está fuera de tu alcance: pertenece a " + esc(segLocalDe(p).nombre) + " y no está en tu asignación.</div>";
+          else if (!segSees(p)) h += '<div class="sgx-err">' + esc(p.nombre) + " está fuera de tu alcance: pertenece a " + esc(segLocalEtiqueta(segLocalDe(p))) + " y no está en tu asignación.</div>";
           else {
             segReg.personaId = p.id;
             var permitidas = segFiltrosPermitidos();
             if (!segReg.filtro || !permitidas.some(function(e){ return e.f === segReg.filtro; })) segReg.filtro = permitidas.length ? permitidas[0].f : 0;
             var ev = segReg.filtro ? segEvalOf(p, segReg.filtro) : null;
-            h += '<div class="sgx-card"><div class="sgx-kpirow"><span class="k"><span>Persona</span><b style="font-size:15px">' + esc(p.nombre) + '</b></span><span class="k"><span>Local</span><b style="font-size:15px">' + esc(segLocalDe(p).nombre) + '</b></span><span class="k"><span>Ruta</span><b style="font-size:15px">Día ' + Math.min(Math.max(segDia(p), 0), 90) + " de 90</b></span></div></div>";
+            h += '<div class="sgx-card"><div class="sgx-kpirow"><span class="k"><span>Persona</span><b style="font-size:15px">' + esc(p.nombre) + '</b></span><span class="k"><span>Local</span><b style="font-size:15px">' + esc(segLocalEtiqueta(segLocalDe(p))) + '</b></span><span class="k"><span>Ruta</span><b style="font-size:15px">Día ' + Math.min(Math.max(segDia(p), 0), 90) + " de 90</b></span></div></div>";
             h += '<div class="sgx-form"><div><label class="flabel" for="segRegEval">Evaluación</label><select class="input" id="segRegEval">'
               + permitidas.map(function(e){ return '<option value="' + e.f + '"' + (e.f === segReg.filtro ? " selected" : "") + ">" + esc(segEvalNombre(e.f)) + "</option>"; }).join("") + "</select></div></div>";
             if (ev && ev.validacion === "devuelto") {
@@ -11515,7 +11594,7 @@
         if (!seg.loaded) { segCargando(main, "Controles", "report"); return; }
         var vis = {};
         segVisiblePersonas().forEach(function(p){ vis[p.id] = p; });
-        var ctrls = seg.controles.filter(function(c){ return vis[c.persona_id]; });
+        var ctrls = seg.controles.filter(function(c){ var p = vis[c.persona_id]; return p && segMotivoMatch(p) && segDiaMatch(p); });
         var distritos = [];
         Object.keys(vis).forEach(function(id){ var d = segDistritoDe(vis[id]); if (d && distritos.indexOf(d) === -1) distritos.push(d); });
         distritos.sort();
@@ -11531,6 +11610,7 @@
         var nSeg = filt.filter(function(c){ return c.estado === "en_seguimiento"; }).length;
         var nRes = filt.filter(function(c){ return c.estado === "resuelta"; }).length;
         var h = segHead("Controles", "report", "Solo observación: lo registrado por los formadores. Notas y visitas se registran en Registro rápido y Personas.");
+        h += segFiltrosRutaHTML();
         h += '<div class="sgx-card"><div class="sgx-kpirow">'
           + '<span class="k"><span>Abiertos</span><b>' + nAb + '</b></span>'
           + '<span class="k"><span>En seguimiento</span><b>' + nSeg + '</b></span>'
@@ -11551,7 +11631,7 @@
             + '<span class="b-obs"><b>Control</b>' + esc(c.descripcion) + "</span>"
             + (c.refuerzo ? '<span class="b-obs"><b>Refuerzo</b>' + esc(c.refuerzo) + "</span>" : "")
             + (c.resolucion ? '<span class="b-obs"><b>Resolución</b>' + esc(c.resolucion) + "</span>" : "")
-            + '<span class="sgx-sub">' + esc(segLocalDe(p).nombre) + (segDistritoDe(p) ? " · Distrito&nbsp;" + segDistritoDe(p) : "") + " · " + fmtShort(c.fecha) + '</span><span class="b-author">Registrado por <b>' + esc(c.autor_nombre || "") + "</b></span></span>";
+            + '<span class="sgx-sub">' + esc(segLocalEtiqueta(segLocalDe(p))) + (segDistritoDe(p) ? " · Distrito&nbsp;" + segDistritoDe(p) : "") + " · " + fmtShort(c.fecha) + '</span><span class="b-author">Registrado por <b>' + esc(c.autor_nombre || "") + "</b></span></span>";
           if (c.estado !== "resuelta" && !isDirector()) {
             h += '<span style="display:flex;flex-direction:column;gap:.35rem">'
               + (c.estado === "abierta" ? '<button type="button" class="chip" data-seg-ctrl-seg="' + esc(c.id) + '">Pasar a En seguimiento</button>' : "")
@@ -11570,16 +11650,17 @@
            distritos aunque cada quien pertenece a uno solo (el de su
            local en seg_locales, vía segDistritoDe). */
         var gente = segActivas().filter(function(p){
+          if (!segMotivoMatch(p) || !segDiaMatch(p)) return false;
           if (segCtrlDistrito === "sin" ? !!segDistritoDe(p) : (segCtrlDistrito !== "todos" && segDistritoDe(p) !== Number(segCtrlDistrito))) return false;
-          return !q || normName(p.nombre).indexOf(q) !== -1 || String(p.cedula).indexOf(segNotasQuery) !== -1;
+          return !q || normName(p.nombre).indexOf(q) !== -1 || String(p.cedula).indexOf(segNotasQuery) !== -1 || segLocalCoincide(segLocalDe(p), segNotasQuery);
         });
         h += '</div><div class="sgx-card" id="segCtrlNotas" style="display:none"><h3>Tabla de notas</h3><p class="desc">Nota por evaluación: en rojo bajo el mínimo (' + min + '/100) y en verde sobre el mínimo.</p>'
-          + '<form id="segNotasForm" class="plan-search" style="max-width:24rem">' + icon("search", 16) + '<input id="segNotasQ" type="search" placeholder="Buscar por persona…" value="' + esc(segNotasQuery) + '" aria-label="Buscar en la tabla de notas"><button type="submit" class="chip">Buscar</button></form>'
+          + '<form id="segNotasForm" class="plan-search" style="max-width:24rem">' + icon("search", 16) + '<input id="segNotasQ" type="search" placeholder="Buscar por persona, código o local…" value="' + esc(segNotasQuery) + '" aria-label="Buscar en la tabla de notas"><button type="submit" class="chip">Buscar</button></form>'
           + '<div class="web-table-wrap"><table class="web-table sgx-notes"><thead><tr><th>Persona</th>' + SEG_EVALS.map(function(e){ return "<th>" + esc(segEvalNombre(e.f)) + "</th>"; }).join("") + "<th>Resultado final</th></tr></thead><tbody>";
         if (!gente.length) h += '<tr><td colspan="6">Sin personas en ruta en este alcance.</td></tr>';
         gente.forEach(function(p){
           var rf = segResultadoFinal(p);
-          h += "<tr><td><b>" + esc(p.nombre) + '</b><span class="sgx-sub" style="display:block">' + esc(segLocalDe(p).nombre) + " · Día " + Math.min(Math.max(segDia(p), 0), 90) + " de 90</span></td>";
+          h += "<tr><td><b>" + esc(p.nombre) + '</b><span class="sgx-sub" style="display:block">' + esc(segLocalEtiqueta(segLocalDe(p))) + " · Día " + Math.min(Math.max(segDia(p), 0), 90) + " de 90</span></td>";
           SEG_EVALS.forEach(function(e){
             var n = segNota100(p, e.f);
             h += '<td data-l="' + esc(segEvalNombre(e.f)) + '"' + (n === null ? "" : ' class="' + (n < min ? "bad" : "good") + '"') + ">" + (n === null ? "—" : n + "/100") + "</td>";
@@ -11590,6 +11671,7 @@
           + (isDirector() ? "</div>" : '<div class="sgx-form" style="margin-top:.9rem"><div><label class="flabel" for="segMinNota">Nota mínima de plataforma (sobre 100)</label><input class="input" id="segMinNota" type="number" min="0" max="100" value="' + min + '"></div><div style="display:flex;align-items:flex-end"><button type="button" class="btn-save" id="segMinSave">Guardar mínimo</button></div></div></div>');
         main.innerHTML = h + "</section>";
         bindOvSelect(main, "data-seg-dtab", function(v){ segCtrlDistrito = v; render(); });
+        segBindMotivoSeg(main);
         bindGoto(main);
         (function(){ var a=$("segCtrlLista"), c=$("segCtrlNotas");
           function ver(notas){ if(a)a.style.display=notas?"none":""; if(c)c.style.display=notas?"":"none"; }
@@ -11771,13 +11853,13 @@
         h += '<div class="sgx-list">';
         listos.forEach(function(p){
           var nEv = SEG_EVALS.filter(function(e){ return !!segEvalOf(p, e.f); }).length;
-          h += '<div class="sgx-row"><span class="sgx-main"><span class="sgx-name" style="font-size:14px">' + esc(p.nombre) + '</span>' + segMotivoPill(p) + '<span class="sgx-sub">' + esc(segLocalDe(p).nombre) + " · Día " + Math.min(Math.max(segDia(p), 0), 90) + " de 90 · " + nEv + " de 4 evaluaciones · Resultado final: " + segResultadoFinal(p) + '</span></span>'
+          h += '<div class="sgx-row"><span class="sgx-main"><span class="sgx-name" style="font-size:14px">' + esc(p.nombre) + '</span>' + segMotivoPill(p) + '<span class="sgx-sub">' + esc(segLocalEtiqueta(segLocalDe(p))) + " · Día " + Math.min(Math.max(segDia(p), 0), 90) + " de 90 · " + nEv + " de 4 evaluaciones · Resultado final: " + segResultadoFinal(p) + '</span></span>'
             + '<span style="display:flex;flex-direction:column;gap:.35rem"><button type="button" class="chip" data-seg-cierre="' + esc(p.id) + '|Queda">Queda</button><button type="button" class="chip" data-seg-cierre="' + esc(p.id) + '|Queda con plan de mejora">Queda con plan de mejora</button><button type="button" class="chip" data-seg-cierre="' + esc(p.id) + '|No continúa">No continúa</button></span></div>';
         });
         h += "</div></div>";
         h += '<div class="sgx-card"><h3>Baja anticipada</h3><p class="desc">Retiro antes del día 90: regístralo con motivo y fecha; su expediente pasa al Historial.</p>'
           + '<div class="sgx-form"><div><label class="flabel" for="segBajaPer">Persona</label><select class="input" id="segBajaPer">'
-          + activas.map(function(p){ return '<option value="' + esc(p.id) + '">' + esc(p.nombre) + " · " + esc(segLocalDe(p).nombre) + "</option>"; }).join("") + "</select></div>"
+          + activas.map(function(p){ return '<option value="' + esc(p.id) + '">' + esc(p.nombre) + " · " + esc(segLocalEtiqueta(segLocalDe(p))) + "</option>"; }).join("") + "</select></div>"
           + '<div><label class="flabel" for="segBajaMotivo">Motivo</label><input class="input" id="segBajaMotivo" type="text" placeholder="Motivo de la baja…"></div>'
           + '<div><label class="flabel" for="segBajaFecha">Fecha de baja</label><input class="input" id="segBajaFecha" type="date" value="' + TODAY + '"></div>'
           + '<div style="display:flex;align-items:flex-end"><button type="button" class="btn-save" id="segBajaBtn">Registrar baja</button></div></div></div>';
@@ -11786,7 +11868,7 @@
         if (!hist.length) h += '<p class="sgx-sub">Todavía no hay procesos cerrados en tu alcance.</p>';
         h += '<div class="sgx-list">';
         hist.forEach(function(p){
-          h += '<div class="sgx-row"><span class="sgx-main"><span class="sgx-name" style="font-size:14px">' + esc(p.nombre) + '</span>' + segMotivoPill(p) + '<span class="sgx-sub">' + esc(p.cedula) + " · " + esc(segLocalDe(p).nombre) + " · " + (p.estado === "baja" ? "Baja anticipada: " + esc(p.baja_motivo || "") + " · " + fmtShort(p.baja_fecha) : "Cierre: " + esc(p.cierre_resultado || "") + " · " + fmtShort(p.cierre_fecha)) + "</span></span>"
+          h += '<div class="sgx-row"><span class="sgx-main"><span class="sgx-name" style="font-size:14px">' + esc(p.nombre) + '</span>' + segMotivoPill(p) + '<span class="sgx-sub">' + esc(p.cedula) + " · " + esc(segLocalEtiqueta(segLocalDe(p))) + " · " + (p.estado === "baja" ? "Baja anticipada: " + esc(p.baja_motivo || "") + " · " + fmtShort(p.baja_fecha) : "Cierre: " + esc(p.cierre_resultado || "") + " · " + fmtShort(p.cierre_fecha)) + "</span></span>"
             + (segRole() === "control" ? '<button type="button" class="chip" data-seg-exp="' + esc(p.id) + '">Expediente</button>' : "") + "</div>";
         });
         h += "</div></div>";
@@ -11829,7 +11911,7 @@
       /* ---------- Vista: Locales y asignaciones (solo administradores) ---------- */
       function segSlug(s){ return normName(s || "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "local"; }
       function segDescScope(s){
-        var t = s.territorio === "region" ? "Toda la región" : s.territorio === "distrito" ? "Distrito " + s.distrito : "Local: " + ((segLocalById(s.local_id) || {}).nombre || s.local_id);
+        var t = s.territorio === "region" ? "Toda la región" : s.territorio === "distrito" ? "Distrito " + s.distrito : "Local: " + (segLocalById(s.local_id) ? segLocalEtiqueta(segLocalById(s.local_id)) : s.local_id);
         return t + (s.etapa ? " · Solo la evaluación del día " + s.etapa : " · Todas las etapas");
       }
       function segParseCSV(text){
@@ -11919,8 +12001,8 @@
           + seg.formadores.map(function(f){ return '<option value="' + esc(f.id) + '">' + esc(f.etiqueta || f.nombre) + "</option>"; }).join("") + "</select></div>"
           + '<div><label class="flabel" for="segScTerr">Territorio</label><select class="input" id="segScTerr"><option value="distrito">Un distrito</option><option value="local">Un local</option><option value="region">Toda la región</option></select></div>'
           + '<div><label class="flabel" for="segScDist">Distrito</label><select class="input" id="segScDist"><option>1</option><option>2</option><option>3</option><option>4</option></select></div>'
-          + '<div><label class="flabel" for="segScLocal">Local</label><select class="input" id="segScLocal">'
-          + seg.locales.map(function(l){ return '<option value="' + esc(l.id) + '">' + esc(l.nombre) + " · Distrito " + l.distrito + "</option>"; }).join("") + "</select></div>"
+          + '<div><label class="flabel" for="segScLocal">Local</label>' + segLocalBuscaHTML("segScLocal") + '<select class="input" id="segScLocal">'
+          + segLocalOptionsHTML() + "</select></div>"
           + '<div><label class="flabel" for="segScEtapa">Etapa</label><select class="input" id="segScEtapa"><option value="0">Todas las evaluaciones</option><option value="5">Solo día 5 (Escuela Inicial)</option><option value="30">Solo día 30</option><option value="60">Solo día 60</option><option value="80">Solo día 80</option></select></div>'
           + '<div style="display:flex;align-items:flex-end"><button type="button" class="btn-save" id="segScSave">Asignar alcance</button></div></div>'
           + '<div class="sgx-list">';
@@ -11938,18 +12020,20 @@
           + '<div><label class="flabel" for="segLocNom">Nombre del local</label><input class="input" id="segLocNom" type="text" placeholder="Nombre como sale en Semana"></div>'
           + '<div><label class="flabel" for="segLocDist">Distrito</label><select class="input" id="segLocDist"><option>1</option><option>2</option><option>3</option><option>4</option></select></div>'
           + '<div style="display:flex;align-items:flex-end"><button type="button" class="btn-save" id="segLocSave">Agregar local</button></div></div>'
+          + '<input class="input" type="search" id="segLocQ" placeholder="Filtrar por código o nombre…" aria-label="Filtrar locales por código o nombre" autocomplete="off" style="margin:.8rem 0 .4rem;max-width:26rem">'
+          + '<p class="sgx-note" id="segLocSin" style="display:none">Ningún local coincide con ese filtro.</p>'
           + '<div class="sgx-list">';
         if (!seg.locales.length) h += '<p class="sgx-note">Todavía no hay locales cargados.</p>';
         seg.locales.forEach(function(l){
-          h += '<div class="sgx-row"><span class="sgx-main"><span class="sgx-name" style="font-size:14px">' + esc(l.nombre) + '</span><span class="sgx-sub">Código&nbsp;' + esc(l.codigo || l.id) + " · Distrito&nbsp;" + l.distrito + '</span></span><button type="button" class="chip" data-seg-del-local="' + esc(l.id) + '">Quitar</button></div>';
+          h += '<div class="sgx-row" data-seg-local-fila="' + esc(segLocalEtiqueta(l)) + '"><span class="sgx-main"><span class="sgx-name" style="font-size:14px">' + esc(segLocalEtiqueta(l)) + '</span><span class="sgx-sub">Distrito&nbsp;' + l.distrito + '</span></span><button type="button" class="chip" data-seg-del-local="' + esc(l.id) + '">Quitar</button></div>';
         });
         h += "</div></div>";
         /* Personas */
         h += '<div class="sgx-card"><h3>Personas nuevas</h3><p class="desc">La gente nueva entra con nombre, cédula, local, categoría y fecha de ingreso: el sistema calcula su día X de 90 y sus evaluaciones de los días 5, 30, 60 y 80.</p>'
           + '<div class="sgx-form"><div><label class="flabel" for="segPerNom">Nombre completo</label><input class="input" id="segPerNom" type="text"></div>'
           + '<div><label class="flabel" for="segPerCed">Cédula</label><input class="input" id="segPerCed" type="text" inputmode="numeric"></div>'
-          + '<div><label class="flabel" for="segPerLocal">Local</label><select class="input" id="segPerLocal">'
-          + seg.locales.map(function(l){ return '<option value="' + esc(l.id) + '">' + esc(l.nombre) + "</option>"; }).join("") + "</select></div>"
+          + '<div><label class="flabel" for="segPerLocal">Local</label>' + segLocalBuscaHTML("segPerLocal") + '<select class="input" id="segPerLocal">'
+          + segLocalOptionsHTML() + "</select></div>"
           + '<div><label class="flabel" for="segPerCat">Categoría</label><select class="input" id="segPerCat"><option value="operativo">Trabajador Operativo</option><option value="lider">Líder</option><option value="zonal">Zonal</option></select></div>'
           + '<div><label class="flabel" for="segPerFec">Fecha de ingreso</label><input class="input" id="segPerFec" type="date" value="' + TODAY + '"></div>'
           + '<div style="display:flex;align-items:flex-end"><button type="button" class="btn-save" id="segPerSave">Ingresar persona</button></div></div></div>';
@@ -11966,6 +12050,21 @@
           card.replaceWith(d);
         });
         /* Binds */
+        segBindLocalBusca(main);
+        (function(){
+          var q = $("segLocQ");
+          if (!q) return;
+          q.addEventListener("input", function(){
+            var t = normName(q.value), visibles = 0;
+            main.querySelectorAll("[data-seg-local-fila]").forEach(function(f){
+              var ok = !t || normName(f.getAttribute("data-seg-local-fila")).indexOf(t) !== -1;
+              f.style.display = ok ? "" : "none";
+              if (ok) visibles++;
+            });
+            var sin = $("segLocSin");
+            if (sin) sin.style.display = visibles ? "none" : "";
+          });
+        })();
         $("segCtlSave").addEventListener("click", function(){
           if (!requireDb()) return;
           db.collection("seg_config").doc("general").set({ control_uid: $("segCtlSel").value }, { merge: true })
@@ -11986,6 +12085,7 @@
         $("segScSave").addEventListener("click", function(){
           var fid = $("segScPuesto").value;
           if (!fid) { toast("Primero crea un puesto de formador.", true); return; }
+          if ($("segScTerr").value === "local" && !$("segScLocal").value) { toast("Elige un local: ninguno coincide con el filtro.", true); return; }
           if (!requireDb()) return;
           db.collection("seg_asignaciones").add({
             formador_id: fid, territorio: $("segScTerr").value,
