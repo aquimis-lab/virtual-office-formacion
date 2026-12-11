@@ -1,4 +1,9 @@
-/* Virtual Office Formación — Service Worker (PWA) — v21 observaciones y Feedback 2026-12-10
+/* Virtual Office Formación — Service Worker (PWA) — v22 mini Sofi 2026-12-11
+   v22: botón rojo flotante de la mini Sofi tras el ingreso y
+   su hoja de chat (cero pedidos hasta tocarlo; el Worker
+   protegido es otro origen y este worker no lo intercepta).
+   Sube la caché (v21 → v22).
+   v21 observaciones y Feedback 2026-12-10
    v19: endurecimiento para uso concurrente del equipo (10+
    personas a la vez): las escuchas de Seguimiento y de
    Mensajes se re-suscriben solas con espera creciente si caen
@@ -54,7 +59,7 @@
      los datos en vivo siempre vienen de la red. */
 "use strict";
 
-var CACHE_NAME = "formacion-pwa-v21";
+var CACHE_NAME = "formacion-pwa-v22";
 var CORE_ASSETS = [
   "./",
   "./index.html",

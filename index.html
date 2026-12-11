@@ -2433,6 +2433,72 @@
       .fb-err{border:1px solid #d97706;background:#fff7e6;color:#5c2e00;border-radius:14px;padding:14px;display:grid;gap:10px}
       .fb-err p{margin:0}
     </style>
+    <style id="miniSofiStyle">
+      /* ===== mini Sofi (v22, 2026-12-11): botón rojo flotante y hoja =====
+         Igualito a la referencia que aprobó Anthony: círculo rojo de
+         58px abajo a la derecha con audífonos blancos y punto verde,
+         y hoja inferior blanca redondeada. El botón es SOLO HTML/CSS:
+         ningún pedido sale hasta que la persona lo toca.
+         Posición calculada sobre la v21 REAL, no sobre su CSS muerto:
+         en v21 NO existe el elemento de navegación inferior (#appNav
+         no está en el HTML y renderAppNav se retira; .tabs va oculta
+         en app-mode y en web; la navegación es el cajón lateral), y
+         el «+» en app-mode no vive a 5.6rem — esa regla la pisa otra
+         posterior de igual peso a 1.1rem. Por eso el botón va abajo
+         a la derecha como en la referencia. Aun así el script mide en
+         vivo cualquier barra inferior fija visible (.app-nav/#tabs)
+         y, si un día aparece, --ms-bottom sube el botón 12px por
+         encima de ella sin taparla. z-index 44/45/46: sobre el
+         contenido y bajo modales (50), cajón (80/81), descarga (90),
+         preparación (130), Ver como (500) y avisos. */
+      .ms-fab{position:fixed;right:24px;bottom:var(--ms-bottom,calc(24px + env(safe-area-inset-bottom,0px)));z-index:44;width:58px;height:58px;min-width:58px;min-height:58px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;padding:0;box-shadow:0 12px 28px -6px rgba(227,6,19,.55),0 4px 10px rgba(10,10,10,.18);transition:transform .15s,background .15s}
+      .ms-fab:hover{background:var(--accent-ink)}
+      .ms-fab:active{transform:scale(.94)}
+      .ms-fab .ms-dot{position:absolute;top:2px;right:2px;width:14px;height:14px;border-radius:50%;background:#22c55e;border:2.5px solid #fff}
+      html.app-mode .ms-fab{right:16px;bottom:var(--ms-bottom,calc(20px + env(safe-area-inset-bottom,0px)))}
+      /* Cuando el «+» (#fab, solo app-mode en Semana/Agenda/Comunicados
+         y oculto para el equipo por body.locked) y la mini Sofi están
+         visibles a la vez, se apilan con 12px de separación: mini Sofi
+         abajo y el «+» encima, alineados a la derecha. La clase la pone
+         el script solo en ese caso; sin ella, el «+» queda exactamente
+         donde siempre estuvo en v21. */
+      html.app-mode body.ms-fab-on .fab{right:16px;bottom:calc(var(--ms-bottom,calc(20px + env(safe-area-inset-bottom,0px))) + 58px + 12px)}
+      .ms-backdrop{position:fixed;inset:0;z-index:45;background:rgba(10,10,12,.48);border:0;padding:0;display:none}
+      .ms-sheet{position:fixed;right:24px;bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:46;width:400px;max-width:calc(100vw - 32px);height:min(78dvh,720px);background:#fff;border-radius:24px;box-shadow:0 28px 64px -16px rgba(10,10,10,.38),0 0 0 1px rgba(10,10,10,.06);display:flex;flex-direction:column;overflow:hidden}
+      .ms-handle{display:none}
+      .ms-head{flex:none;display:flex;align-items:center;gap:.75rem;padding:.85rem 1rem .8rem;border-bottom:1px solid #efeff2;background:#fff}
+      .ms-avatar{flex:none;width:48px;height:48px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center}
+      .ms-head-txt{flex:1;min-width:0}
+      .ms-head-txt h3{margin:0;font-family:var(--font-display);font-size:17.5px;font-weight:800;letter-spacing:-.01em;color:var(--ink);line-height:1.2}
+      .ms-status{margin:.1rem 0 0;font-size:14px;font-weight:600;color:var(--dim);line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .ms-status.on{color:#15803d}
+      .ms-close{flex:none;width:48px;height:48px;min-height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#3f3f46;padding:0}
+      .ms-close:hover{background:#f4f4f5}
+      .ms-chat{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#f7f7f8;padding:1rem .9rem;display:flex;flex-direction:column;gap:.6rem}
+      .ms-msg{max-width:86%;padding:.7rem .9rem;border-radius:18px;font-size:16px;line-height:1.5;font-weight:500;white-space:pre-wrap;overflow-wrap:break-word}
+      .ms-msg.assistant{align-self:flex-start;background:#fff;color:var(--ink);border-bottom-left-radius:6px;box-shadow:0 1px 3px rgba(16,16,20,.07)}
+      .ms-msg.user{align-self:flex-end;background:var(--accent);color:#fff;border-bottom-right-radius:6px}
+      .ms-msg.ms-wait{color:var(--dim);font-weight:600}
+      .ms-sources{margin-top:.6rem;padding-top:.5rem;border-top:1px solid #efeff2;font-size:14px;line-height:1.55;color:#52525b;font-weight:600;white-space:pre-wrap}
+      .ms-paths{display:flex;flex-direction:column;gap:.5rem;align-self:flex-start;width:100%;max-width:92%}
+      .ms-paths button{min-height:48px;text-align:left;background:#fff;color:var(--accent-ink);border:1.5px solid #f3b7c1;border-radius:14px;padding:.6rem .9rem;font-size:15px;font-weight:700;line-height:1.35;box-shadow:0 1px 3px rgba(16,16,20,.05)}
+      .ms-paths button:hover{background:var(--accent-soft);border-color:var(--accent)}
+      .ms-composer{flex:none;display:flex;gap:.55rem;align-items:flex-end;padding:.7rem .8rem calc(.7rem + env(safe-area-inset-bottom,0px));border-top:1px solid #efeff2;background:#fff}
+      .ms-input{flex:1;min-width:0;border:1px solid var(--border-strong);border-radius:26px;padding:.55rem 1rem;font-size:16px;line-height:1.3;font-family:inherit;resize:none;min-height:52px;max-height:124px;outline:none;color:var(--ink);background:#fff}
+      .ms-input:focus{border-color:var(--accent);box-shadow:0 0 0 4px rgba(227,6,19,.1)}
+      .ms-input::placeholder{color:#a1a1aa}
+      .ms-send{flex:none;width:52px;height:52px;min-height:52px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;padding:0;box-shadow:0 10px 22px -8px rgba(227,6,19,.6)}
+      .ms-send:hover{background:var(--accent-ink)}
+      .ms-send:disabled{background:#d4d4d8;box-shadow:none;cursor:default}
+      @media(max-width:640px){
+        .ms-backdrop{display:block}
+        .ms-sheet{left:0;right:0;bottom:0;width:auto;max-width:none;height:min(78dvh,720px);border-radius:24px 24px 0 0}
+        .ms-handle{display:block;flex:none;width:44px;height:5px;border-radius:999px;background:#e4e4e7;margin:.55rem auto 0}
+        .ms-head{padding-top:.6rem}
+        .ms-msg{max-width:88%}
+      }
+      @media(prefers-reduced-motion:reduce){.ms-fab{transition:none}}
+    </style>
   </head>
   <body class="locked noauth">
 
@@ -2791,6 +2857,31 @@
     <div class="setup-overlay hidden" id="setupOverlay"><div class="setup-card" id="setupCard"></div></div>
     <div id="modalRoot"></div>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <!-- mini Sofi (v22): botón rojo flotante, oculto hasta que haya
+         ingreso real y nada encima, y su hoja de chat. Solo HTML/CSS al
+         cargar: el primer pedido sale recién cuando la persona toca el
+         botón (ver el script de la mini Sofi al final). -->
+    <button type="button" class="ms-fab hidden" id="msFab" aria-label="Abrir mini Sofi" aria-haspopup="dialog">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.6 14.6v-1.9a7.4 7.4 0 0 1 14.8 0v1.9"/><rect x="2.9" y="12.4" width="3.4" height="5.4" rx="1.7" fill="currentColor" stroke="none"/><rect x="17.7" y="12.4" width="3.4" height="5.4" rx="1.7" fill="currentColor" stroke="none"/><path d="M7.6 10.4c1.1-1.9 2.6-2.9 4.4-2.9s3.3 1 4.4 2.9c-1.6.1-3-.5-4.4-1.8-1.4 1.3-2.8 1.9-4.4 1.8Z" fill="currentColor" stroke="none"/><circle cx="9.4" cy="13.4" r="1.05" fill="currentColor" stroke="none"/><circle cx="14.6" cy="13.4" r="1.05" fill="currentColor" stroke="none"/><path d="M19.4 17.8v.5a2.7 2.7 0 0 1-2.7 2.7h-1.9"/><path d="M11.2 21h3.6" stroke-width="2.4"/></svg>
+      <span class="ms-dot" aria-hidden="true"></span>
+    </button>
+    <button type="button" class="ms-backdrop hidden" id="msBackdrop" aria-label="Cerrar mini Sofi" tabindex="-1"></button>
+    <section class="ms-sheet hidden" id="msSheet" role="dialog" aria-label="mini Sofi">
+      <span class="ms-handle" aria-hidden="true"></span>
+      <div class="ms-head">
+        <span class="ms-avatar" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.6 14.6v-1.9a7.4 7.4 0 0 1 14.8 0v1.9"/><rect x="2.9" y="12.4" width="3.4" height="5.4" rx="1.7" fill="currentColor" stroke="none"/><rect x="17.7" y="12.4" width="3.4" height="5.4" rx="1.7" fill="currentColor" stroke="none"/><path d="M7.6 10.4c1.1-1.9 2.6-2.9 4.4-2.9s3.3 1 4.4 2.9c-1.6.1-3-.5-4.4-1.8-1.4 1.3-2.8 1.9-4.4 1.8Z" fill="currentColor" stroke="none"/><circle cx="9.4" cy="13.4" r="1.05" fill="currentColor" stroke="none"/><circle cx="14.6" cy="13.4" r="1.05" fill="currentColor" stroke="none"/><path d="M19.4 17.8v.5a2.7 2.7 0 0 1-2.7 2.7h-1.9"/><path d="M11.2 21h3.6" stroke-width="2.4"/></svg></span>
+        <div class="ms-head-txt">
+          <h3>mini Sofi</h3>
+          <p class="ms-status" id="msStatus" aria-live="polite">Conectando…</p>
+        </div>
+        <button type="button" class="ms-close" id="msClose" aria-label="Cerrar mini Sofi"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+      </div>
+      <div class="ms-chat" id="msChat" aria-live="polite"></div>
+      <div class="ms-composer">
+        <textarea class="ms-input" id="msInput" rows="1" maxlength="1200" placeholder="Escribe como hablas, o di «no sé» y te guío" aria-label="Pregúntale a la mini Sofi"></textarea>
+        <button type="button" class="ms-send" id="msSend" aria-label="Enviar pregunta"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4 21 12 3.4 3.6l-.01 6.53L14 12 3.39 13.87z"/></svg></button>
+      </div>
+    </section>
     <script>
       "use strict";
       /* ===== Bloqueo de zoom dentro de la app (el scroll no se toca) ===== */
@@ -14324,11 +14415,415 @@
       (function(){
         function uid(){ try { return (typeof currentUser !== "undefined" && currentUser && currentUser.uid) || "sin-sesion"; } catch(e){ return "sin-sesion"; } }
         function clave(el){ return "ov-borrador:" + uid() + ":" + (document.body.getAttribute("data-view")||"") + ":" + el.id; }
-        function util(el){ return el && el.id && /^(INPUT|TEXTAREA)$/.test(el.tagName) && ["password","file","hidden","checkbox","radio","search"].indexOf((el.type||"").toLowerCase()) === -1 && !/pass|clave|cedula|segRegCed/i.test(el.id); }
+        function util(el){ return el && el.id && el.id !== "msInput" && /^(INPUT|TEXTAREA)$/.test(el.tagName) && ["password","file","hidden","checkbox","radio","search"].indexOf((el.type||"").toLowerCase()) === -1 && !/pass|clave|cedula|segRegCed/i.test(el.id); }
         document.addEventListener("input", function(e){ var el=e.target; if(!util(el))return; try{ if(el.value) localStorage.setItem(clave(el), el.value); else localStorage.removeItem(clave(el)); }catch(x){} }, true);
         document.addEventListener("submit", function(e){ try{ e.target.querySelectorAll("input,textarea").forEach(function(el){ if(util(el)) localStorage.removeItem(clave(el)); }); }catch(x){} }, true);
         function restaurar(root){ (root.querySelectorAll ? root.querySelectorAll("input,textarea") : []).forEach(function(el){ if(!util(el)||el.value)return; try{ var v=localStorage.getItem(clave(el)); if(v) el.value=v; }catch(x){} }); }
         new MutationObserver(function(ms){ ms.forEach(function(m){ m.addedNodes.forEach(function(n){ if(n.nodeType===1) restaurar(n); }); }); }).observe(document.body,{childList:true,subtree:true});
+      })();
+    </script>
+    <script>
+      "use strict";
+      /* ============================================================
+         MINI SOFI EN LA OFICINA (v22, 2026-12-11) — botón y hoja
+         ------------------------------------------------------------
+         Solo la UI: la memoria, los datos vivos y el permiso viven en
+         el Worker protegido, ya probado separado. Aquí no hay
+         secretos; la única constante nueva es su dirección pública.
+
+         Reglas que este bloque cumple a rajatabla:
+         - CERO pedidos hasta tocar el botón: ni sesión, ni health, ni
+           prefetch al cargar, ingresar o navegar (cuota Spark).
+         - Identidad = la sesión Firebase que ya existe. En cada pedido
+           se pide el token a auth.currentUser.getIdToken() (el SDK
+           cachea y refresca solo), se comprueba que la persona sigue
+           siendo la misma y el token no se guarda en ninguna parte.
+           Nunca viajan rol, nombre, uid ni correo en el cuerpo: el
+           permiso lo deriva el servidor. Ante un 401, un solo
+           reintento con getIdToken(true).
+         - «Ver como» (pvActive / body.pv-on): oculta y sin pedidos (el
+           token sería el del propietario, no el del rol mirado). Al
+           entrar en vista previa, cerrar sesión o cambiar de persona
+           se borran hilo y contexto en memoria.
+         - Ojo v21: body.locked NO es el login, es «equipo sin edición»
+           (updateLockUI: locked = !canEdit()). El login real es
+           body.noauth; si el botón se ocultara en locked, todo el
+           equipo se quedaría sin mini Sofi.
+         - Ojo v21: no hay barra de navegación inferior en el HTML
+           (#appNav no existe, .tabs oculta en app y web; manda el
+           cajón lateral) y el «+» de app-mode vive a 1.1rem, no a los
+           5.6rem de una regla anterior pisada. Aun así se mide en vivo
+           cualquier barra inferior fija visible y el botón se sube
+           12px por encima si aparece. El «+» nunca se tapa: si ambos
+           están, se apilan con 12px.
+         - Oculta también con el chat abierto, modal, cajón,
+           superpuesta, aviso de notificaciones, compuerta, menús web,
+           en la conversación de Mensajes (#msgInput) y mientras se
+           escribe en un campo de la app.
+         - Todo texto del servidor se pinta con textContent. Hilo solo
+           en memoria, últimos 6 mensajes; la caja queda fuera de los
+           borradores locales (ver el script de borradores).
+         ============================================================ */
+      (function(){
+        var MS_BASE = "https://mini-sofi-oficina-protegida.aquimis-lab.workers.dev";
+        var MS_SIN_CONEXION = "No hay conexión ahora. Tu pregunta no se perdió: inténtalo de nuevo.";
+        var MS_TARDO = "La respuesta tardó demasiado y se detuvo la espera. Tu pregunta no se perdió: inténtalo de nuevo.";
+        function msEl(id){ return document.getElementById(id); }
+        var msBtn = msEl("msFab"), msSheet = msEl("msSheet"), msBackdrop = msEl("msBackdrop");
+        var msChat = msEl("msChat"), msInput = msEl("msInput"), msSendBtn = msEl("msSend"), msStatus = msEl("msStatus");
+        if (!msBtn || !msSheet || !msChat || !msInput || !msSendBtn) return;
+
+        /* Nunca llamar al hilo «history»: choca con window.history
+           (ese fue el falso «No hay conexión» del 2026-12-10). */
+        var msHilo = [];
+        var msAbierta = false, msEnviando = false, msCargando = false;
+        var msSesionEn = 0, msUsuario = null, msSyncPend = false;
+
+        function msEnVerComo(){
+          if (document.body.classList.contains("pv-on")) return true;
+          try { return typeof pvActive !== "undefined" && !!pvActive; } catch (e) { return false; }
+        }
+        function msAuth(){ try { return typeof auth !== "undefined" ? auth : null; } catch (e) { return null; } }
+        function msUsuarioReal(){
+          if (document.body.classList.contains("noauth") || msEnVerComo()) return null;
+          var a = msAuth();
+          return a && a.currentUser ? a.currentUser : null;
+        }
+        function msVisible(el){ return !!el && !el.classList.contains("hidden") && el.style.display !== "none"; }
+        function msEstorba(){
+          var root = msEl("modalRoot");
+          if (root && root.querySelector(".modal-backdrop")) return true;
+          var drawer = msEl("gdnDrawer");
+          if ((drawer && drawer.classList.contains("open")) || msVisible(msEl("drawerBackdrop"))) return true;
+          if (msVisible(msEl("dlOverlay")) || msVisible(msEl("setupOverlay")) || msVisible(msEl("notifPrompt"))) return true;
+          if (document.querySelector(".wpop:not(.hidden), .wsearch-results:not(.hidden)")) return true;
+          var splash = msEl("paSplash");
+          if (splash && splash.style.display !== "none" && !splash.classList.contains("pa-splash--out")) return true;
+          if (msEl("msgInput")) return true; /* conversación de Mensajes: su compositor manda */
+          var a = document.activeElement;
+          if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName || "") && !msSheet.contains(a)) return true;
+          return false;
+        }
+        /* Barra inferior fija, medida de verdad: en v21 no hay ninguna
+           visible, así que --ms-bottom se retira y manda el CSS (abajo
+           a la derecha). Si .app-nav o #tabs llegaran a pintarse fijas
+           al pie, el botón (y el «+» apilado) suben 12px sobre su
+           borde superior real, área segura incluida en la medición. */
+        function msMedirNav(){
+          var lift = 0;
+          [document.querySelector(".app-nav"), msEl("tabs")].forEach(function(el){
+            if (!el) return;
+            var cs = window.getComputedStyle(el);
+            if (cs.display === "none" || cs.visibility === "hidden" || cs.position !== "fixed") return;
+            var r = el.getBoundingClientRect();
+            if (r.height > 0 && r.bottom >= window.innerHeight - 2 && r.top < window.innerHeight) {
+              lift = Math.max(lift, Math.round(window.innerHeight - r.top + 12));
+            }
+          });
+          var html = document.documentElement, actual = html.style.getPropertyValue("--ms-bottom");
+          if (lift && actual !== lift + "px") html.style.setProperty("--ms-bottom", lift + "px");
+          else if (!lift && actual) html.style.removeProperty("--ms-bottom");
+        }
+        function msEstado(txt, enLinea){
+          msStatus.textContent = txt;
+          msStatus.classList.toggle("on", !!enLinea);
+        }
+        function msBorrar(){
+          msHilo = []; msSesionEn = 0;
+          msChat.innerHTML = ""; msInput.value = ""; msAjustarCaja();
+          msEstado("Conectando…", false);
+        }
+        function msOcultarHoja(){
+          msAbierta = false;
+          msSheet.classList.add("hidden"); msBackdrop.classList.add("hidden");
+          msSheet.style.height = ""; msSheet.style.bottom = "";
+        }
+        function msCerrar(devolverFoco){
+          msOcultarHoja(); msSync();
+          if (devolverFoco && !msBtn.classList.contains("hidden")) {
+            try { msBtn.focus({ preventScroll: true }); } catch (e) { msBtn.focus(); }
+          }
+        }
+        function msSync(){
+          msMedirNav();
+          var u = msUsuarioReal();
+          if (!u) {
+            /* Login, «Ver como» o sesión cerrada: hoja cerrada, hilo
+               borrado y ningún pedido. */
+            if (msAbierta) msOcultarHoja();
+            if (msHilo.length || msSesionEn || msChat.children.length || msInput.value) msBorrar();
+            msUsuario = null;
+            msBtn.classList.add("hidden");
+            if (document.body.classList.contains("ms-fab-on")) document.body.classList.remove("ms-fab-on");
+            return;
+          }
+          if (msUsuario && msUsuario.uid !== u.uid) { msOcultarHoja(); msBorrar(); }
+          msUsuario = u;
+          msVigilar(msEl("notifPrompt"), { attributes: true, attributeFilter: ["class", "style"] });
+          var mostrar = !msAbierta && !msEstorba();
+          msBtn.classList.toggle("hidden", !mostrar);
+          var plus = msEl("fab");
+          var apilar = !!(mostrar && plus && !plus.classList.contains("hidden") && window.getComputedStyle(plus).display !== "none");
+          if (document.body.classList.contains("ms-fab-on") !== apilar) document.body.classList.toggle("ms-fab-on", apilar);
+        }
+        function msProgramarSync(){
+          if (msSyncPend) return;
+          msSyncPend = true;
+          /* Temporizador corto, no requestAnimationFrame: con la
+             pestaña dormida el frame puede no llegar y el botón
+             quedaría con un estado viejo. */
+          setTimeout(function(){ msSyncPend = false; msSync(); }, 0);
+        }
+        /* Sin intervalos: se observa el estado que la app ya pinta
+           (clases y vista del cuerpo, modales, cajón, superpuestas). */
+        var msObs = (typeof MutationObserver !== "undefined") ? new MutationObserver(msProgramarSync) : null;
+        function msVigilar(el, opts){
+          if (!msObs || !el || el.__msVigilado) return;
+          el.__msVigilado = true; msObs.observe(el, opts);
+        }
+        msVigilar(document.body, { childList: true, attributes: true, attributeFilter: ["class", "data-view"] });
+        msVigilar(msEl("main"), { childList: true });
+        msVigilar(msEl("modalRoot"), { childList: true });
+        ["fab", "gdnDrawer", "drawerBackdrop", "dlOverlay", "setupOverlay", "boardApp", "paSplash", "wNuevoMenu", "wNotifPanel", "wSearchResults", "tabs"].forEach(function(id){
+          msVigilar(msEl(id), { attributes: true, attributeFilter: ["class", "style"] });
+        });
+        document.addEventListener("focusin", msProgramarSync);
+        document.addEventListener("focusout", msProgramarSync);
+        window.addEventListener("resize", msProgramarSync);
+
+        /* ---------- Pintar: burbujas, fuentes limpias y caminos ---------- */
+        function msBajar(){ msChat.scrollTop = msChat.scrollHeight; }
+        function msFuenteLimpia(x){
+          var titulo = String((x && x.title) || "Fuente");
+          var partes = [(x && x.citation ? "[" + x.citation + "] " : "") + titulo];
+          if (x && x.tipo === "vivo") {
+            partes.push("dato vivo de la Oficina");
+            if (x.asOf) partes.push("consultado " + x.asOf);
+            return partes.join(" · ");
+          }
+          /* Solo fuente + página o sección + versión/fecha que conste,
+             igual que la UI protegida: locator suele repetir la página
+             y el corpus trae marcas de recepción y «no consta» que no
+             son una versión. Nunca score, id, metrics ni códigos. */
+          var limpio = function(v){ v = String(v == null ? "" : v).trim();
+            return (!v || /no consta|recibid|copia|compressed|^documento$|^sof$|^__?\d+$/i.test(v)) ? "" : v; };
+          if (x && x.page !== null && x.page !== undefined && x.page !== "") partes.push("p. " + x.page);
+          else { var donde = limpio(x && x.section) || limpio(x && x.locator); if (donde) partes.push(donde); }
+          var version = limpio(x && x.version), fecha = limpio(x && x.date);
+          if (version) partes.push("versión " + version);
+          if (fecha && fecha !== version && version.indexOf(fecha) === -1 &&
+              !(version && /^\d{4}(-\d{2})?$/.test(fecha) && version.indexOf(fecha.slice(0, 4)) !== -1)) partes.push(fecha);
+          return partes.filter(function(v, i){ return v && partes.indexOf(v) === i; }).join(" · ");
+        }
+        function msAdd(rol, texto, fuentes){
+          var d = document.createElement("div");
+          d.className = "ms-msg " + rol;
+          d.textContent = texto;
+          if (Array.isArray(fuentes) && fuentes.length) {
+            var s = document.createElement("div");
+            s.className = "ms-sources";
+            s.textContent = "Fuentes: " + fuentes.map(msFuenteLimpia).join("  ");
+            d.appendChild(s);
+          }
+          msChat.appendChild(d); msBajar();
+          return d;
+        }
+        function msQuitarCaminos(){
+          var viejos = msChat.querySelectorAll(".ms-paths");
+          for (var i = 0; i < viejos.length; i++) viejos[i].remove();
+        }
+        function msCaminos(lista){
+          if (!Array.isArray(lista) || !lista.length) return;
+          var d = document.createElement("div"); d.className = "ms-paths";
+          lista.slice(0, 3).forEach(function(x){
+            var etiqueta = x && typeof x.label === "string" ? x.label : "";
+            var mensaje = x && typeof x.message === "string" ? x.message : "";
+            if (!etiqueta || !mensaje) return;
+            var b = document.createElement("button");
+            b.type = "button"; b.textContent = etiqueta;
+            b.addEventListener("click", function(){ if (msEnviando) return; d.remove(); msEnviar(mensaje); });
+            d.appendChild(b);
+          });
+          if (d.children.length) { msChat.appendChild(d); msBajar(); }
+        }
+
+        /* ---------- Pedidos: token fresco cada vez, nada guardado ---------- */
+        function msFetchConLimite(url, opciones, limiteMs){
+          if (typeof AbortController === "undefined") return fetch(url, opciones);
+          var control = new AbortController(); var tardo = false;
+          var reloj = setTimeout(function(){ tardo = true; control.abort(); }, limiteMs);
+          opciones.signal = control.signal;
+          return fetch(url, opciones).then(
+            function(r){ clearTimeout(reloj); return r; },
+            function(e){ clearTimeout(reloj); if (tardo && e) e.esEspera = true; throw e; });
+        }
+        function msErrorSesion(){ var e = new Error("sin sesión de la Oficina"); e.msSinSesion = true; return e; }
+        async function msPedido(ruta, cuerpo, limiteMs){
+          var u = msUsuarioReal();
+          if (!u) throw msErrorSesion();
+          async function unaVez(forzar){
+            var id;
+            try { id = forzar ? await u.getIdToken(true) : await u.getIdToken(); }
+            catch (e) { var x = new Error("red"); x.msRed = true; throw x; }
+            var a = msAuth();
+            if (!a || a.currentUser !== u || msEnVerComo() || document.body.classList.contains("noauth")) throw msErrorSesion();
+            var cabeceras = { Authorization: "Bearer " + id };
+            var opciones = { method: cuerpo ? "POST" : "GET", headers: cabeceras };
+            if (cuerpo) { cabeceras["Content-Type"] = "application/json"; opciones.body = JSON.stringify(cuerpo); }
+            var r = await msFetchConLimite(MS_BASE + ruta, opciones, limiteMs);
+            var j = await r.json().catch(function(){ return {}; });
+            return { r: r, j: j || {} };
+          }
+          var res = await unaVez(false);
+          /* Un solo reintento con token forzado: la autenticación
+             ocurre antes de procesar, así que no duplica la pregunta. */
+          if (res.r.status === 401) res = await unaVez(true);
+          var a2 = msAuth();
+          if (!a2 || a2.currentUser !== u || msEnVerComo()) throw msErrorSesion();
+          return res;
+        }
+        function msCerrarConError(txt){
+          msOcultarHoja(); msSync();
+          if (typeof toast === "function") toast(txt, true);
+        }
+
+        /* ---------- Primera apertura: saludo y caminos reales ---------- */
+        function msFalloSesion(txt, estado){
+          msEstado(estado || "Sin conexión ahora", false);
+          var viejos = msChat.querySelectorAll(".ms-error-sesion, .ms-paths");
+          for (var i = 0; i < viejos.length; i++) viejos[i].remove();
+          var burbuja = msAdd("assistant", txt);
+          burbuja.classList.add("ms-error-sesion");
+          var d = document.createElement("div"); d.className = "ms-paths";
+          var b = document.createElement("button");
+          b.type = "button"; b.textContent = "Intentar de nuevo";
+          b.addEventListener("click", function(){ d.remove(); msCargarSesion(); });
+          d.appendChild(b); msChat.appendChild(d); msBajar();
+        }
+        async function msCargarSesion(){
+          if (msCargando) return;
+          if (msSesionEn && Date.now() - msSesionEn < 600000) { msEstado("En línea", true); return; }
+          msCargando = true; msEstado("Conectando…", false);
+          var res;
+          try { res = await msPedido("/api/session", null, 20000); }
+          catch (e) {
+            msCargando = false;
+            if (e && e.msSinSesion) { msOcultarHoja(); msSync(); return; }
+            msFalloSesion((e && e.esEspera)
+              ? "La conexión tardó demasiado y se detuvo la espera. Inténtalo de nuevo."
+              : "No hay conexión ahora. Revisa tu internet e inténtalo de nuevo.");
+            return;
+          }
+          msCargando = false;
+          if (res.r.status === 401) { msCerrarConError(res.j.error || "Tu sesión venció. Ingresa de nuevo."); return; }
+          /* Error del servidor, no falta de conexión: se muestra tal cual. */
+          if (!res.r.ok) { msFalloSesion(res.j.error || "No se pudo conectar ahora. Intenta en un momento.", "No disponible ahora"); return; }
+          msSesionEn = Date.now();
+          msEstado("En línea", true); /* «En línea» solo tras la sesión correcta */
+          try {
+            var viejos = msChat.querySelectorAll(".ms-error-sesion");
+            for (var i = 0; i < viejos.length; i++) viejos[i].remove();
+            if (!msChat.children.length) {
+              msAdd("assistant", (typeof res.j.greeting === "string" && res.j.greeting) ? res.j.greeting : "Hola. ¿Qué necesitas resolver ahora?");
+              msCaminos(res.j.options);
+            }
+          } catch (e) { /* llegó bien: un fallo al pintar no es falta de conexión */ }
+        }
+
+        /* ---------- Preguntar ---------- */
+        function msDevolver(q){ if (!msInput.value.trim()) { msInput.value = q; msAjustarCaja(); } }
+        async function msEnviar(mensajeExacto){
+          if (msEnviando) return;
+          var deCaja = typeof mensajeExacto !== "string";
+          var q = (deCaja ? msInput.value : mensajeExacto).trim();
+          if (!q) return;
+          q = q.slice(0, 1200);
+          /* Guarda ANTES de cualquier espera: doble toque o Enter
+             repetido no mandan la misma pregunta otra vez. */
+          msEnviando = true; msSendBtn.disabled = true;
+          try {
+            msQuitarCaminos();
+            if (deCaja) { msInput.value = ""; msAjustarCaja(); }
+            msAdd("user", q);
+            var espera = msAdd("assistant", "Pensando…");
+            espera.classList.add("ms-wait");
+            var res;
+            /* Solo este bloque es red: si falla, de verdad no hubo respuesta. */
+            try {
+              res = await msPedido("/api/chat", {
+                message: q,
+                history: msHilo.slice(-6).map(function(m){ return { role: m.role, content: m.content }; })
+              }, 60000);
+            } catch (e) {
+              espera.remove();
+              if (e && e.msSinSesion) { msOcultarHoja(); msSync(); return; }
+              msEstado("Sin conexión ahora", false);
+              msAdd("assistant", (e && e.esEspera) ? MS_TARDO : MS_SIN_CONEXION);
+              msDevolver(q);
+              return;
+            }
+            /* La respuesta ya llegó: un fallo al mostrarla NUNCA se
+               presenta como «no hay conexión». */
+            try {
+              espera.remove();
+              if (res.r.status === 401) { msDevolver(q); msCerrarConError(res.j.error || "Tu sesión venció. Ingresa de nuevo."); return; }
+              if (!res.r.ok) { msAdd("assistant", res.j.error || "No se pudo responder ahora. Intenta en un momento."); msDevolver(q); return; }
+              if (typeof res.j.answer !== "string" || !res.j.answer) throw new Error("respuesta incompleta");
+              msEstado("En línea", true);
+              msAdd("assistant", res.j.answer, res.j.sources);
+              msHilo.push({ role: "user", content: q });
+              msHilo.push({ role: "assistant", content: res.j.answer });
+              msHilo = msHilo.slice(-6);
+              msCaminos(res.j.options);
+            } catch (e) {
+              try { espera.remove(); } catch (x) {}
+              try { msAdd("assistant", "La respuesta llegó, pero no se pudo mostrar bien. Pregúntalo de nuevo, por favor."); } catch (x) {}
+              msDevolver(q);
+            }
+          } finally { msEnviando = false; msSendBtn.disabled = false; }
+        }
+
+        /* ---------- Abrir, cerrar, caja y teclado ---------- */
+        function msAjustarCaja(){
+          msInput.style.height = "auto";
+          msInput.style.height = Math.min(124, Math.max(52, msInput.scrollHeight + 2)) + "px";
+        }
+        function msAbrir(){
+          if (!msUsuarioReal() || msEstorba()) { msSync(); return; }
+          msAbierta = true;
+          msSheet.classList.remove("hidden"); msBackdrop.classList.remove("hidden");
+          msSync(); msAjustarCaja(); msBajar();
+          msCargarSesion(); /* recién aquí sale el primer pedido */
+          if (window.matchMedia && window.matchMedia("(min-width:641px)").matches) msInput.focus();
+        }
+        msBtn.addEventListener("click", msAbrir);
+        msEl("msClose").addEventListener("click", function(){ msCerrar(true); });
+        msBackdrop.addEventListener("click", function(){ msCerrar(false); });
+        msSendBtn.addEventListener("click", function(){ msEnviar(); });
+        msInput.addEventListener("input", msAjustarCaja);
+        msInput.addEventListener("keydown", function(e){
+          if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); msEnviar(); }
+        });
+        document.addEventListener("keydown", function(e){
+          if (e.key === "Escape" && msAbierta) msCerrar(true);
+        });
+        /* El teclado del teléfono no tapa la caja ni el enviar: la hoja
+           se pega a lo que de verdad se ve (visualViewport). */
+        function msTeclado(){
+          if (!msAbierta || !window.visualViewport) return;
+          var vv = window.visualViewport;
+          var tapado = window.innerHeight - vv.height - vv.offsetTop;
+          if (tapado > 80) {
+            msSheet.style.bottom = tapado + "px";
+            msSheet.style.height = Math.max(260, vv.height) + "px";
+          } else { msSheet.style.bottom = ""; msSheet.style.height = ""; }
+          msBajar();
+        }
+        if (window.visualViewport) {
+          window.visualViewport.addEventListener("resize", msTeclado);
+          window.visualViewport.addEventListener("scroll", msTeclado);
+        }
+        msSync(); /* solo decide si el botón se ve: cero pedidos */
       })();
     </script>
   </body>
