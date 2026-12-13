@@ -9917,7 +9917,7 @@
       var segResMes = TODAY.slice(0, 7), segResTab = "distritos";
       var segValTab = "cola";   /* cola | historial — vista Validación */
       var segMotivoFiltro = "";   /* "" | "apertura" | "requerimiento" — corte superior por motivo (solo presentación) */
-      var segDiaFiltro = 0;       /* 0 | 5 | 30 | 60 | 80 — tramo de días en tienda (solo presentación) */
+      var segDiaFiltro = 0;       /* 0 | 5 | 30 | 60 | 80 | 81 (Crítico) — tramo de días en tienda (solo presentación) */
       var segReg = { cedula: "", personaId: null, filtro: 0, nota: 0, novedad: "no", prioridad: "media", buscado: false };
 
       /* ---------- Roles y categorías ---------- */
@@ -10191,10 +10191,11 @@
          (segDia = hoy menos fecha de ingreso; el día del ingreso es
          0), en tramos exactos pedidos por Anthony: Día 5 = 1 a 5,
          Día 30 = 6 a 30, Día 60 = 31 a 60 y Día 80 = 61 a 80. Ya no
-         es la compuerta pendiente. Día 0, fechas futuras y más de 80
-         quedan en «Todos los días», no en un tramo. Con un tramo
+         es la compuerta pendiente. v27: más de 80 días va en
+         «Crítico» (81 en adelante; el 80 exacto sigue en Día 80).
+         Día 0 y fechas futuras quedan solo en «Todos los días». Con un tramo
          elegido las listas van del día más alto al más bajo. */
-      var SEG_DIA_TRAMOS = { 5: [1, 5], 30: [6, 30], 60: [31, 60], 80: [61, 80] };
+      var SEG_DIA_TRAMOS = { 5: [1, 5], 30: [6, 30], 60: [31, 60], 80: [61, 80], 81: [81, Infinity] };
       function segDiaMatch(p){
         if (!segDiaFiltro) return true;
         var t = SEG_DIA_TRAMOS[segDiaFiltro], d = segDia(p);
@@ -10212,7 +10213,7 @@
               [{ id: "0", label: "Todos los días" }].concat(SEG_EVALS.map(function(e){
                 var t = SEG_DIA_TRAMOS[e.f];
                 return { id: String(e.f), label: "Día " + e.f + " · " + t[0] + " a " + t[1] };
-              })),
+              })).concat([{ id: "81", label: "Crítico · más de 80" }]),
               String(segDiaFiltro))
           + "</div>";
       }
@@ -11026,7 +11027,7 @@
           + (segDistritoDe(p) ? " · Distrito " + segDistritoDe(p) : "")
           + (segCatDe(p) !== "operativo" ? " · " + SEG_CATS[segCatDe(p)] : "")
           + segMotivoPill(p)
-          + "<br>Ingresó el " + fmtShort(p.fecha_ingreso) + " · Día " + Math.min(Math.max(segDia(p), 0), 90) + " de 90"
+          + "<br>Ingresó el " + fmtShort(p.fecha_ingreso) + " · Día " + Math.max(segDia(p), 0) + " de 90"
           + (p.estado !== "en_ruta" ? ' · <span class="sgx-archivo">Historial — proceso cerrado</span>' : "") + "</p>";
         if (p.estado === "cerrada" && p.cierre_resultado) h += '<p class="sgx-sub" style="font-size:13px">Cierre: <b>' + esc(p.cierre_resultado) + "</b>" + (p.cierre_fecha ? " · " + fmtShort(p.cierre_fecha) : "") + "</p>";
         if (p.estado === "baja") h += '<p class="sgx-sub" style="font-size:13px">Baja anticipada: <b>' + esc(p.baja_motivo || "") + "</b>" + (p.baja_fecha ? " · " + fmtShort(p.baja_fecha) : "") + "</p>";
@@ -11191,7 +11192,7 @@
             var p = a.persona;
             h += '<div class="sgx-prow"><span class="sgx-main"><span class="sgx-name">' + esc(p.nombre) + "</span> " + segEstadoPill(p) + segMotivoPill(p)
               + '<span class="sgx-sub">' + esc(a.texto) + "</span>"
-              + '<span class="sgx-sub">Día ' + Math.min(Math.max(segDia(p), 0), 90) + " de 90</span></span>"
+              + '<span class="sgx-sub">Día ' + Math.max(segDia(p), 0) + " de 90</span></span>"
               + '<span style="display:flex;flex-direction:column;gap:.35rem;align-items:flex-end;flex:none">'
               + '<span class="sgx-pill ' + a.nivel + '">' + (a.nivel === "alta" ? "Alta" : a.nivel === "media" ? "Media" : "Baja") + "</span>"
               + (clicable ? '<button type="button" class="chip" data-seg-exp="' + esc(p.id) + '">Expediente</button>' : "")
@@ -11357,7 +11358,7 @@
           items.forEach(function(e){
             var p = e.persona;
             h += '<div class="sgx-prow"><span class="sgx-main"><span class="sgx-name">' + esc(p.nombre) + "</span> " + segEstadoPill(p) + segMotivoPill(p)
-              + '<span class="sgx-sub">Día ' + Math.min(Math.max(segDia(p), 0), 90) + " de 90 · " + esc(segNextDue(p).txt) + "</span>"
+              + '<span class="sgx-sub">Día ' + Math.max(segDia(p), 0) + " de 90 · " + esc(segNextDue(p).txt) + "</span>"
               + '<span class="sgx-sub">' + esc(e.diaTxt) + "</span></span>"
               + '<button type="button" class="chip" data-seg-exp="' + esc(p.id) + '">Expediente</button></div>';
           });
@@ -11371,7 +11372,7 @@
         var nd = segNextDue(p), ult = segUltimaEval(p), vh = segVisitaHoy(p), h = "";
         h += '<div class="sgx-prow" data-seg-dia-row="' + segDia(p) + '"><span class="sgx-main"><span class="sgx-name">' + esc(p.nombre) + "</span> " + segEstadoPill(p) + segMotivoPill(p)
           + (conLocal ? '<span class="sgx-sub">' + esc(segLocalEtiqueta(segLocalDe(p))) + (segDistritoDe(p) ? " · Distrito " + segDistritoDe(p) : " · Sin distrito") + "</span>" : "")
-          + '<span class="sgx-sub">' + esc(p.cedula) + (segCatDe(p) !== "operativo" ? " · " + SEG_CATS[segCatDe(p)] : "") + " · Día " + Math.min(Math.max(segDia(p), 0), 90) + " de 90</span>"
+          + '<span class="sgx-sub">' + esc(p.cedula) + (segCatDe(p) !== "operativo" ? " · " + SEG_CATS[segCatDe(p)] : "") + " · Día " + Math.max(segDia(p), 0) + " de 90</span>"
           + '<span class="sgx-sub">Próximo control: <b>' + esc(nd.txt) + "</b></span>"
           + (ult ? '<span class="b-eval"><span><b>' + ovBTitulo(segEvalNombre(ult.f)) + "</b><small>" + esc(ult.ev.resultado) + '</small></span><strong class="b-score">' + esc(ult.ev.nota) + "<small>/5</small></strong></span>" : '<span class="sgx-sub">Sin nota registrada todavía</span>');
         if (micro) {
@@ -11486,7 +11487,7 @@
             var permitidas = segFiltrosPermitidos();
             if (!segReg.filtro || !permitidas.some(function(e){ return e.f === segReg.filtro; })) segReg.filtro = permitidas.length ? permitidas[0].f : 0;
             var ev = segReg.filtro ? segEvalOf(p, segReg.filtro) : null;
-            h += '<div class="sgx-card"><div class="sgx-kpirow"><span class="k"><span>Persona</span><b style="font-size:15px">' + esc(p.nombre) + '</b></span><span class="k"><span>Local</span><b style="font-size:15px">' + esc(segLocalEtiqueta(segLocalDe(p))) + '</b></span><span class="k"><span>Ruta</span><b style="font-size:15px">Día ' + Math.min(Math.max(segDia(p), 0), 90) + " de 90</b></span></div></div>";
+            h += '<div class="sgx-card"><div class="sgx-kpirow"><span class="k"><span>Persona</span><b style="font-size:15px">' + esc(p.nombre) + '</b></span><span class="k"><span>Local</span><b style="font-size:15px">' + esc(segLocalEtiqueta(segLocalDe(p))) + '</b></span><span class="k"><span>Ruta</span><b style="font-size:15px">Día ' + Math.max(segDia(p), 0) + " de 90</b></span></div></div>";
             h += '<div class="sgx-form"><div><label class="flabel" for="segRegEval">Evaluación</label><select class="input" id="segRegEval">'
               + permitidas.map(function(e){ return '<option value="' + e.f + '"' + (e.f === segReg.filtro ? " selected" : "") + ">" + esc(segEvalNombre(e.f)) + "</option>"; }).join("") + "</select></div></div>";
             if (ev && ev.validacion === "devuelto") {
@@ -11595,7 +11596,7 @@
         var docId = segValDocId(it);
         var h = '<div class="sgx-prow"><span class="sgx-main"><span class="sgx-name">' + esc(p.nombre) + "</span>"
           + '<span class="sgx-valpills">' + segValPill(ev) + segResPill(ev.resultado) + segMotivoPill(p) + "</span>"
-          + '<span class="b-eval"><span><b>' + ovBTitulo(segEvalNombre(Number(ev.filtro))) + "</b><small>" + fmtShort(ev.fecha) + " · Día&nbsp;" + Math.min(Math.max(segDia(p), 0), 90) + " de 90" + (segCatDe(p) !== "operativo" ? " · " + esc(SEG_CATS[segCatDe(p)]) : "") + '</small></span><strong class="b-score" aria-label="Nota ' + esc(ev.nota) + ' de 5">' + esc(ev.nota) + "<small>/5</small></strong></span>"
+          + '<span class="b-eval"><span><b>' + ovBTitulo(segEvalNombre(Number(ev.filtro))) + "</b><small>" + fmtShort(ev.fecha) + " · Día&nbsp;" + Math.max(segDia(p), 0) + " de 90" + (segCatDe(p) !== "operativo" ? " · " + esc(SEG_CATS[segCatDe(p)]) : "") + '</small></span><strong class="b-score" aria-label="Nota ' + esc(ev.nota) + ' de 5">' + esc(ev.nota) + "<small>/5</small></strong></span>"
           + '<span class="b-author">Realizada por <b>' + esc(ev.autor_nombre || "sin autor registrado") + "</b></span>"
           + (ev.observacion ? '<span class="b-obs"><b>Observación del formador</b>' + esc(ev.observacion) + "</span>" : "");
         if (ev.validacion) {
@@ -11771,7 +11772,7 @@
         if (!gente.length) h += '<tr><td colspan="6">Sin personas en ruta en este alcance.</td></tr>';
         gente.forEach(function(p){
           var rf = segResultadoFinal(p);
-          h += '<tr data-seg-dia-row="' + segDia(p) + '"><td><b>' + esc(p.nombre) + '</b><span class="sgx-sub" style="display:block">' + esc(segLocalEtiqueta(segLocalDe(p))) + " · Día " + Math.min(Math.max(segDia(p), 0), 90) + " de 90</span></td>";
+          h += '<tr data-seg-dia-row="' + segDia(p) + '"><td><b>' + esc(p.nombre) + '</b><span class="sgx-sub" style="display:block">' + esc(segLocalEtiqueta(segLocalDe(p))) + " · Día " + Math.max(segDia(p), 0) + " de 90</span></td>";
           SEG_EVALS.forEach(function(e){
             var n = segNota100(p, e.f);
             h += '<td data-l="' + esc(segEvalNombre(e.f)) + '"' + (n === null ? "" : ' class="' + (n < min ? "bad" : "good") + '"') + ">" + (n === null ? "—" : n + "/100") + "</td>";
@@ -11964,7 +11965,7 @@
         h += '<div class="sgx-list">';
         listos.forEach(function(p){
           var nEv = SEG_EVALS.filter(function(e){ return !!segEvalOf(p, e.f); }).length;
-          h += '<div class="sgx-row"><span class="sgx-main"><span class="sgx-name" style="font-size:14px">' + esc(p.nombre) + '</span>' + segMotivoPill(p) + '<span class="sgx-sub">' + esc(segLocalEtiqueta(segLocalDe(p))) + " · Día " + Math.min(Math.max(segDia(p), 0), 90) + " de 90 · " + nEv + " de 4 evaluaciones · Resultado final: " + segResultadoFinal(p) + '</span></span>'
+          h += '<div class="sgx-row"><span class="sgx-main"><span class="sgx-name" style="font-size:14px">' + esc(p.nombre) + '</span>' + segMotivoPill(p) + '<span class="sgx-sub">' + esc(segLocalEtiqueta(segLocalDe(p))) + " · Día " + Math.max(segDia(p), 0) + " de 90 · " + nEv + " de 4 evaluaciones · Resultado final: " + segResultadoFinal(p) + '</span></span>'
             + '<span style="display:flex;flex-direction:column;gap:.35rem"><button type="button" class="chip" data-seg-cierre="' + esc(p.id) + '|Queda">Queda</button><button type="button" class="chip" data-seg-cierre="' + esc(p.id) + '|Queda con plan de mejora">Queda con plan de mejora</button><button type="button" class="chip" data-seg-cierre="' + esc(p.id) + '|No continúa">No continúa</button></span></div>';
         });
         h += "</div></div>";
