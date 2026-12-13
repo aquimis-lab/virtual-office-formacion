@@ -1,4 +1,5 @@
 /* Virtual Office Formación — Service Worker (PWA) — v22 mini Sofi 2026-12-11
+   v26: alertas propias demostrables ante las reglas, devueltas vigentes derivadas y Días en tienda por tramos con orden descendente. Caché v26.
    v25: Feedback — hasta 8 fotos por reporte, filtro de la
    ruta por día de control (5/30/60/80) y locales con código +
    nombre filtrables por código o nombre. Caché v25.
@@ -68,7 +69,7 @@
      los datos en vivo siempre vienen de la red. */
 "use strict";
 
-var CACHE_NAME = "formacion-pwa-v25";
+var CACHE_NAME = "formacion-pwa-v26";
 var CORE_ASSETS = [
   "./",
   "./index.html",

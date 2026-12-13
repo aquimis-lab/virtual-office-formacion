@@ -9917,7 +9917,7 @@
       var segResMes = TODAY.slice(0, 7), segResTab = "distritos";
       var segValTab = "cola";   /* cola | historial — vista Validación */
       var segMotivoFiltro = "";   /* "" | "apertura" | "requerimiento" — corte superior por motivo (solo presentación) */
-      var segDiaFiltro = 0;       /* 0 | 5 | 30 | 60 | 80 — compuerta que le toca (solo presentación) */
+      var segDiaFiltro = 0;       /* 0 | 5 | 30 | 60 | 80 — tramo de días en tienda (solo presentación) */
       var segReg = { cedula: "", personaId: null, filtro: 0, nota: 0, novedad: "no", prioridad: "media", buscado: false };
 
       /* ---------- Roles y categorías ---------- */
@@ -10074,7 +10074,10 @@
         return segScopesOf(puesto).some(function(s){
           if (!segTerrOk(s, p)) return false;
           if (s.etapa) {
-            if (segEvalOf(p, Number(s.etapa))) return false;
+            var evEtapa = segEvalOf(p, Number(s.etapa));
+            /* Una devuelta en ruta sigue visible para poder corregirla
+               (antes, al existir la nota, Valco perdía a la persona). */
+            if (evEtapa) return evEtapa.validacion === "devuelto" && p.estado === "en_ruta";
             return segEvalDue(p, Number(s.etapa)) <= addDaysISO(TODAY, 7);
           }
           return true;
@@ -10184,21 +10187,32 @@
           [{ id: "", label: "Todos" }, { id: "apertura", label: "Por Apertura" }, { id: "requerimiento", label: "Por Requerimiento" }],
           segMotivoFiltro);
       }
-      /* v25 (Feedback): filtro de la ruta por día de control. «Día 30»
-         es a quien LE TOCA la compuerta del día 30: su evaluación
-         pendiente más temprana (segNextDue, el mismo cálculo de
-         siempre), esté vencida, sea hoy o venga. No es el día exacto
-         de la ruta —eso dejaría fuera a los vencidos, que son justo
-         los de la visita— y no toca datos ni notas. Quien ya tiene
-         las 4 evaluaciones no entra en ningún día. Se combina con
-         motivo, distrito y búsqueda en Mi control, Panel, Personas
-         y Controles, igual para admin, regional, equipo y director
-         (solo lectura: filtrar no escribe nada). */
-      function segDiaMatch(p){ return !segDiaFiltro || segNextDue(p).f === segDiaFiltro; }
+      /* v26: «Días en tienda» es el día ACTUAL de la persona
+         (segDia = hoy menos fecha de ingreso; el día del ingreso es
+         0), en tramos exactos pedidos por Anthony: Día 5 = 1 a 5,
+         Día 30 = 6 a 30, Día 60 = 31 a 60 y Día 80 = 61 a 80. Ya no
+         es la compuerta pendiente. Día 0, fechas futuras y más de 80
+         quedan en «Todos los días», no en un tramo. Con un tramo
+         elegido las listas van del día más alto al más bajo. */
+      var SEG_DIA_TRAMOS = { 5: [1, 5], 30: [6, 30], 60: [31, 60], 80: [61, 80] };
+      function segDiaMatch(p){
+        if (!segDiaFiltro) return true;
+        var t = SEG_DIA_TRAMOS[segDiaFiltro], d = segDia(p);
+        return !!t && d >= t[0] && d <= t[1];
+      }
+      function segOrdenDiaDesc(list, personaDe){
+        return list.slice().sort(function(a, b){
+          var pa = personaDe(a), pb = personaDe(b), d = segDia(pb) - segDia(pa);
+          return d || String(pa.nombre || "").localeCompare(String(pb.nombre || ""), "es");
+        });
+      }
       function segFiltrosRutaHTML(){
         return '<div class="ov-filter-row">' + segMotivoSegHTML()
-          + ovSelectHTML("Le toca", "seg-dia",
-              [{ id: "0", label: "Todos los días" }].concat(SEG_EVALS.map(function(e){ return { id: String(e.f), label: "Día " + e.f }; })),
+          + ovSelectHTML("Días en tienda", "seg-dia",
+              [{ id: "0", label: "Todos los días" }].concat(SEG_EVALS.map(function(e){
+                var t = SEG_DIA_TRAMOS[e.f];
+                return { id: String(e.f), label: "Día " + e.f + " · " + t[0] + " a " + t[1] };
+              })),
               String(segDiaFiltro))
           + "</div>";
       }
@@ -10358,10 +10372,61 @@
           return (a.formador_id === pu.id || a.formador_uid === pu.uid) && (!soloSinVer || !a.vista);
         });
       }
+      /* v26: lo devuelto vigente también se deriva de la evaluación
+         misma. Así no depende de que el aviso histórico exista, esté
+         bien dirigido o no se haya marcado visto. Solo personas en
+         ruta (una baja ya no se corrige en Registro rápido; su aviso
+         histórico sin ver sigue llegando y se puede marcar visto). */
+      function segPuestoCubreDevuelta(pu, p, f){
+        if (segCatsPuesto(pu).indexOf(segCatDe(p)) === -1) return false;
+        if (pu.tipo === "registro" && f !== 5) return false;
+        return segScopesOf(pu).some(function(x){
+          return segTerrOk(x, p) && (!x.etapa || Number(x.etapa) === f);
+        });
+      }
+      function segDevueltaParaPuesto(pu, p, ev){
+        var autor = null;
+        segPuestos().forEach(function(x){ if (ev.autor_uid && x.uid === ev.autor_uid) autor = x; });
+        if (autor) return autor.id === pu.id;
+        var f = Number(ev.filtro) || 0;
+        if (f === 5 && segCatDe(p) === "operativo") return pu.tipo === "registro" && segPuestoCubreDevuelta(pu, p, f);
+        return pu.tipo !== "registro" && segPuestoCubreDevuelta(pu, p, f);
+      }
+      function segDevueltasMias(){
+        var pu = segMyPuesto(), out = [];
+        if (!pu) return out;
+        Object.keys(seg.evals).forEach(function(k){
+          var ev = seg.evals[k], p = segPersonaById(ev.persona_id);
+          if (!p || p.estado !== "en_ruta" || ev.validacion !== "devuelto" || !segDevueltaParaPuesto(pu, p, ev)) return;
+          out.push({ id: "devuelta:" + p.id + ":" + ev.filtro, _derivada: true, persona_id: p.id,
+            filtro: Number(ev.filtro) || 0, criterio: "validacion",
+            fecha: ev.validacion_fecha || ev.fecha || TODAY,
+            remitente: ev.validado_por_nombre || "Regional",
+            mensaje: "Evaluación devuelta: " + p.nombre + " · " + segEvalNombre(Number(ev.filtro)) + " (nota " + ev.nota + " de 5)."
+              + (ev.validacion_obs ? " Observación del regional: " + ev.validacion_obs : "")
+              + " Corrígela en Registro rápido: al guardar, vuelve a la cola de validación." });
+        });
+        return out;
+      }
+      function segAlertasInicio(){
+        function esDevuelta(a){
+          if (a.criterio !== "validacion" || !a.persona_id || !a.filtro) return false;
+          var ev = seg.evals[a.persona_id + "_" + a.filtro];
+          return !!ev && ev.validacion === "devuelto";
+        }
+        var hist = segMyAlerts(true).filter(function(a){
+          /* Un aviso de devolución ya corregida no resucita. */
+          return !(a.criterio === "validacion" && a.persona_id && a.filtro && !esDevuelta(a));
+        });
+        var claves = {};
+        hist.forEach(function(a){ if (esDevuelta(a)) claves[a.persona_id + "_" + a.filtro] = true; });
+        var derivadas = segDevueltasMias().filter(function(a){ return !claves[a.persona_id + "_" + a.filtro]; });
+        return derivadas.concat(hist.filter(esDevuelta), hist.filter(function(a){ return !esDevuelta(a); }));
+      }
       function segBadgeCount(){
         var r = segRole();
         if (!r) return 0;
-        if (r === "formador" || segIsJesus()) return segMyAlerts(true).length + segAlertas(segActivas()).filter(function(a){ return a.tipo === "incumpl"; }).length;
+        if (r === "formador" || segIsJesus()) return segAlertasInicio().length + segAlertas(segActivas()).filter(function(a){ return a.tipo === "incumpl"; }).length;
         return segAlertas(segActivas()).filter(function(a){ return a.tipo === "incumpl"; }).length;
       }
       function segControlesAbiertosCount(){
@@ -10510,7 +10575,7 @@
         if (key === "valco") return [
           { t: "Tu lista: solo el día 5 pendiente", ic: "checkCircle", pasos: [
             "En Seguimiento ves únicamente a las personas de <strong>toda la región</strong> que tienen pendiente la <strong>evaluación del día 5</strong> («Evaluación antes de ir a la tienda»).",
-            "Usa las ventanas <strong>Todos / Por Apertura / Por Requerimiento</strong> y la etiqueta de motivo de cada persona para ubicar a quién le toca.",
+            "Usa las ventanas <strong>Todos / Por Apertura / Por Requerimiento</strong> y la etiqueta de motivo de cada persona para ubicar a cada persona.",
             "Cuando registras la nota de una persona, <strong>sale de tu lista y también de la de tu compañero de Valco</strong>: el registro es uno solo para toda la región."
           ]},
           { t: "Registrar la nota del día 5", ic: "pencil", pasos: [
@@ -10855,10 +10920,11 @@
            vuelve; el aviso de error (seg.error) solo se levanta
            cuando aún no hay NADA cargado. Los temporizadores se
            apagan al cerrar sesión (teardownLive resetea seg). */
-        function sub(coll, fn){
+        function sub(coll, fn, consulta){
           var delay = 5000;
           function arm(){
-            var un = db.collection(coll).onSnapshot(function(snap){
+            var ref = db.collection(coll); if (consulta) ref = consulta(ref);
+            var un = ref.onSnapshot(function(snap){
               var arr = [];
               snap.forEach(function(d){ var v = d.data(); v.id = d.id; arr.push(v); });
               delay = 5000;
@@ -10908,7 +10974,16 @@
         sub("seg_visitas", function(a){ seg.visitas = a; });
         sub("seg_controles", function(a){ seg.controles = a.sort(function(x, y){ return String(y.created_at || y.fecha || "") < String(x.created_at || x.fecha || "") ? -1 : 1; }); });
         if (segHasMacro()) sub("seg_notas", function(a){ seg.notas = a; });
-        sub("seg_alertas", function(a){ seg.alertas = a.sort(function(x, y){ return String(y.created_at || "") < String(x.created_at || "") ? -1 : 1; }); });
+        /* v26, causa raíz: las reglas solo dejan leer a un formador
+           las alertas con para_uid propio y Firestore no usa las
+           reglas como filtro; pedir la colección entera rechazaba
+           TODA la escucha en su sesión real (en «Ver como» se veía
+           porque la sesión real era la del administrador). Admin,
+           regionales y director sí pueden leer todas. */
+        var alertasUid = currentUser && currentUser.uid;
+        var alertasTodas = isAdmin() || isDirector() || alertasUid === SEG_JELEXI_UID || alertasUid === SEG_JESUS_UID;
+        sub("seg_alertas", function(a){ seg.alertas = a.sort(function(x, y){ return String(y.created_at || "") < String(x.created_at || "") ? -1 : 1; }); },
+          alertasTodas ? null : function(q){ return q.where("para_uid", "==", alertasUid); });
       }
 
       /* ---------- Piezas comunes de las vistas ---------- */
@@ -11080,6 +11155,17 @@
       }
       function segListaAlertasPorLocal(list, clicable, unidad){
         if (!list.length) return '<p class="sgx-note">Nada por aquí: no hay alertas en este criterio.</p>';
+        if (segDiaFiltro) {
+          return '<div class="sgx-list">' + segOrdenDiaDesc(list, function(a){ return a.persona; }).map(function(a){
+            var p = a.persona;
+            return '<div class="sgx-prow" data-seg-dia-row="' + segDia(p) + '"><span class="sgx-main"><span class="sgx-name">' + esc(p.nombre) + "</span> " + segEstadoPill(p) + segMotivoPill(p)
+              + '<span class="sgx-sub">' + esc(segLocalEtiqueta(segLocalDe(p))) + (segDistritoDe(p) ? " · Distrito " + segDistritoDe(p) : "") + " · Día " + segDia(p) + " de 90</span>"
+              + '<span class="sgx-sub">' + esc(a.texto) + "</span></span>"
+              + '<span style="display:flex;flex-direction:column;gap:.35rem;align-items:flex-end;flex:none">'
+              + '<span class="sgx-pill ' + a.nivel + '">' + (a.nivel === "alta" ? "Alta" : a.nivel === "media" ? "Media" : "Baja") + "</span>"
+              + (clicable ? '<button type="button" class="chip" data-seg-exp="' + esc(p.id) + '">Expediente</button>' : "") + "</span></div>";
+          }).join("") + "</div>";
+        }
         var ord = { alta: 0, media: 1, baja: 2 };
         var grupos = segAgruparPorLocal(list, function(a){ return a.persona; });
         var h = "";
@@ -11128,11 +11214,18 @@
             ? "Tu día a día con Líderes y Zonales: visitas, notas y controles."
             : "Tu control de campo: tus pendientes con tu gente.");
           h += segFiltrosRutaHTML();
-          var sinVer = segMyAlerts(true);
+          var sinVer = segAlertasInicio();
           if (sinVer.length) {
             h += '<div class="sgx-alertbox"><h3>Alertas del regional para ti</h3><div class="sgx-list">';
             sinVer.forEach(function(a){
-              h += '<div class="sgx-row"><span class="sgx-main"><span class="sgx-name" style="font-size:14px">' + esc(a.mensaje) + '</span><span class="sgx-sub">Criterio: ' + esc(a.criterio || "general") + " · " + fmtShort(a.fecha) + '</span><span class="b-author">Enviada por <b>' + esc(a.remitente || "") + '</b></span></span><button type="button" class="chip" data-seg-vista="' + esc(a.id) + '">Marcar como vista</button></div>';
+              var pDev = a.persona_id ? segPersonaById(a.persona_id) : null;
+              var evDev = pDev && a.filtro ? segEvalOf(pDev, Number(a.filtro)) : null;
+              var corregible = !!(pDev && pDev.estado === "en_ruta" && evDev && evDev.validacion === "devuelto");
+              h += '<div class="sgx-row"><span class="sgx-main"><span class="sgx-name" style="font-size:14px">' + esc(a.mensaje) + '</span><span class="sgx-sub">Criterio: ' + esc(a.criterio || "general") + " · " + fmtShort(a.fecha) + '</span><span class="b-author">Enviada por <b>' + esc(a.remitente || "") + '</b></span></span>'
+                + '<span style="display:flex;flex-direction:column;gap:.35rem;flex:none">'
+                + (corregible ? '<button type="button" class="chip" data-seg-corregir="' + esc(pDev.id) + "|" + Number(a.filtro) + '">Corregir</button>' : "")
+                + (a._derivada ? "" : '<button type="button" class="chip" data-seg-vista="' + esc(a.id) + '">Marcar como vista</button>')
+                + "</span></div>";
             });
             h += "</div></div>";
           }
@@ -11211,6 +11304,14 @@
             var _aid=b.getAttribute("data-seg-vista"); db.collection("seg_alertas").doc(_aid).update({ vista: true }).then(function(){ render(); toast("Alerta marcada como vista.", false, function(){ db.collection("seg_alertas").doc(_aid).update({ vista:false }).then(function(){ toast("Alerta restaurada."); render(); }).catch(writeError); }); }).catch(writeError);
           });
         });
+        main.querySelectorAll("[data-seg-corregir]").forEach(function(b){
+          b.addEventListener("click", function(){
+            var partes = b.getAttribute("data-seg-corregir").split("|"), p = segPersonaById(partes[0]);
+            if (!p) return;
+            segReg = { cedula: p.cedula, personaId: p.id, filtro: Number(partes[1]) || 0, nota: 0, novedad: "no", prioridad: "media", buscado: true };
+            view = "segregistro"; render();
+          });
+        });
         segBindMotivoSeg(main);
         segBindExpedientes(main);
       }
@@ -11242,6 +11343,12 @@
           if (!enPlan[p.id] && segDia(p) >= 6 && !segVisitadaSemana(p, lunes)) entradas.push({ persona: p, diaTxt: "Sin día planificado en Semana" });
         });
         if (!entradas.length) return '<p class="sgx-note">No tienes visitas pendientes esta semana: todo tu gente planificada ya registra visita.</p>';
+        if (segDiaFiltro) return '<div class="sgx-list">' + segOrdenDiaDesc(entradas, function(e){ return e.persona; }).map(function(e){
+          var p = e.persona;
+          return '<div class="sgx-prow" data-seg-dia-row="' + segDia(p) + '"><span class="sgx-main"><span class="sgx-name">' + esc(p.nombre) + "</span> " + segEstadoPill(p) + segMotivoPill(p)
+            + '<span class="sgx-sub">' + esc(segLocalEtiqueta(segLocalDe(p))) + " · Día " + segDia(p) + " de 90 · " + esc(segNextDue(p).txt) + "</span>"
+            + '<span class="sgx-sub">' + esc(e.diaTxt) + '</span></span><button type="button" class="chip" data-seg-exp="' + esc(p.id) + '">Expediente</button></div>';
+        }).join("") + "</div>";
         var grupos = segAgruparPorLocal(entradas, function(e){ return e.persona; });
         var h = "";
         grupos.forEach(function(g){
@@ -11260,6 +11367,21 @@
       }
 
       /* ---------- Vista: Personas ---------- */
+      function segPersonaRowHTML(p, micro, conLocal){
+        var nd = segNextDue(p), ult = segUltimaEval(p), vh = segVisitaHoy(p), h = "";
+        h += '<div class="sgx-prow" data-seg-dia-row="' + segDia(p) + '"><span class="sgx-main"><span class="sgx-name">' + esc(p.nombre) + "</span> " + segEstadoPill(p) + segMotivoPill(p)
+          + (conLocal ? '<span class="sgx-sub">' + esc(segLocalEtiqueta(segLocalDe(p))) + (segDistritoDe(p) ? " · Distrito " + segDistritoDe(p) : " · Sin distrito") + "</span>" : "")
+          + '<span class="sgx-sub">' + esc(p.cedula) + (segCatDe(p) !== "operativo" ? " · " + SEG_CATS[segCatDe(p)] : "") + " · Día " + Math.min(Math.max(segDia(p), 0), 90) + " de 90</span>"
+          + '<span class="sgx-sub">Próximo control: <b>' + esc(nd.txt) + "</b></span>"
+          + (ult ? '<span class="b-eval"><span><b>' + ovBTitulo(segEvalNombre(ult.f)) + "</b><small>" + esc(ult.ev.resultado) + '</small></span><strong class="b-score">' + esc(ult.ev.nota) + "<small>/5</small></strong></span>" : '<span class="sgx-sub">Sin nota registrada todavía</span>');
+        if (micro) {
+          if (vh) h += '<span class="b-author">Visita de hoy: <b>' + (vh.realizada ? "realizada" : "marcada como no realizada") + "</b> por <b>" + esc(vh.autor_nombre || "") + "</b></span>";
+          else h += '<span class="sgx-yn" style="margin-top:.35rem"><span class="lbl">¿Se realizó la visita?</span><button type="button" class="si" data-seg-vis="' + esc(p.id) + '|1">Sí</button><button type="button" class="no" data-seg-vis="' + esc(p.id) + '|0">No</button></span>';
+        } else {
+          h += '<span class="sgx-sub">Visita de hoy: <b>' + (vh ? (vh.realizada ? "realizada por " + esc(vh.autor_nombre || "") : "no realizada") : "sin registrar") + "</b></span>";
+        }
+        return h + '</span><button type="button" class="chip" data-seg-exp="' + esc(p.id) + '">Expediente</button></div>';
+      }
       function renderSegPersonas(main){
         var r = segRole();
         if (!r || r === "admin") { segSinAcceso(main); return; }
@@ -11297,7 +11419,8 @@
           if (ca !== cz) return ca - cz;
           return String(a.loc.nombre || "").localeCompare(String(b.loc.nombre || ""), "es");
         });
-        grupos.forEach(function(g){
+        if (segDiaFiltro && gente.length) h += '<div class="sgx-list">' + segOrdenDiaDesc(gente, function(p){ return p; }).map(function(p){ return segPersonaRowHTML(p, micro, true); }).join("") + "</div>";
+        (segDiaFiltro ? [] : grupos).forEach(function(g){
           var loc = g.loc, tot = g.personas.length;
           var cod = loc.codigo != null && String(loc.codigo) !== "" ? String(loc.codigo) : "S/C";
           var hechas = g.personas.filter(function(p){ var v = segVisitaHoy(p); return v && v.realizada; }).length;
@@ -11310,23 +11433,10 @@
           if (micro && hechas < tot) h += '<button type="button" class="sgx-pill sgx-visbtn ' + visCls + '" data-seg-visloc="' + esc(g.key) + '" title="Marcar la visita de hoy a todas las personas de este local que aún no la tengan">' + visTxt + "</button>";
           else h += '<span class="sgx-pill ' + visCls + '">' + visTxt + "</span>";
           h += "</div>";
-          g.personas.forEach(function(p){
-            var nd = segNextDue(p), ult = segUltimaEval(p), vh = segVisitaHoy(p);
-            h += '<div class="sgx-prow"><span class="sgx-main"><span class="sgx-name">' + esc(p.nombre) + "</span> " + segEstadoPill(p) + segMotivoPill(p)
-              + '<span class="sgx-sub">' + esc(p.cedula) + (segCatDe(p) !== "operativo" ? " · " + SEG_CATS[segCatDe(p)] : "") + " · Día " + Math.min(Math.max(segDia(p), 0), 90) + " de 90</span>"
-              + '<span class="sgx-sub">Le toca: <b>' + esc(nd.txt) + "</b></span>"
-              + (ult ? '<span class="b-eval"><span><b>' + ovBTitulo(segEvalNombre(ult.f)) + "</b><small>" + esc(ult.ev.resultado) + '</small></span><strong class="b-score">' + esc(ult.ev.nota) + "<small>/5</small></strong></span>" : '<span class="sgx-sub">Sin nota registrada todavía</span>');
-            if (micro) {
-              if (vh) h += '<span class="b-author">Visita de hoy: <b>' + (vh.realizada ? "realizada" : "marcada como no realizada") + "</b> por <b>" + esc(vh.autor_nombre || "") + "</b></span>";
-              else h += '<span class="sgx-yn" style="margin-top:.35rem"><span class="lbl">¿Se realizó la visita?</span><button type="button" class="si" data-seg-vis="' + esc(p.id) + '|1">Sí</button><button type="button" class="no" data-seg-vis="' + esc(p.id) + '|0">No</button></span>';
-            } else {
-              h += '<span class="sgx-sub">Visita de hoy: <b>' + (vh ? (vh.realizada ? "realizada por " + esc(vh.autor_nombre || "") : "no realizada") : "sin registrar") + "</b></span>";
-            }
-            h += '</span><button type="button" class="chip" data-seg-exp="' + esc(p.id) + '">Expediente</button></div>';
-          });
+          g.personas.forEach(function(p){ h += segPersonaRowHTML(p, micro, false); });
           h += "</div>";
         });
-        var hist = segVisiblePersonas().filter(function(p){ return p.estado !== "en_ruta" && segMotivoMatch(p) && segDiaMatch(p); });
+        var hist = segVisiblePersonas().filter(function(p){ return p.estado !== "en_ruta" && segMotivoMatch(p) && segDiaMatch(p); }); if (segDiaFiltro) hist = segOrdenDiaDesc(hist, function(p){ return p; });
         if (hist.length) {
           h += '<div class="sgx-hist" style="margin-top:1.2rem"><h3 style="margin:0 0 .5rem;font-family:var(--font-display);font-size:15px"><span class="sgx-archivo">Historial</span> Procesos cerrados</h3><div class="sgx-list">';
           hist.forEach(function(p){
@@ -11605,7 +11715,7 @@
         });
         var sinDist = Object.keys(vis).filter(function(id){ return !segDistritoDe(vis[id]); });
         if (sinDist.length) tabs.push({ id: "sin", label: "Sin distrito", n: sinDist.length });
-        var filt = ctrls.filter(function(c){ return enDistrito(c, segCtrlDistrito); });
+        var filt = ctrls.filter(function(c){ return enDistrito(c, segCtrlDistrito); }); if (segDiaFiltro) filt = segOrdenDiaDesc(filt, function(c){ return vis[c.persona_id]; });
         var nAb = filt.filter(function(c){ return c.estado === "abierta"; }).length;
         var nSeg = filt.filter(function(c){ return c.estado === "en_seguimiento"; }).length;
         var nRes = filt.filter(function(c){ return c.estado === "resuelta"; }).length;
@@ -11625,7 +11735,7 @@
         if (!filt.length) h += '<p class="sgx-note">Todavía no hay controles registrados en este alcance.</p>';
         filt.forEach(function(c){
           var p = vis[c.persona_id];
-          h += '<div class="sgx-row"><span class="sgx-main"><span class="sgx-name" style="font-size:14px">' + esc(p.nombre) + '</span> '
+          h += '<div class="sgx-row" data-seg-dia-row="' + segDia(p) + '"><span class="sgx-main"><span class="sgx-name" style="font-size:14px">' + esc(p.nombre) + '</span> '
             + '<span class="sgx-pill ' + c.prioridad + '">' + (c.prioridad === "alta" ? "Urgente" : c.prioridad === "media" ? "Medio" : "Bajo") + "</span> "
             + '<span class="sgx-pill ' + (c.estado === "resuelta" ? "ok" : c.estado === "en_seguimiento" ? "warn" : "bad") + '">' + (c.estado === "resuelta" ? "Resuelto" : c.estado === "en_seguimiento" ? "En seguimiento" : "Abierto") + "</span>" + segMotivoPill(p)
             + '<span class="b-obs"><b>Control</b>' + esc(c.descripcion) + "</span>"
@@ -11654,13 +11764,14 @@
           if (segCtrlDistrito === "sin" ? !!segDistritoDe(p) : (segCtrlDistrito !== "todos" && segDistritoDe(p) !== Number(segCtrlDistrito))) return false;
           return !q || normName(p.nombre).indexOf(q) !== -1 || String(p.cedula).indexOf(segNotasQuery) !== -1 || segLocalCoincide(segLocalDe(p), segNotasQuery);
         });
+        if (segDiaFiltro) gente = segOrdenDiaDesc(gente, function(p){ return p; });
         h += '</div><div class="sgx-card" id="segCtrlNotas" style="display:none"><h3>Tabla de notas</h3><p class="desc">Nota por evaluación: en rojo bajo el mínimo (' + min + '/100) y en verde sobre el mínimo.</p>'
           + '<form id="segNotasForm" class="plan-search" style="max-width:24rem">' + icon("search", 16) + '<input id="segNotasQ" type="search" placeholder="Buscar por persona, código o local…" value="' + esc(segNotasQuery) + '" aria-label="Buscar en la tabla de notas"><button type="submit" class="chip">Buscar</button></form>'
           + '<div class="web-table-wrap"><table class="web-table sgx-notes"><thead><tr><th>Persona</th>' + SEG_EVALS.map(function(e){ return "<th>" + esc(segEvalNombre(e.f)) + "</th>"; }).join("") + "<th>Resultado final</th></tr></thead><tbody>";
         if (!gente.length) h += '<tr><td colspan="6">Sin personas en ruta en este alcance.</td></tr>';
         gente.forEach(function(p){
           var rf = segResultadoFinal(p);
-          h += "<tr><td><b>" + esc(p.nombre) + '</b><span class="sgx-sub" style="display:block">' + esc(segLocalEtiqueta(segLocalDe(p))) + " · Día " + Math.min(Math.max(segDia(p), 0), 90) + " de 90</span></td>";
+          h += '<tr data-seg-dia-row="' + segDia(p) + '"><td><b>' + esc(p.nombre) + '</b><span class="sgx-sub" style="display:block">' + esc(segLocalEtiqueta(segLocalDe(p))) + " · Día " + Math.min(Math.max(segDia(p), 0), 90) + " de 90</span></td>";
           SEG_EVALS.forEach(function(e){
             var n = segNota100(p, e.f);
             h += '<td data-l="' + esc(segEvalNombre(e.f)) + '"' + (n === null ? "" : ' class="' + (n < min ? "bad" : "good") + '"') + ">" + (n === null ? "—" : n + "/100") + "</td>";
