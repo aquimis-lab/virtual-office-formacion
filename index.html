@@ -12062,9 +12062,11 @@
         if (tipo === "gastos") {
           var mine = myMemberOrden();
           var gs = (state.gastos || []).filter(function(g){ return isAdmin() ? !g.ghost_uid : g.member_id === mine; });
+          var mesCSV = (typeof gastosFilterMes === "string" && /^\d{4}-\d{2}$/.test(gastosFilterMes) && typeof gastoMes === "function") ? gastosFilterMes : null;
+          if (mesCSV) gs = gs.filter(function(g){ return gastoMes(g) === mesCSV; });
           var fg = [["Fecha","Persona","Categoría","Concepto","Monto","Estado","Locales visitados","Actualizado"]];
           gs.forEach(function(g){ var m = memberByOrden(g.member_id); fg.push([g.fecha, m ? m.name : "", g.categoria, g.concepto, Number(g.monto||0).toFixed(2), g.estado_pago || "pendiente", g.locales || "", g.updated_at || ""]); });
-          segDownload("gastos-visibles.csv", uxCSV(fg)); toast("CSV de gastos descargado (" + gs.length + " filas)."); return;
+          segDownload(mesCSV ? "gastos-" + mesCSV + ".csv" : "gastos-visibles.csv", uxCSV(fg)); toast("CSV de gastos" + (mesCSV ? " de " + gastoMesLabel(mesCSV) : "") + " descargado (" + gs.length + " filas)."); return;
         }
         if (!seg.loaded) { toast("Seguimiento todavía está cargando; inténtalo en unos segundos.", true); return; }
         var gente = segVisiblePersonas();
@@ -13303,13 +13305,57 @@
       /* ---------------- Gastos ---------------- */
       var GASTO_CATS = ["Transporte", "Alimentación", "Hospedaje", "Otro"];
       var GASTO_CONCEPTOS_POR_CAT = {
-        "Transporte": ["Taxi", "Bus", "Moto", "Gasolina", "Aerovía"],
+        "Transporte": ["Taxi", "Bus", "Moto", "Tricimoto", "Gasolina", "Aerovía"],
         "Alimentación": ["Desayuno", "Almuerzo", "Merienda"],
         "Hospedaje": ["Hospedaje"],
         "Otro": ["Otro gasto"]
       };
       function gastoConceptos(cat){ return (GASTO_CONCEPTOS_POR_CAT[cat] || GASTO_CONCEPTOS_POR_CAT["Otro"]).slice(); }
       var gastosFilterMember = null;
+      /* Mes elegido en Gastos (v28): null = todavía sin elegir,
+         "todos" o "AAAA-MM". La fecha del gasto se guarda como
+         texto AAAA-MM-DD (el campo de fecha del formulario) y se
+         lee por sus partes, sin convertirla a Date: así ningún
+         gasto cambia de mes por zona horaria. Una fecha ausente o
+         inválida no tiene mes y solo aparece en «Todos los meses». */
+      var gastosFilterMes = null;
+      var GASTO_MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+      function gastoMes(g){
+        var m = /^(\d{4})-(\d{2})-(\d{2})(?:$|[T ])/.exec(String((g && g.fecha) || ""));
+        if (!m) return null;
+        var anio = Number(m[1]), mes = Number(m[2]), dia = Number(m[3]);
+        if (mes < 1 || mes > 12 || dia < 1) return null;
+        var bisiesto = (anio % 4 === 0 && anio % 100 !== 0) || anio % 400 === 0;
+        var dias = [31, bisiesto ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][mes - 1];
+        return dia <= dias ? m[1] + "-" + m[2] : null;
+      }
+      function gastoMesLabel(clave){
+        if (clave === "todos") return "Todos los meses";
+        var m = /^(\d{4})-(\d{2})$/.exec(String(clave || ""));
+        return m ? GASTO_MESES[Number(m[2]) - 1] + " " + m[1] : String(clave || "");
+      }
+      function gastosMeses(arr){
+        var vistos = {}, meses = [];
+        (arr || []).forEach(function(g){ var k = gastoMes(g); if (k && !vistos[k]) { vistos[k] = true; meses.push(k); } });
+        return meses.sort().reverse();
+      }
+      /* Mes que manda en la pantalla: el elegido si sigue teniendo
+         gastos; si no, el mes actual cuando tiene gastos y, si no,
+         el más reciente con gastos. Sin meses válidos, todos. */
+      function gastosMesResuelto(meses){
+        if (gastosFilterMes === "todos" || !meses.length) return "todos";
+        if (meses.indexOf(gastosFilterMes) !== -1) return gastosFilterMes;
+        var actual = String(TODAY).slice(0, 7);
+        return meses.indexOf(actual) !== -1 ? actual : meses[0];
+      }
+      function gastosMesHTML(meses, mes){
+        var opts = meses.map(function(k){ return { id: k, label: gastoMesLabel(k) }; });
+        opts.push({ id: "todos", label: "Todos los meses" });
+        return ovSelectHTML("Mes", "gastos-mes", opts, mes);
+      }
+      function bindGastosMes(main){
+        bindOvSelect(main, "gastos-mes", function(v){ gastosFilterMes = v; render(); });
+      }
       function gastoIcon(cat){ return cat === "Transporte" ? "car" : cat === "Alimentación" ? "utensils" : cat === "Hospedaje" ? "home" : "wallet"; }
       function fmtMoney(v){ return "$" + (Number(v) || 0).toFixed(2).replace(".", ","); }
       /* Monto escrito por la persona → número, blindado: acepta la
@@ -13353,33 +13399,46 @@
           return !g.ghost_uid;
         });
         var admin = isAdmin();
-        var visible = admin ? all.slice() : all.filter(function(g){ return g.member_id === mine; });
-        var totalGlobal = all.reduce(function(s, g){ return s + (Number(g.monto) || 0); }, 0);
+        /* Primero el alcance del rol (admin y director: equipo;
+           miembro: solo lo suyo), después el mes y al final la
+           persona. El mes manda sobre total, pendiente, tarjetas
+           por persona, lista e historial de esta pantalla. */
+        var base = (admin || isDirector()) ? all.slice() : all.filter(function(g){ return g.member_id === mine; });
+        var meses = gastosMeses(base);
+        var mes = gastosMesResuelto(meses);
+        if (state.gastosLoaded && meses.length) gastosFilterMes = mes;
+        var visible = mes === "todos" ? base.slice() : base.filter(function(g){ return gastoMes(g) === mes; });
+        var totalGlobal = visible.reduce(function(s, g){ return s + (Number(g.monto) || 0); }, 0);
         var list = visible;
         if (admin && gastosFilterMember != null) list = visible.filter(function(g){ return g.member_id === gastosFilterMember; });
         var totalList = list.reduce(function(s, g){ return s + (Number(g.monto) || 0); }, 0);
-        var pendGlobal = all.reduce(function(s, g){ return s + gastoPendiente(g); }, 0);
+        var pendGlobal = visible.reduce(function(s, g){ return s + gastoPendiente(g); }, 0);
         var pendList = list.reduce(function(s, g){ return s + gastoPendiente(g); }, 0);
+        var mesTxt = mes === "todos" ? "" : gastoMesLabel(mes);
         if (isDirector()) {
           main.innerHTML = '<section aria-label="Gastos"><div class="sec-head"><h2>' + secBadge("wallet", true) + 'Gastos</h2></div>'
             + (state.gastosError ? '<div class="rules-note">Los gastos no respondieron desde la base de datos. La conexión se está reintentando sola.</div>' : "")
             + (!state.gastosLoaded ? '<p class="sgx-note">Cargando los gastos…</p>'
-              : '<div class="gs-total"><div class="gs-total-row"><span class="t">Total global del equipo</span><span class="v">' + fmtMoney(totalGlobal) + '</span></div>'
+              : (base.length ? gastosMesHTML(meses, mes) : "")
+                + '<div class="gs-total"><div class="gs-total-row"><span class="t">' + (mesTxt ? "Total de " + esc(mesTxt) : "Total global del equipo") + '</span><span class="v">' + fmtMoney(totalGlobal) + '</span></div>'
                 + '<div class="gs-total-sub"><span>Pendiente por pagar</span><span class="v2">' + fmtMoney(pendGlobal) + "</span></div>"
-                + '<div class="gs-total-sub"><span>Gastos registrados</span><span class="v2">' + all.length + "</span></div></div>")
+                + '<div class="gs-total-sub"><span>Gastos registrados</span><span class="v2">' + visible.length + "</span></div></div>"
+                + (base.length && !visible.length ? '<p class="sgx-note">Sin gastos en ' + esc(mesTxt) + ".</p>" : ""))
             + "</section>";
+          bindGastosMes(main);
           return;
         }
         var h = '<section aria-label="Gastos"><div class="sec-head"><h2>' + secBadge("wallet", true) + 'Gastos</h2>'
           + '<button type="button" class="btn-red gs-add" id="gsAdd">' + icon("plus", 15, 2.4) + " Agregar gasto</button></div>";
         if (state.gastosError) h += '<div class="rules-note">Los gastos no respondieron desde la base de datos. La conexión se está reintentando sola.</div>';
+        if (base.length) h += gastosMesHTML(meses, mes);
         if (admin) {
-          h += '<div class="gs-total"><div class="gs-total-row"><span class="t">' + (gastosFilterMember != null ? "Total de la persona filtrada" : "Total global del equipo") + '</span><span class="v">' + fmtMoney(gastosFilterMember != null ? totalList : totalGlobal) + '</span></div>'
+          h += '<div class="gs-total"><div class="gs-total-row"><span class="t">' + (gastosFilterMember != null ? "Total de la persona filtrada" : mesTxt ? "Total de " + mesTxt : "Total global del equipo") + '</span><span class="v">' + fmtMoney(gastosFilterMember != null ? totalList : totalGlobal) + '</span></div>'
             + '<div class="gs-total-sub"><span>Pendiente por pagar</span><span class="v2">' + fmtMoney(gastosFilterMember != null ? pendList : pendGlobal) + "</span></div></div>";
-          if (all.length) {
+          if (visible.length) {
             h += '<div style="background:#fff;border:1px solid var(--border);border-radius:14px;padding:.35rem .9rem;margin-bottom:.9rem">';
             state.members.forEach(function(m){
-              var pg = all.filter(function(g){ return g.member_id === m.orden; });
+              var pg = visible.filter(function(g){ return g.member_id === m.orden; });
               if (!pg.length) return;
               var sub = pg.reduce(function(s, g){ return s + (Number(g.monto) || 0); }, 0);
               var falta = pg.reduce(function(s, g){ return s + gastoPendiente(g); }, 0);
@@ -13388,11 +13447,16 @@
             h += "</div>";
           }
         } else {
-          h += '<div class="gs-total"><div class="gs-total-row"><span class="t">Tu total registrado</span><span class="v">' + fmtMoney(totalList) + '</span></div>'
+          h += '<div class="gs-total"><div class="gs-total-row"><span class="t">' + (mesTxt ? "Tu total de " + esc(mesTxt) : "Tu total registrado") + '</span><span class="v">' + fmtMoney(totalList) + '</span></div>'
             + '<div class="gs-total-sub"><span>Pendiente por pagarte</span><span class="v2">' + fmtMoney(pendList) + "</span></div></div>";
         }
         if (!list.length) {
-          h += emptyHTML("wallet", "Todavía no hay gastos", admin ? "Cuando alguien del equipo registre un taxi, un bus o una alimentación, aparecerá aquí con su monto y su total." : "Cuando registres un taxi, un bus o una alimentación, aparecerá aquí con su monto y tu total.", true);
+          if (base.length && mesTxt) {
+            h += emptyHTML("wallet", "Sin gastos en " + mesTxt, (admin && gastosFilterMember != null) ? "La persona filtrada no tiene gastos en este mes. Elige otro mes o quita el filtro de persona." : "Elige otro mes para ver los gastos registrados.", true);
+            if (admin && gastosFilterMember != null) h += '<div class="ux-actions"><button type="button" class="chip" id="gsClearPerson">Quitar filtro de persona</button></div>';
+          } else {
+            h += emptyHTML("wallet", "Todavía no hay gastos", admin ? "Cuando alguien del equipo registre un taxi, un bus o una alimentación, aparecerá aquí con su monto y su total." : "Cuando registres un taxi, un bus o una alimentación, aparecerá aquí con su monto y tu total.", true);
+          }
         } else {
           list.forEach(function(g){
             var m = g.member_id != null ? memberByOrden(g.member_id) : null;
@@ -13429,6 +13493,9 @@
         }
         h += '<button type="button" class="btn-red gs-sticky" id="gsAddBottom">' + icon("plus", 18, 2.4) + ' Agregar gasto</button></section>';
         main.innerHTML = h;
+        bindGastosMes(main);
+        var _gcp = document.getElementById("gsClearPerson");
+        if (_gcp) _gcp.addEventListener("click", function(){ gastosFilterMember = null; render(); });
         document.getElementById("gsAdd").addEventListener("click", function(){ openGastoModal(null); });
         var _gb=document.getElementById("gsAddBottom"); if(_gb)_gb.addEventListener("click",function(){ openGastoModal(null); });
         var pers = main.querySelectorAll("[data-gperson]");
