@@ -2030,6 +2030,10 @@
       .sgx-apcounts span{font-size:11.5px;font-weight:700;color:#52525b}
       .sgx-apbtn{min-height:48px;padding:.6rem 1rem;border-radius:999px;font-weight:800;background:#fff;box-shadow:inset 0 0 0 1px var(--border)}
       .sgx-apactions{display:flex;gap:.5rem;flex-wrap:wrap;padding:.6rem .9rem .9rem}
+      .sgx-avbtn{min-height:48px;padding:.6rem 1rem;border-radius:999px;font-weight:800;background:#fff;box-shadow:inset 0 0 0 1px var(--border);font-size:13.5px}
+      .sgx-avbtn.principal{background:var(--accent);color:#fff;box-shadow:none}
+      .sgx-avactions{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.7rem}
+      .sgx-aviso-pend{border-left:4px solid var(--accent)}
       .sgx-card{background:#fff;border:1px solid var(--border);border-radius:14px;padding:.9rem 1rem;margin-bottom:1rem}
       .sgx-card h3{margin:0 0 .35rem;font-family:var(--font-display);font-size:16px;font-weight:800}
       .sgx-card p.desc{margin:0 0 .7rem;font-size:12.5px;font-weight:600;color:var(--dim);line-height:1.5}
@@ -6654,7 +6658,7 @@
             return canSeeAll() || (currentUser && r.reporter_uid === currentUser.uid);
           }).length;
         }
-        var perfilActive = ["agenda", "objetivos", "temas", "mensajes", "equipo", "panel", "buzon", "datos", "perfil", "mas", "manual", "contactos", "organigrama", "orgformacion", "gastos", "descargar", "feedback", "segmi", "segpanel", "segpersonas", "segregistro", "segvalidacion", "segcontroles", "segformadores", "segcierre", "seglocales", "segresultados", "vercomo"].indexOf(view) !== -1;
+        var perfilActive = ["agenda", "objetivos", "temas", "mensajes", "equipo", "panel", "buzon", "datos", "perfil", "mas", "manual", "contactos", "organigrama", "orgformacion", "gastos", "descargar", "feedback", "segavisos", "segmi", "segpanel", "segpersonas", "segregistro", "segvalidacion", "segcontroles", "segformadores", "segcierre", "seglocales", "segresultados", "vercomo"].indexOf(view) !== -1;
         var segId = null;
         try {
           if (typeof segRole === "function" && segRole()) {
@@ -8407,22 +8411,8 @@
             list.push({ ic: "report", title: "Tu reporte sigue abierto · " + reportLugar(r), sub: "Estado: " + estadoLabel(r.estado) + " · " + (r.fecha || ""), id: r.id });
           });
         }
-        /* Seguimiento: alertas del regional sin ver (formadores) e
-           incumplimientos de la región (administrador y regional). */
-        try {
-          var sgRoleN = segRole();
-          if (sgRoleN === "formador" || (currentUser && currentUser.uid === SEG_JESUS_UID)) {
-            var unSeen = segMyAlerts(false).length;
-            if (unSeen) list.push({ ic: "bell", title: "Seguimiento: tienes " + unSeen + (unSeen === 1 ? " alerta del regional sin ver" : " alertas del regional sin ver"), sub: "Están al frente de tu Mi control", go: "segmi" });
-          } else if (sgRoleN === "admin" || sgRoleN === "control" || sgRoleN === "director") {
-            var incN = segAlertas(segVisiblePersonas()).filter(function(a){ return a.tipo === "incumpl"; }).length;
-            if (incN) list.push({ ic: "alert", title: "Seguimiento: " + incN + (incN === 1 ? " incumplimiento en la región" : " incumplimientos en la región"), sub: "El detalle está en el Panel de Seguimiento", go: "segpanel" });
-          }
-          if (sgRoleN === "control" && seg.loaded) {
-            var valN = segValPendientes().length;
-            if (valN) list.push({ ic: "checkCircle", title: "Validación: " + valN + (valN === 1 ? " evaluación pendiente de validar" : " evaluaciones pendientes de validar"), sub: "Están en tu cola de Validación de Seguimiento", go: "segvalidacion" });
-          }
-        } catch (e) {}
+        /* v31: ningun aviso de Seguimiento en Inicio; todos viven
+           en Seguimiento > Avisos. */
         return list;
       }
       function renderWebChrome(){
@@ -8437,7 +8427,7 @@
           if (id === "panel" && sinHoyN) return '<span class="wside-badge">' + sinHoyN + "</span>";
           if (id === "mensajes") { var muN = (typeof msgUnreadTotal === "function") ? msgUnreadTotal() : 0; if (muN) return '<span class="wside-badge">' + muN + "</span>"; }
           if (id === "repositorio" && abiertosN) return '<span class="wside-badge">' + abiertosN + "</span>";
-          if (id === "segpanel") { var sgN = segBadgeCount(); if (sgN) return '<span class="wside-badge">' + sgN + "</span>"; }
+          if (id === "segavisos") { var sgN = segAvisosPendientesCount(); if (sgN) return '<span class="wside-badge">' + sgN + "</span>"; }
           if (id === "segvalidacion") { var sgV = seg.loaded ? segValPendientes().length : 0; if (sgV) return '<span class="wside-badge">' + sgV + "</span>"; }
           if (id === "segcontroles") { var sgC = segControlesAbiertosCount(); if (sgC) return '<span class="wside-badge">' + sgC + "</span>"; }
           return "";
@@ -9924,7 +9914,7 @@
         retryTimers: {},
         config: { min_nota: 70, control_uid: "" },
         locales: [], formadores: [], scopes: [], personas: [], evals: {},
-        visitas: [], controles: [], notas: [], alertas: [], aperturas: [], aperturasLoaded: false };
+        visitas: [], controles: [], notas: [], avisos: [], avisosEnviados: [], aperturas: [], aperturasLoaded: false };
       var segPanelTab = "resumen", segMicroTab = "incumpl";
       var segCtrlDistrito = "todos", segCtrlVista = "lista", segPerQuery = "", segNotasQuery = "";
       var segFormTab = null, segFormPeriodo = "semana", segFormMes = TODAY.slice(0, 7);
@@ -9933,6 +9923,7 @@
       var segMotivoFiltro = "";   /* "" | "apertura" | "requerimiento" — corte superior por motivo (solo presentación) */
       var segDiaFiltro = 0;       /* 0 | 5 | 30 | 60 | 80 | 81 (Crítico) — tramo de días en tienda (solo presentación) */
       var segReg = { cedula: "", personaId: null, filtro: 0, nota: 0, novedad: "no", prioridad: "media", buscado: false };
+      var segAvisoFiltro = "", segAvisoForm = false;
 
       /* ---------- Roles y categorías ---------- */
       function segIsJesus(){ return !!currentUser && currentUser.uid === SEG_JESUS_UID; }
@@ -10380,13 +10371,6 @@
         out.sort(function(a, b){ return ord[a.nivel] - ord[b.nivel]; });
         return out;
       }
-      function segMyAlerts(soloSinVer){
-        var pu = segMyPuesto();
-        if (!pu) return [];
-        return seg.alertas.filter(function(a){
-          return (a.formador_id === pu.id || a.formador_uid === pu.uid) && (!soloSinVer || !a.vista);
-        });
-      }
       /* v26: lo devuelto vigente también se deriva de la evaluación
          misma. Así no depende de que el aviso histórico exista, esté
          bien dirigido o no se haya marcado visto. Solo personas en
@@ -10423,26 +10407,116 @@
         });
         return out;
       }
-      function segAlertasInicio(){
-        function esDevuelta(a){
-          if (a.criterio !== "validacion" || !a.persona_id || !a.filtro) return false;
-          var ev = seg.evals[a.persona_id + "_" + a.filtro];
-          return !!ev && ev.validacion === "devuelto";
+      /* ---------- v31 Avisos: bandeja central unica ----------
+         TODOS los avisos de Seguimiento viven aqui (seg_avisos, un
+         documento por destinatario): personal nuevo, avisos
+         manuales por cobertura y evaluaciones devueltas. Nada de
+         avisos en Mi control, Panel, Formadores ni Inicio; los
+         criterios de trabajo (incumplimientos, por vencer, por
+         visitar, controles, refuerzo) y Aperturas se quedan donde
+         estan, porque son trabajo y no avisos. seg_alertas quedo
+         migrado a seg_avisos y ya no se lee. La devuelta vigente
+         tambien se deriva de la evaluacion (leccion v26) si su
+         documento faltara, deduplicada por persona+compuerta; al
+         corregirse, el aviso queda resuelto y deja de contar. */
+      function segUsuarios(){
+        var out = [], seen = {};
+        function add(uid, nombre, rol, distrito, clase){
+          if (!uid || seen[uid]) return; seen[uid] = true;
+          out.push({ uid: uid, nombre: nombre || "", rol: rol || "", distrito: Number(distrito) || 0, clase: clase });
         }
-        var hist = segMyAlerts(true).filter(function(a){
-          /* Un aviso de devolución ya corregida no resucita. */
-          return !(a.criterio === "validacion" && a.persona_id && a.filtro && !esDevuelta(a));
+        PROFILES.forEach(function(x){ if (x.role === "admin") add(x.uid, x.name, "Administración", 0, "admin"); });
+        if (isAdmin() && currentUser) add(currentUser.uid, currentProfile.name, "Administración", 0, "admin");
+        var jx = PROFILES_BY_UID[SEG_JELEXI_UID], jm = PROFILES_BY_UID[SEG_JESUS_UID];
+        add(SEG_JELEXI_UID, jx && jx.name, "Regional de Trabajadores Operativos", 0, "regional_operativo");
+        add(SEG_JESUS_UID, jm && jm.name, "Regional de Líderes y Zonales", 0, "regional_lz");
+        seg.formadores.forEach(function(f){
+          add(f.uid, (PROFILES_BY_UID[f.uid] || {}).name || f.nombre, f.etiqueta || "Formador", f.distrito, f.tipo || "distrito");
         });
-        var claves = {};
-        hist.forEach(function(a){ if (esDevuelta(a)) claves[a.persona_id + "_" + a.filtro] = true; });
-        var derivadas = segDevueltasMias().filter(function(a){ return !claves[a.persona_id + "_" + a.filtro]; });
-        return derivadas.concat(hist.filter(esDevuelta), hist.filter(function(a){ return !esDevuelta(a); }));
+        return out;
       }
-      function segBadgeCount(){
-        var r = segRole();
-        if (!r) return 0;
-        if (r === "formador" || segIsJesus()) return segAlertasInicio().length + segAlertas(segActivas()).filter(function(a){ return a.tipo === "incumpl"; }).length;
-        return segAlertas(segActivas()).filter(function(a){ return a.tipo === "incumpl"; }).length;
+      function segUsuario(uid){
+        var u = null; segUsuarios().forEach(function(x){ if (x.uid === uid) u = x; }); return u;
+      }
+      /* Cobertura de envio (las reglas de Firestore validan lo
+         mismo): distrital -> regional de operativos, Valco dia 5 y
+         administracion; Valco (region, dia 5) -> regional,
+         distritales, el otro Valco y administracion; regional de
+         operativos -> distritales, Valco y administracion; regional
+         de Lideres/Zonales -> sus formadores si los hubiera y
+         administracion; administracion -> todos. El personal de
+         seg_personas no tiene cuenta: nunca es destinatario. */
+      function segDestinatariosMios(){
+        if (!currentUser || isDirector()) return [];
+        var me = currentUser.uid, otros = segUsuarios().filter(function(u){ return u.uid !== me; });
+        function clases(list){ return otros.filter(function(u){ return list.indexOf(u.clase) !== -1; }); }
+        if (isAdmin()) return otros;
+        if (me === SEG_JELEXI_UID) return clases(["admin", "distrito", "registro"]);
+        if (me === SEG_JESUS_UID) return clases(["admin", "lideres", "zonales"]);
+        var pu = segMyPuesto(); if (!pu) return [];
+        if (pu.tipo === "registro") return clases(["admin", "regional_operativo", "distrito", "registro"]);
+        if (pu.tipo === "lideres" || pu.tipo === "zonales") return clases(["admin", "regional_lz"]);
+        return clases(["admin", "regional_operativo", "registro"]);
+      }
+      function segAvisoEstado(a){
+        if (a.tipo === "devolucion" && a.persona_id && a.filtro) {
+          var ev = seg.evals[a.persona_id + "_" + a.filtro], p = segPersonaById(a.persona_id);
+          if (!ev || ev.validacion !== "devuelto") return "resuelto";
+          return (p && p.estado === "en_ruta") ? "corregir" : "fuera_ruta";
+        }
+        if (a.criterio === "nota_dia5" && (a.persona_ids || []).length) {
+          var faltan = a.persona_ids.map(segPersonaById).filter(function(p){ return p && p.estado === "en_ruta" && !segEvalOf(p, 5); });
+          return faltan.length ? "tarea" : "resuelto";
+        }
+        return "";
+      }
+      function segAvisoPendiente(a){
+        var e = segAvisoEstado(a);
+        if (e === "resuelto") return false;
+        if (e === "corregir" || e === "tarea") return true;
+        return !a.recibido;
+      }
+      function segAvisoOrden(list){
+        return list.slice().sort(function(x, y){
+          var px = segAvisoPendiente(x) ? 0 : 1, py = segAvisoPendiente(y) ? 0 : 1;
+          if (px !== py) return px - py;
+          return String(y.created_at || y.fecha || "") < String(x.created_at || x.fecha || "") ? -1 : 1;
+        });
+      }
+      function segAvisosMios(){
+        if (!currentUser) return [];
+        var mios = seg.avisos.filter(function(a){ return a.destinatario_uid === currentUser.uid; });
+        var claves = {};
+        mios.forEach(function(a){ if (a.tipo === "devolucion" && segAvisoEstado(a) !== "resuelto") claves[a.persona_id + "_" + a.filtro] = true; });
+        segDevueltasMias().forEach(function(d){
+          if (claves[d.persona_id + "_" + d.filtro]) return;
+          var p = segPersonaById(d.persona_id);
+          mios.push({ id: d.id, _derivada: true, tipo: "devolucion", titulo: "Evaluación devuelta",
+            texto: (p ? p.nombre + " · " + segLocalEtiqueta(segLocalDe(p)) + ". " : "") + d.mensaje,
+            fecha: d.fecha, created_at: d.fecha, autor_uid: "", autor_nombre: d.remitente,
+            destinatario_uid: currentUser.uid, persona_ids: [d.persona_id], persona_id: d.persona_id,
+            filtro: d.filtro, recibido: false });
+        });
+        return segAvisoOrden(mios);
+      }
+      function segAvisosVisibles(){
+        if (!isAdmin()) return segAvisosMios();
+        return segAvisoOrden(seg.avisos);
+      }
+      function segAvisosPendientesCount(){
+        if (!segRole() || isDirector()) return 0;
+        return segAvisosMios().filter(segAvisoPendiente).length;
+      }
+      function segEnvioId(){ return "envio-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8); }
+      function segAvisoDoc(tipo, dest, titulo, texto, extra){
+        var d = { tipo: tipo, titulo: titulo, texto: texto, fecha: TODAY,
+          created_at: new Date().toISOString(), autor_uid: currentUser.uid,
+          autor_nombre: myCanonicalName(), destinatario_uid: dest.uid,
+          destinatario_nombre: dest.nombre || "", rol_destino: dest.rol || "",
+          distrito: Number(dest.distrito) || 0, persona_ids: [], persona_id: "",
+          filtro: 0, criterio: "", recibido: false, recibido_at: "", recibido_por_uid: "", recibido_por_nombre: "", envio_id: "", envio_titulo: titulo, origen: "app" };
+        Object.keys(extra || {}).forEach(function(k){ d[k] = extra[k]; });
+        return d;
       }
       function segControlesAbiertosCount(){
         if (!segHasMacro()) return 0;
@@ -10492,6 +10566,7 @@
         var r = segRole();
         if (!r) return [];
         var items = [];
+        if (r !== "director") items.push({ id: "segavisos", label: "Avisos", ic: "bell" });
         if (segHasMicro()) items.push({ id: "segmi", label: "Mi control", ic: "checkCircle" });
         if (segHasMacro()) items.push({ id: "segpanel", label: "Panel", ic: "chart" });
         if (segValVisible()) items.push({ id: "segvalidacion", label: "Validación", ic: "checkCircle" });
@@ -10505,7 +10580,7 @@
         return items;
       }
       function segViewTitle(v){
-        return { segmi: "Seguimiento · Mi control", segpanel: "Seguimiento · Panel", segpersonas: "Seguimiento · Personas",
+        return { segavisos: "Seguimiento · Avisos", segmi: "Seguimiento · Mi control", segpanel: "Seguimiento · Panel", segpersonas: "Seguimiento · Personas",
           segregistro: "Seguimiento · Registro rápido", segcontroles: "Seguimiento · Controles", segformadores: "Seguimiento · Formadores",
           segvalidacion: "Seguimiento · Validación",
           segcierre: "Seguimiento · Cierre de proceso", seglocales: "Locales y asignaciones", segresultados: "Resultados" }[v] || "";
@@ -10573,7 +10648,7 @@
         if (key === "campo") return [
           { t: "Tu gente en Mi control", ic: "checkCircle", pasos: [
             "Abre <strong>Seguimiento › Mi control</strong>: ahí está tu gente en ruta, <strong>agrupada por local</strong>, con la tarjeta de cada local (código, nombre, distrito, cuántas personas lleva y la píldora de visita: Sí, Parcial o No).",
-            "Arriba aparecen las <strong>alertas que tu regional te envió</strong>: léelas y márcalas como vistas.",
+            "Todos tus avisos están en <strong>Seguimiento › Avisos</strong>: ahí los lees, ves las personas de cada aviso y corriges lo devuelto.",
             "Usa las ventanas <strong>Todos / Por Apertura / Por Requerimiento</strong>: al elegir una, todo lo de abajo se filtra por ese motivo y los conteos se recalculan.",
             "Cada persona lleva su <strong>etiqueta de motivo</strong>: «Nueva Apertura» o «Requerimiento».",
             "Recorre las pestañas: <strong>Incumplimientos, Por vencer, Por visitar, Controles sin cerrar y En refuerzo</strong>; toca una persona para abrir su expediente."
@@ -10605,9 +10680,9 @@
         ];
         if (key === "regional") return [
           { t: "El Panel de tu región", ic: "chart", pasos: [
-            "Abre <strong>Seguimiento › Panel</strong>: las alertas de tu región vienen <strong>agrupadas por local</strong>, igual que en Mi control, con la tarjeta de cada local y su píldora de visita.",
+            "Abre <strong>Seguimiento › Panel</strong>: el trabajo de tu región viene <strong>agrupadas por local</strong>, igual que en Mi control, con la tarjeta de cada local y su píldora de visita.",
             "Las ventanas <strong>Todos / Por Apertura / Por Requerimiento</strong> filtran todo el Panel y los conteos se recalculan sobre ese corte.",
-            "Pestañas: <strong>Alertas, Incumplimientos, Por vencer, Controles sin cerrar, En refuerzo y Resumen</strong>.",
+            "Pestañas: <strong>Incumplimientos, Por vencer, Controles sin cerrar, En refuerzo y Resumen</strong>.",
             "En <strong>Resumen</strong> ves personas en ruta, incumplimientos, por vencer (7 días), controles abiertos y el embudo por etapas de la ruta: días 0–5, 6–30, 31–60, 61–80 y 81–90."
           ]},
           { t: "Validación: tú validas o devuelves", ic: "checkCircle", pasos: [
@@ -10620,7 +10695,7 @@
           { t: "Controles y Formadores", ic: "trending", pasos: [
             "En <strong>Controles</strong> revisas las notas y los controles por distrito: cada persona pertenece a un solo distrito, el de su local.",
             "En <strong>Formadores</strong> ves el cumplimiento de cada formador y su cierre mensual.",
-            "Desde Formadores puedes <strong>enviar una alerta a un formador</strong>: queda registrada y le aparece al frente de su Mi control, sin llamadas."
+            "Los avisos se envían desde <strong>Seguimiento › Avisos</strong>, a tu cobertura o a una persona de tu cobertura."
           ]},
           { t: "Personas y cierre de proceso", ic: "users", pasos: [
             "En <strong>Personas</strong> consultas el expediente completo de cualquier persona de tu región: ruta de 90 días, evaluaciones, visitas y controles.",
@@ -10631,7 +10706,7 @@
         if (key === "jesus") return [
           { t: "Tu Panel regional de Líderes y Zonales", ic: "chart", pasos: [
             "Abre <strong>Seguimiento › Panel</strong>: el control regional de <strong>Líderes y Zonales</strong>, agrupado por local, con las ventanas <strong>Todos / Por Apertura / Por Requerimiento</strong> y la etiqueta de motivo en cada persona.",
-            "Pestañas: <strong>Alertas, Incumplimientos, Por vencer, Controles sin cerrar, En refuerzo y Resumen</strong> (personas en ruta, por vencer a 7 días, controles abiertos y embudo por etapas).",
+            "Pestañas: <strong>Incumplimientos, Por vencer, Controles sin cerrar, En refuerzo y Resumen</strong> (personas en ruta, por vencer a 7 días, controles abiertos y embudo por etapas).",
             "En <strong>Controles</strong> y <strong>Formadores</strong> revisas notas, controles y cumplimiento de tu categoría."
           ]},
           { t: "Validación de Líderes y Zonales", ic: "checkCircle", pasos: [
@@ -10641,7 +10716,7 @@
           ]},
           { t: "También eres formador: tu Mi control", ic: "users", pasos: [
             "Tu <strong>Mi control</strong> es el de formador de Líderes y Zonales: tu gente agrupada por local, tus pestañas de incumplimientos, por vencer, por visitar, controles y refuerzo, y tu cumplimiento global del mes.",
-            "No figuras como formador controlado en Formadores ni recibes alertas a ti mismo: tu control es el regional.",
+            "No figuras como formador controlado en Formadores tus avisos están en Seguimiento › Avisos: tu control es el regional.",
             "En <strong>Personas</strong> consultas el expediente de tu gente: ruta de 90 días, evaluaciones por compuerta, visitas y controles."
           ]},
           MAN_CAP_NOTA,
@@ -10650,7 +10725,7 @@
         ];
         if (key === "admin") return [
           { t: "Seguimiento completo de la región", ic: "chart", pasos: [
-            "El <strong>Panel</strong> muestra <strong>todas las categorías</strong> (Trabajadores Operativos, Líderes y Zonales), agrupado por local, con las ventanas <strong>Todos / Por Apertura / Por Requerimiento</strong>, la etiqueta de motivo y las pestañas de alertas, incumplimientos, por vencer, controles, refuerzo y resumen.",
+            "El <strong>Panel</strong> muestra <strong>todas las categorías</strong> (Trabajadores Operativos, Líderes y Zonales), agrupado por local, con las ventanas <strong>Todos / Por Apertura / Por Requerimiento</strong>, la etiqueta de motivo y las pestañas de incumplimientos, por vencer, controles, refuerzo y resumen.",
             "En <strong>Resultados</strong> (grupo Administración) están las tres pestañas con los indicadores regionales calculados: distritos, formadores y resultados.",
             "En <strong>Controles</strong> y <strong>Formadores</strong> revisas notas, controles y cumplimiento de toda la región; el historial nunca se borra, porque alimenta Resultados."
           ]},
@@ -10779,7 +10854,7 @@
       var PV_ROLES = [
         { key: "formador", titulo: "Formador de campo", desc: "Su Mi control, sus Personas y su Registro rápido de Seguimiento, con las personas reales de su distrito.", who: "Como lo ven los formadores de tienda con distrito asignado." },
         { key: "dia5", titulo: "Formador en Valco", desc: "Solo los pendientes de la evaluación del día 5 de toda la región y el Registro rápido limitado a esa compuerta.", who: "La vista de Nayeli Medranda y Joseph Vera." },
-        { key: "regional", titulo: "Regional de Trabajadores Operativos", desc: "El Panel regional con sus alertas, la Validación de las evaluaciones de su región, Controles, Formadores y las Personas de Trabajadores Operativos.", who: "La vista de Jelexi Merchán en Seguimiento." },
+        { key: "regional", titulo: "Regional de Trabajadores Operativos", desc: "El Panel regional, sus Avisos, la Validación de las evaluaciones de su región, Controles, Formadores y las Personas de Trabajadores Operativos.", who: "La vista de Jelexi Merchán en Seguimiento." },
         { key: "jesus", titulo: "Regional + formador de Líderes y Zonales", desc: "La vista combinada: control regional de Líderes y Zonales con su Validación y, a la vez, Mi control, Personas y Registro rápido como formador de esas categorías.", who: "La vista de Jesús Menoscal." },
         { key: "reclutamiento", titulo: "Reclutamiento y Selección", desc: "El tablero del equipo sin la Guía para el Formador, sin Seguimiento y sin Administración.", who: "La vista de Ivanny Cevallos, Jennifer Bajana y Daniela Ponce." },
         { key: "general", titulo: "Miembro general del equipo", desc: "La vista de un integrante sin roles especiales: su planificación, la Guía y los recursos del equipo.", who: "Lo que ve cualquier miembro del equipo sin asignaciones de Seguimiento." }
@@ -10935,7 +11010,8 @@
            vuelve; el aviso de error (seg.error) solo se levanta
            cuando aún no hay NADA cargado. Los temporizadores se
            apagan al cerrar sesión (teardownLive resetea seg). */
-        function sub(coll, fn, consulta){
+        function sub(coll, fn, consulta, clave){
+          clave = clave || coll;
           var delay = 5000;
           function arm(){
             var ref = db.collection(coll); if (consulta) ref = consulta(ref);
@@ -10948,8 +11024,8 @@
               console.error(err);
               try { un(); } catch(e) {}
               if (!seg.loaded) { seg.error = true; after(); }
-              if (seg.retryTimers[coll]) clearTimeout(seg.retryTimers[coll]);
-              seg.retryTimers[coll] = setTimeout(function(){
+              if (seg.retryTimers[clave]) clearTimeout(seg.retryTimers[clave]);
+              seg.retryTimers[clave] = setTimeout(function(){
                 if (!seg.started || !boardStarted) return;
                 arm();
               }, delay);
@@ -10993,16 +11069,18 @@
         sub("seg_aperturas", function(a){ seg.aperturas = a; seg.aperturasLoaded = true; segSincronizarT18(); });
         sub("seg_controles", function(a){ seg.controles = a.sort(function(x, y){ return String(y.created_at || y.fecha || "") < String(x.created_at || x.fecha || "") ? -1 : 1; }); });
         if (segHasMacro()) sub("seg_notas", function(a){ seg.notas = a; });
-        /* v26, causa raíz: las reglas solo dejan leer a un formador
-           las alertas con para_uid propio y Firestore no usa las
-           reglas como filtro; pedir la colección entera rechazaba
-           TODA la escucha en su sesión real (en «Ver como» se veía
-           porque la sesión real era la del administrador). Admin,
-           regionales y director sí pueden leer todas. */
-        var alertasUid = currentUser && currentUser.uid;
-        var alertasTodas = isAdmin() || isDirector() || alertasUid === SEG_JELEXI_UID || alertasUid === SEG_JESUS_UID;
-        sub("seg_alertas", function(a){ seg.alertas = a.sort(function(x, y){ return String(y.created_at || "") < String(x.created_at || "") ? -1 : 1; }); },
-          alertasTodas ? null : function(q){ return q.where("para_uid", "==", alertasUid); });
+        /* v31 Avisos (leccion v26): administracion lee todos; cada
+           quien mas pide SOLO los suyos (destinatario_uid propio) y,
+           aparte, los que envio (autor_uid propio), que es lo que
+           las reglas le dejan leer. El director no escucha avisos. */
+        if (!isDirector() && currentUser) {
+          var avisosUid = currentUser.uid;
+          var ordenAvisos = function(a){ return a.sort(function(x, y){ return String(y.created_at || "") < String(x.created_at || "") ? -1 : 1; }); };
+          sub("seg_avisos", function(a){ seg.avisos = ordenAvisos(a); },
+            isAdmin() ? null : function(q){ return q.where("destinatario_uid", "==", avisosUid); });
+          if (!isAdmin()) sub("seg_avisos", function(a){ seg.avisosEnviados = ordenAvisos(a); },
+            function(q){ return q.where("autor_uid", "==", avisosUid); }, "seg_avisos_enviados");
+        }
       }
 
       /* ---------- Piezas comunes de las vistas ---------- */
@@ -11130,7 +11208,7 @@
         return ovSelectHTML(lbl, attr, tabs, activa);
       }
       function segListaAlertas(list, clicable){
-        if (!list.length) return '<p class="sgx-note">Nada por aquí: no hay alertas en este criterio.</p>';
+        if (!list.length) return '<p class="sgx-note">Nada por aquí: no hay pendientes en este criterio.</p>';
         return '<div class="sgx-list">' + list.map(function(a){ return segAlertaRow(a, clicable); }).join("") + "</div>";
       }
       /* Agrupado por local (Idea C), compartido por Mi control, el
@@ -11173,7 +11251,7 @@
         return grupos;
       }
       function segListaAlertasPorLocal(list, clicable, unidad){
-        if (!list.length) return '<p class="sgx-note">Nada por aquí: no hay alertas en este criterio.</p>';
+        if (!list.length) return '<p class="sgx-note">Nada por aquí: no hay pendientes en este criterio.</p>';
         if (segDiaFiltro) {
           return '<div class="sgx-list">' + segOrdenDiaDesc(list, function(a){ return a.persona; }).map(function(a){
             var p = a.persona;
@@ -11192,7 +11270,7 @@
           var personas = {}, plist = [];
           g.items.forEach(function(a){ if (!personas[a.persona.id]) { personas[a.persona.id] = true; plist.push(a.persona); } });
           var nPer = plist.length;
-          var detalle = nPer + (nPer === 1 ? " persona en ruta" : " personas en ruta") + (g.items.length !== nPer ? " · " + g.items.length + " " + (unidad || "avisos") : "");
+          var detalle = nPer + (nPer === 1 ? " persona en ruta" : " personas en ruta") + (g.items.length !== nPer ? " · " + g.items.length + " " + (unidad || "pendientes") : "");
           /* Marca de visita de la cabecera, calculada igual que en
              Personas: Sí si todas las personas del local registran
              la visita de hoy como realizada, No si ninguna y
@@ -11416,6 +11494,143 @@
         });
       }
 
+
+      /* ---------- Vista: Avisos (bandeja central) ---------- */
+      function segAvisoCardHTML(a, conPara){
+        var e = segAvisoEstado(a), mio = currentUser && a.destinatario_uid === currentUser.uid;
+        var tipos = { carga_personal: "Personal nuevo", manual: "Aviso", devolucion: "Evaluación devuelta" };
+        var pill = (a.recibido ? '<span class="sgx-pill ok">RECIBIDO</span>' : '<span class="sgx-pill warn">SIN RECIBIR</span>')
+          + (e === "resuelto" ? ' <span class="sgx-pill mut">RESUELTO</span>'
+            : e === "corregir" ? ' <span class="sgx-pill bad">POR CORREGIR</span>'
+            : e === "tarea" ? ' <span class="sgx-pill bad">NOTA PENDIENTE</span>' : "");
+        var ids = a.persona_ids || [];
+        var h = '<div class="sgx-card' + (segAvisoPendiente(a) ? " sgx-aviso-pend" : "") + '" data-seg-aviso="' + esc(a.id) + '">'
+          + '<span class="sgx-sub" style="font-weight:800">' + esc(tipos[a.tipo] || "Aviso") + " · " + fmtShort(a.fecha) + "</span> " + pill
+          + '<h3 style="font-size:15.5px;margin:.35rem 0 .25rem">' + esc(a.titulo || "") + "</h3>"
+          + '<p style="font-size:14px;line-height:1.5;margin:0">' + esc(a.texto || "") + "</p>"
+          + '<span class="sgx-sub" style="display:block;margin-top:.4rem">De: ' + esc(a.autor_nombre || "Seguimiento")
+          + (conPara ? " · Para: " + esc(a.destinatario_nombre || (segUsuario(a.destinatario_uid) || {}).nombre || "") : "")
+          + (a.recibido && a.recibido_at ? " · Recibido el " + fmtShort(String(a.recibido_at).slice(0, 10)) : "") + "</span>"
+          + '<div class="sgx-avactions">';
+        if (e === "corregir" && mio) h += '<button type="button" class="sgx-avbtn principal" data-seg-av-corregir="' + esc(a.persona_id) + "|" + Number(a.filtro) + '">Corregir</button>';
+        if (ids.length) h += '<button type="button" class="sgx-avbtn" data-seg-av-personas="' + esc(a.id) + '">'
+          + (segAvisoFiltro === a.id ? "Ocultar personas" : "Ver " + (ids.length === 1 ? "la persona" : "las " + ids.length + " personas")) + "</button>";
+        if (mio && !a.recibido && !a._derivada) h += '<button type="button" class="sgx-avbtn principal" data-seg-av-recibido="' + esc(a.id) + '">Recibido</button>';
+        h += "</div>";
+        if (segAvisoFiltro === a.id && ids.length) {
+          var gente = ids.map(segPersonaById).filter(Boolean)
+            .sort(function(x, y){ return String(x.nombre).localeCompare(String(y.nombre), "es"); });
+          h += '<div style="margin-top:.8rem"><p class="sgx-sub" style="font-weight:800">Mostrando solo '
+            + (gente.length === 1 ? "la persona" : "las " + gente.length + " personas") + ' de este aviso.</p>'
+            + '<div class="sgx-avactions" style="margin:.4rem 0 .7rem"><button type="button" class="sgx-avbtn" data-seg-av-quitar="1">Quitar filtro</button></div>'
+            + '<div class="sgx-list" data-seg-av-lista="1">' + gente.map(function(p){ return segPersonaRowHTML(p, false, true); }).join("") + "</div></div>";
+        }
+        return h + "</div>";
+      }
+
+      /* Confirmaciones por envio: quien ya toco Recibido y quien
+         falta. El remitente lo ve de lo que mando (su escucha
+         autor_uid propio) y administracion de todo. */
+      function segConfirmacionesHTML(list){
+        var grupos = {}, orden = [];
+        list.forEach(function(a){
+          var k = a.envio_id || a.id;
+          if (!grupos[k]) { grupos[k] = []; orden.push(k); }
+          grupos[k].push(a);
+        });
+        if (!orden.length) return "";
+        var h = '<div class="sgx-card" data-seg-confirmaciones="1"><h3 style="font-size:15px">Confirmaciones</h3>';
+        orden.forEach(function(k){
+          var g = grupos[k], si = g.filter(function(a){ return a.recibido; }), no = g.filter(function(a){ return !a.recibido; });
+          function nombres(x){ return x.map(function(a){ return a.destinatario_nombre || (segUsuario(a.destinatario_uid) || {}).nombre || ""; }).join(", "); }
+          h += '<p style="font-size:13.5px;line-height:1.55;margin:.55rem 0 0"><b>' + esc(g[0].envio_titulo || g[0].titulo || "Aviso") + "</b> · "
+            + si.length + " de " + g.length + " recibidos"
+            + (si.length ? '<br>Recibieron: ' + esc(nombres(si)) : "")
+            + (no.length ? '<br>Faltan: ' + esc(nombres(no)) : "") + "</p>";
+        });
+        return h + "</div>";
+      }
+      function renderSegAvisos(main){
+        var r = segRole();
+        if (!r || r === "director") { segSinAcceso(main); return; }
+        if (!seg.loaded) { segCargando(main, "Avisos", "bell"); return; }
+        var mios = segAvisosMios(), visibles = segAvisosVisibles();
+        var pend = mios.filter(segAvisoPendiente).length;
+        var sinLeer = mios.filter(function(a){ return !a.recibido && segAvisoEstado(a) !== "resuelto"; }).length;
+        var dests = segDestinatariosMios();
+        var h = segHead("Avisos", "bell", "Todos los avisos de Seguimiento están aquí: personal nuevo, avisos de tu equipo y evaluaciones devueltas.");
+        h += '<div class="sgx-card"><div class="sgx-kpirow">'
+          + '<span class="k"><span>Pendientes para ti</span><b>' + pend + '</b></span>'
+          + '<span class="k"><span>Sin recibir</span><b>' + sinLeer + "</b></span>"
+          + (isAdmin() ? '<span class="k"><span>Avisos en total</span><b>' + visibles.length + "</b></span>" : "")
+          + "</div>";
+        if (dests.length && !segAvisoForm) h += '<div class="sgx-avactions"><button type="button" class="sgx-avbtn principal" id="segAvNuevo">Nuevo aviso</button></div>';
+        h += "</div>";
+        if (dests.length && segAvisoForm) {
+          h += '<div class="sgx-card"><h3 style="font-size:15px">Nuevo aviso</h3>'
+            + '<p class="sgx-sub">Tu cobertura: ' + esc(dests.map(function(u){ return u.nombre; }).join(", ")) + '.</p>'
+            + '<div class="sgx-form"><div class="full"><label class="flabel" for="segAvDestino">Para</label><select class="input" id="segAvDestino" style="min-height:48px">'
+            + '<option value="todos">' + (isAdmin() ? "Todos" : "Todos los de mi cobertura") + " (" + dests.length + ")</option>"
+            + dests.map(function(u){ return '<option value="' + esc(u.uid) + '">' + esc(u.nombre) + " · " + esc(u.rol) + "</option>"; }).join("")
+            + '</select></div>'
+            + '<div class="full"><label class="flabel" for="segAvTitulo">Título</label><input class="input" id="segAvTitulo" type="text" maxlength="120" style="min-height:48px" placeholder="En una línea…"></div>'
+            + '<div class="full"><label class="flabel" for="segAvTexto">Aviso</label><textarea class="input" id="segAvTexto" rows="3" maxlength="600" placeholder="Qué necesitas que se haga…"></textarea></div></div>'
+            + '<div class="sgx-avactions"><button type="button" class="sgx-avbtn principal" id="segAvEnviar">Enviar aviso</button>'
+            + '<button type="button" class="sgx-avbtn" id="segAvCancelar">Cancelar</button></div></div>';
+        }
+        h += segConfirmacionesHTML(isAdmin() ? visibles : seg.avisosEnviados);
+        if (!visibles.length) h += '<p class="sgx-note">No tienes avisos por ahora.</p>';
+        visibles.forEach(function(a){ h += segAvisoCardHTML(a, isAdmin()); });
+        if (!isAdmin() && seg.avisosEnviados.length) {
+          h += '<h3 style="font-family:var(--font-display);font-size:15px;margin:1.2rem 0 .6rem">Enviados por ti</h3>';
+          segAvisoOrden(seg.avisosEnviados).forEach(function(a){ h += segAvisoCardHTML(a, true); });
+        }
+        main.innerHTML = h + "</section>";
+        var nuevo = $("segAvNuevo"); if (nuevo) nuevo.addEventListener("click", function(){ segAvisoForm = true; render(); });
+        var cancelar = $("segAvCancelar"); if (cancelar) cancelar.addEventListener("click", function(){ segAvisoForm = false; render(); });
+        var enviar = $("segAvEnviar");
+        if (enviar) enviar.addEventListener("click", function(){
+          var titulo = $("segAvTitulo").value.trim(), texto = $("segAvTexto").value.trim(), destino = $("segAvDestino").value;
+          if (!titulo || !texto) { toast("Escribe el título y el aviso.", true); return; }
+          var quienes = destino === "todos" ? dests : dests.filter(function(u){ return u.uid === destino; });
+          if (!quienes.length) { toast("Esa persona no está en tu cobertura.", true); return; }
+          if (!requireDb()) return;
+          enviar.disabled = true;
+          var envio = segEnvioId();
+          Promise.all(quienes.map(function(u){ return db.collection("seg_avisos").add(segAvisoDoc("manual", u, titulo, texto, { envio_id: envio })); }))
+            .then(function(){ segAvisoForm = false; toast(quienes.length === 1 ? "Aviso enviado." : "Aviso enviado a " + quienes.length + " personas."); render(); })
+            .catch(function(err){ enviar.disabled = false; writeError(err); });
+        });
+        main.querySelectorAll("[data-seg-av-personas]").forEach(function(b){
+          b.addEventListener("click", function(){
+            var id = b.getAttribute("data-seg-av-personas");
+            segAvisoFiltro = segAvisoFiltro === id ? "" : id; render();
+          });
+        });
+        main.querySelectorAll("[data-seg-av-quitar]").forEach(function(b){
+          b.addEventListener("click", function(){ segAvisoFiltro = ""; render(); });
+        });
+        main.querySelectorAll("[data-seg-av-recibido]").forEach(function(b){
+          b.addEventListener("click", function(){
+            if (!requireDb()) return;
+            /* Recibido es expreso: abrir la pantalla no confirma. */
+            db.collection("seg_avisos").doc(b.getAttribute("data-seg-av-recibido"))
+              .update({ recibido: true, recibido_at: new Date().toISOString(),
+                recibido_por_uid: currentUser.uid, recibido_por_nombre: myCanonicalName() })
+              .then(function(){ toast("Recibido. Gracias."); render(); }).catch(writeError);
+          });
+        });
+        main.querySelectorAll("[data-seg-av-corregir]").forEach(function(b){
+          b.addEventListener("click", function(){
+            var partes = b.getAttribute("data-seg-av-corregir").split("|"), p = segPersonaById(partes[0]);
+            if (!p) return;
+            segReg = { cedula: p.cedula, personaId: p.id, filtro: Number(partes[1]) || 0, nota: 0, novedad: "no", prioridad: "media", buscado: true };
+            view = "segregistro"; render();
+          });
+        });
+        segBindExpedientes(main);
+      }
+
       function renderSegPanel(main, modo){
         if (modo === "macro" && !segHasMacro()) { segSinAcceso(main); return; }
         if (modo === "micro" && !segHasMicro()) { segSinAcceso(main); return; }
@@ -11429,21 +11644,6 @@
             ? "Tu día a día con Líderes y Zonales: visitas, notas y controles."
             : "Tu control de campo: tus pendientes con tu gente.");
           h += segFiltrosRutaHTML();
-          var sinVer = segAlertasInicio();
-          if (sinVer.length) {
-            h += '<div class="sgx-alertbox"><h3>Alertas del regional para ti</h3><div class="sgx-list">';
-            sinVer.forEach(function(a){
-              var pDev = a.persona_id ? segPersonaById(a.persona_id) : null;
-              var evDev = pDev && a.filtro ? segEvalOf(pDev, Number(a.filtro)) : null;
-              var corregible = !!(pDev && pDev.estado === "en_ruta" && evDev && evDev.validacion === "devuelto");
-              h += '<div class="sgx-row"><span class="sgx-main"><span class="sgx-name" style="font-size:14px">' + esc(a.mensaje) + '</span><span class="sgx-sub">Criterio: ' + esc(a.criterio || "general") + " · " + fmtShort(a.fecha) + '</span><span class="b-author">Enviada por <b>' + esc(a.remitente || "") + '</b></span></span>'
-                + '<span style="display:flex;flex-direction:column;gap:.35rem;flex:none">'
-                + (corregible ? '<button type="button" class="chip" data-seg-corregir="' + esc(pDev.id) + "|" + Number(a.filtro) + '">Corregir</button>' : "")
-                + (a._derivada ? "" : '<button type="button" class="chip" data-seg-vista="' + esc(a.id) + '">Marcar como vista</button>')
-                + "</span></div>";
-            });
-            h += "</div></div>";
-          }
           var pu = segMyPuesto();
           if (pu) {
             var cs = segCumplimientoSemana(pu, mondayOfISO(TODAY));
@@ -11481,19 +11681,19 @@
           h += segTabsHTML(tabsM, segMicroTab, "data-seg-mtab");
           if (segMicroTab === "porvisitar") h += segPorVisitarHTML(gente);
           else if (segMicroTab === "controles") h += segListaAlertasPorLocal(alertas.filter(function(a){ return a.tipo === "controles"; }), clicable, "controles");
-          else h += segListaAlertasPorLocal(alertas.filter(function(a){ return a.tipo === segMicroTab; }), clicable, "avisos");
+          else h += segListaAlertasPorLocal(alertas.filter(function(a){ return a.tipo === segMicroTab; }), clicable, "pendientes");
         } else {
           var catsLbl = canSeeAll() ? "todas las categorías" : segCats().map(function(c){ return SEG_CATS[c] + "s"; }).join(" y ");
-          h += segHead("Panel", "chart", "Alertas de la región (" + catsLbl + "): vencidas, por vencer y en refuerzo.");
+          h += segHead("Panel", "chart", "El trabajo de la región (" + catsLbl + "): vencidas, por vencer y en refuerzo.");
           h += segFiltrosRutaHTML();
           var tabsP = [
             { id: "resumen", label: "Resumen" },
-            { id: "alertas", label: "Alertas", n: alertas.length },
             { id: "incumpl", label: "Incumplimientos", n: alertas.filter(function(a){ return a.tipo === "incumpl"; }).length },
             { id: "porvencer", label: "Por vencer", n: alertas.filter(function(a){ return a.tipo === "porvencer"; }).length },
             { id: "controles", label: "Controles sin cerrar", n: alertas.filter(function(a){ return a.tipo === "controles"; }).length },
             { id: "refuerzo", label: "En refuerzo", n: alertas.filter(function(a){ return a.tipo === "refuerzo"; }).length }
           ];
+          if (segPanelTab === "alertas") segPanelTab = "resumen";
           h += segTabsHTML(tabsP, segPanelTab, "data-seg-ptab");
           if (segPanelTab === "resumen") {
             var bandas = [[0, 5, "Días 0–5 · Escuela inicial"], [6, 30, "Días 6–30 · Primer mes"], [31, 60, "Días 31–60 · Segundo mes"], [61, 80, "Días 61–80 · Última revisión"], [81, 90, "Días 81–90 · Cierre"]];
@@ -11509,27 +11709,12 @@
             });
             h += "</div>";
             h += segAperturasHTML(seg.aperturas, isAdmin(), true);
-          } else if (segPanelTab === "alertas") h += segListaAlertasPorLocal(alertas, clicable, "avisos");
-          else if (segPanelTab === "controles") h += segListaAlertasPorLocal(alertas.filter(function(a){ return a.tipo === "controles"; }), clicable, "controles");
-          else h += segListaAlertasPorLocal(alertas.filter(function(a){ return a.tipo === segPanelTab; }), clicable, "avisos");
+          } else if (segPanelTab === "controles") h += segListaAlertasPorLocal(alertas.filter(function(a){ return a.tipo === "controles"; }), clicable, "controles");
+          else h += segListaAlertasPorLocal(alertas.filter(function(a){ return a.tipo === segPanelTab; }), clicable, "pendientes");
         }
         main.innerHTML = h + "</section>";
         bindOvSelect(main, "data-seg-ptab", function(v){ segPanelTab = v; render(); });
         bindOvSelect(main, "data-seg-mtab", function(v){ segMicroTab = v; render(); });
-        main.querySelectorAll("[data-seg-vista]").forEach(function(b){
-          b.addEventListener("click", function(){
-            if (!requireDb()) return;
-            var _aid=b.getAttribute("data-seg-vista"); db.collection("seg_alertas").doc(_aid).update({ vista: true }).then(function(){ render(); toast("Alerta marcada como vista.", false, function(){ db.collection("seg_alertas").doc(_aid).update({ vista:false }).then(function(){ toast("Alerta restaurada."); render(); }).catch(writeError); }); }).catch(writeError);
-          });
-        });
-        main.querySelectorAll("[data-seg-corregir]").forEach(function(b){
-          b.addEventListener("click", function(){
-            var partes = b.getAttribute("data-seg-corregir").split("|"), p = segPersonaById(partes[0]);
-            if (!p) return;
-            segReg = { cedula: p.cedula, personaId: p.id, filtro: Number(partes[1]) || 0, nota: 0, novedad: "no", prioridad: "media", buscado: true };
-            view = "segregistro"; render();
-          });
-        });
         segBindMotivoSeg(main);
         segBindAperturas(main);
         segBindExpedientes(main);
@@ -11903,16 +12088,22 @@
         };
         db.collection("seg_evaluaciones").doc(docId).update(upd).then(function(){
           if (tipo !== "devuelto") { render(); toast("Evaluación validada: salió de la cola y quedó en el Historial.", false, function(){ db.collection("seg_evaluaciones").doc(docId).update({ validacion:"", validacion_obs:"", validado_por_uid:"", validado_por_nombre:"", validacion_fecha:"" }).then(function(){ toast("Validación deshecha."); render(); }).catch(writeError); }); return; }
-          var pu = null;
-          segPuestos().forEach(function(x){ if (x.uid === ev.autor_uid) pu = x; });
-          var msg = "Evaluación devuelta: " + p.nombre + " · " + segEvalNombre(Number(ev.filtro)) + " (nota " + ev.nota + " de 5). Observación del regional: " + obs + " Corrígela en Registro rápido: al guardar, vuelve a la cola de validación.";
-          return db.collection("seg_alertas").add({
-            formador_id: pu ? pu.id : "", formador_uid: ev.autor_uid || "", para_uid: ev.autor_uid || "",
-            remitente: myCanonicalName(), criterio: "validacion", mensaje: msg,
-            persona_id: p.id, filtro: Number(ev.filtro) || 0,
-            mes: TODAY.slice(0, 7), fecha: TODAY, vista: false, created_at: new Date().toISOString()
-          }).then(function(){
-            toast("Evaluación devuelta: el formador recibió la alerta en su Mi control para corregirla.");
+          /* v31: el aviso de la devolucion va a seg_avisos (bandeja
+             central), para quien debe corregirla: el autor de la
+             evaluacion; sin autor, quien cubre esa compuerta. */
+          var uids = [];
+          if (ev.autor_uid && segUsuario(ev.autor_uid)) uids = [ev.autor_uid];
+          else segPuestos().forEach(function(x){ if (segDevueltaParaPuesto(x, p, ev) && uids.indexOf(x.uid) === -1) uids.push(x.uid); });
+          var f = Number(ev.filtro) || 0;
+          var txt = p.nombre + " · " + segLocalEtiqueta(segLocalDe(p)) + " · " + segEvalNombre(f)
+            + " (día " + f + ", nota " + ev.nota + " de 5). Observación: " + obs;
+          var envioDev = segEnvioId();
+          return Promise.all(uids.map(function(uid){
+            return db.collection("seg_avisos").add(segAvisoDoc("devolucion", segUsuario(uid) || { uid: uid },
+              "Evaluación devuelta", txt,
+              { persona_ids: [p.id], persona_id: p.id, filtro: f, criterio: "validacion", envio_id: envioDev }));
+          })).then(function(){
+            toast("Evaluación devuelta: el aviso quedó en Avisos para quien debe corregirla.");
             render();
           });
         }).catch(writeError);
@@ -12104,22 +12295,6 @@
             + fila("Controles resueltos", tm.controles.pct, tm.controles.r + " de " + tm.controles.c + " creados en el mes")
             + fila("Resultado de su gente", tm.resultado.pct, tm.resultado.a + " aprobados de " + tm.resultado.t + " evaluados");
         }
-        /* Alertas registradas al formador. Jesús no es destino de
-           alertas (él es el regional de Líderes y Zonales) y nadie se
-           envía alertas a sí mismo. */
-        var sus = seg.alertas.filter(function(a){ return a.formador_id === pu.id || a.formador_uid === pu.uid; });
-        if (sus.length) {
-          h += '<p class="sgx-sub" style="margin-top:.6rem"><b>Alertas enviadas:</b></p>';
-          sus.slice(0, 5).forEach(function(a){
-            h += '<p class="sgx-sub">· ' + esc(a.mensaje) + ' <span class="sgx-pill ' + (a.vista ? "ok" : "warn") + '">' + (a.vista ? "VISTA" : "SIN VER") + "</span> <span>" + fmtShort(a.fecha) + " · " + esc(a.remitente || "") + "</span></p>";
-          });
-        }
-        if (!isDirector() && pu.uid !== SEG_JESUS_UID && (!currentUser || pu.uid !== currentUser.uid)) {
-          h += '<div class="sgx-form" style="margin-top:.7rem;margin-bottom:0"><div><label class="flabel">Enviar alerta · criterio</label><select class="input" id="segAlCrit-' + esc(pu.id) + '"><option value="visitas">Visitas</option><option value="evaluaciones">Evaluaciones</option><option value="controles">Controles</option><option value="resultado">Resultado de su gente</option><option value="general">General</option></select></div>'
-            + '<div><label class="flabel">Mensaje</label><input class="input" id="segAlMsg-' + esc(pu.id) + '" type="text" placeholder="Tienes que cumplir en…"></div>'
-            + '<div style="display:flex;align-items:flex-end"><button type="button" class="btn-save" data-seg-send="' + esc(pu.id) + '">Enviar alerta</button></div></div>'
-            + '<p class="sgx-sub">La alerta queda registrada y le llega al frente de su Mi control.</p>';
-        }
         h += "</div>";
         return h;
       }
@@ -12129,7 +12304,7 @@
         var grupos = segFormGrupos();
         if (!grupos.length) { segSinAcceso(main); return; }
         if (!segFormTab || !grupos.some(function(g){ return g.key === segFormTab; })) segFormTab = grupos[0].key;
-        var h = segHead("Formadores", "trending", "Cumplimiento de visitas por semana, cierre del mes y alertas de cada formador.");
+        var h = segHead("Formadores", "trending", "Cumplimiento de visitas por semana y cierre del mes de cada formador.");
         h += '<div style="display:flex;gap:.6rem;flex-wrap:wrap;align-items:flex-end;margin-bottom:1rem"><div class="seg-view" role="group" aria-label="Período">'
           + '<button type="button" data-seg-per="semana" class="' + (segFormPeriodo === "semana" ? "on" : "") + '">Semana actual</button>'
           + '<button type="button" data-seg-per="mes" class="' + (segFormPeriodo === "mes" ? "on" : "") + '">Cierre del mes</button></div>'
@@ -12153,21 +12328,6 @@
         main.querySelectorAll("[data-seg-per]").forEach(function(b){ b.addEventListener("click", function(){ segFormPeriodo = b.getAttribute("data-seg-per"); render(); }); });
         var mesIn = $("segFormMes");
         if (mesIn) mesIn.addEventListener("change", function(){ if (mesIn.value) { segFormMes = mesIn.value; render(); } });
-        main.querySelectorAll("[data-seg-send]").forEach(function(b){
-          b.addEventListener("click", function(){
-            var pid = b.getAttribute("data-seg-send");
-            var pu = segPuestoById(pid);
-            var msg = ($("segAlMsg-" + pid) ? $("segAlMsg-" + pid).value.trim() : "");
-            var crit = ($("segAlCrit-" + pid) ? $("segAlCrit-" + pid).value : "general");
-            if (!pu) return;
-            if (!msg) { toast("Escribe el mensaje de la alerta.", true); return; }
-            if (!requireDb()) return;
-            db.collection("seg_alertas").add({
-              formador_id: pu.id, formador_uid: pu.uid, para_uid: pu.uid, remitente: myCanonicalName(), criterio: crit, mensaje: msg,
-              mes: TODAY.slice(0, 7), fecha: TODAY, vista: false, created_at: new Date().toISOString()
-            }).then(function(){ toast("Alerta registrada: le llegará a su Mi control."); render(); }).catch(writeError);
-          });
-        });
       }
 
       /* ---------- Vista: Cierre de proceso ---------- */
@@ -12917,6 +13077,7 @@
         else if (view === "gastos") renderGastos(main);
         else if (view === "descargar") renderDescargar(main);
         else if (view === "feedback") renderFeedback(main);
+        else if (view === "segavisos") renderSegAvisos(main);
         else if (view === "segmi") renderSegPanel(main, "micro");
         else if (view === "segpanel") renderSegPanel(main, "macro");
         else if (view === "segpersonas") renderSegPersonas(main);
@@ -13353,7 +13514,8 @@
               : it.id === "repositorio" ? (view === "reporte" && reportSubTab === "repositorio")
               : it.id === "reporte" ? (view === "reporte" && reportSubTab !== "repositorio")
               : view === it.id;
-            var gdnBadge = (it.id === "mensajes" && typeof msgUnreadTotal === "function" && msgUnreadTotal()) ? '<span class="gdn-badge">' + msgUnreadTotal() + "</span>" : "";
+            var gdnBadgeN = it.id === "mensajes" && typeof msgUnreadTotal === "function" ? msgUnreadTotal() : it.id === "segavisos" && typeof segAvisosPendientesCount === "function" ? segAvisosPendientesCount() : 0;
+            var gdnBadge = gdnBadgeN ? '<span class="gdn-badge">' + gdnBadgeN + "</span>" : "";
             h += '<button type="button" class="gdn-item' + (active ? " active" : "") + '" data-drawer="' + it.id + '">' + icon(it.ic, 20, 2) + esc(it.label) + gdnBadge + "</button>";
           });
         });
