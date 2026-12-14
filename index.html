@@ -2024,6 +2024,12 @@
       .sgx-tl-main span{display:block;color:var(--dim);font-weight:600;font-size:12px}
       .sgx-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.8rem;margin-bottom:1rem}
       .sgx-form .full{grid-column:1/-1}
+      .sgx-apcounts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;margin:.6rem 0 .9rem}
+      .sgx-apcounts .k{background:#fff;border:1px solid var(--border);border-radius:12px;padding:.6rem;text-align:center}
+      .sgx-apcounts b{display:block;font-size:1.35rem;line-height:1.1}
+      .sgx-apcounts span{font-size:11.5px;font-weight:700;color:#52525b}
+      .sgx-apbtn{min-height:48px;padding:.6rem 1rem;border-radius:999px;font-weight:800;background:#fff;box-shadow:inset 0 0 0 1px var(--border)}
+      .sgx-apactions{display:flex;gap:.5rem;flex-wrap:wrap;padding:.6rem .9rem .9rem}
       .sgx-card{background:#fff;border:1px solid var(--border);border-radius:14px;padding:.9rem 1rem;margin-bottom:1rem}
       .sgx-card h3{margin:0 0 .35rem;font-family:var(--font-display);font-size:16px;font-weight:800}
       .sgx-card p.desc{margin:0 0 .7rem;font-size:12.5px;font-weight:600;color:var(--dim);line-height:1.5}
@@ -5249,6 +5255,7 @@
                 state.topics = arr;
               }
               liveOk("temas", snap);
+              try { segSincronizarT18(); } catch (e) {}
               render();
             }, function(err){ liveDown("temas", err); });
           }
@@ -6335,7 +6342,7 @@
         {id:'t11', kicker:'COMUNICADO', titulo:'Marcadas en visitas', resumen:'Marca tu llegada y tu salida en cada visita: es tu respaldo y el del equipo.'},
         {id:'t13', kicker:'COMUNICADO', titulo:'Reporte de llegada por seguridad', resumen:'Al llegar a cada local, repórtalo de inmediato. Tu seguridad es lo primero.'},
         {id:'t14', kicker:'COMUNICADO', titulo:'Ruta del personal nuevo: 90 días', resumen:'Cuatro compuertas: días 5, 30, 60 y 80. Así acompañamos a cada persona nueva.'},
-        {id:'t18', kicker:'COMUNICADO', titulo:'Locales próximos a aperturar', resumen:'28 locales en camino: consulta la implantación y la fecha tentativa de cada uno.'}
+        {id:'t18', kicker:'COMUNICADO', titulo:'Locales próximos a aperturar', resumen:'Consulta la implantación y la fecha tentativa de cada local en camino.'}
       ];
       var inicioCarTimer = null;
       var inicioCarResume = null;
@@ -9917,7 +9924,7 @@
         retryTimers: {},
         config: { min_nota: 70, control_uid: "" },
         locales: [], formadores: [], scopes: [], personas: [], evals: {},
-        visitas: [], controles: [], notas: [], alertas: [] };
+        visitas: [], controles: [], notas: [], alertas: [], aperturas: [], aperturasLoaded: false };
       var segPanelTab = "resumen", segMicroTab = "incumpl";
       var segCtrlDistrito = "todos", segCtrlVista = "lista", segPerQuery = "", segNotasQuery = "";
       var segFormTab = null, segFormPeriodo = "semana", segFormMes = TODAY.slice(0, 7);
@@ -10980,6 +10987,10 @@
         sub("seg_personas", function(a){ seg.personas = a.sort(function(x, y){ return String(x.nombre || "").localeCompare(String(y.nombre || ""), "es"); }); });
         sub("seg_evaluaciones", function(a){ var m = {}; a.forEach(function(ev){ m[ev.persona_id + "_" + ev.filtro] = ev; }); seg.evals = m; });
         sub("seg_visitas", function(a){ seg.visitas = a; });
+        /* v30 Aperturas: las reglas dejan leer seg_aperturas completa
+           a todo el equipo y al director, asi que la escucha entera
+           no se rechaza en ninguna sesion real (leccion v26). */
+        sub("seg_aperturas", function(a){ seg.aperturas = a; seg.aperturasLoaded = true; segSincronizarT18(); });
         sub("seg_controles", function(a){ seg.controles = a.sort(function(x, y){ return String(y.created_at || y.fecha || "") < String(x.created_at || x.fecha || "") ? -1 : 1; }); });
         if (segHasMacro()) sub("seg_notas", function(a){ seg.notas = a; });
         /* v26, causa raíz: las reglas solo dejan leer a un formador
@@ -11209,6 +11220,202 @@
         });
         return h;
       }
+
+      /* ---------- v30 Aperturas: recien aperturados y ya visitados ----------
+         Fuente unica seg_aperturas (codigo o nulo, nombre, implantacion,
+         apertura_tentativa, distrito, orden). El comunicado t18 se genera
+         desde ahi (solo proximos); visitado sale solo de seg_visitas.
+         Si el codigo ya esta en seg_locales, su distrito manda en pantalla. */
+      function segAperturaLocal(a){
+        if (!a || !a.codigo) return null;
+        return segLocalById(String(a.codigo)) || seg.locales.filter(function(l){ return String(l.codigo) === String(a.codigo); })[0] || null;
+      }
+      function segAperturaDistrito(a){
+        var l = segAperturaLocal(a);
+        return Number(l ? l.distrito : a.distrito) || 0;
+      }
+      function segFormadorDistrito(d){
+        var f = null;
+        seg.formadores.forEach(function(x){ if (!f && Number(x.distrito) === Number(d) && x.tipo !== "registro") f = x; });
+        return f;
+      }
+      function segAperturaVisitas(a){
+        var l = segAperturaLocal(a);
+        return seg.visitas.filter(function(v){
+          if (!v.realizada || !v.fecha) return false;
+          if (v.apertura_id && v.apertura_id === a.id) return true;
+          if (!a.codigo) return false;
+          return String(v.local_id) === String(a.codigo) || (l && String(v.local_id) === String(l.id));
+        }).sort(function(x, y){ return x.fecha < y.fecha ? -1 : x.fecha > y.fecha ? 1 : 0; });
+      }
+      function segAperturaEstado(a){
+        var ap = a.apertura_tentativa || "";
+        var vs = segAperturaVisitas(a);
+        var desde = vs.filter(function(v){ return v.fecha >= ap; });
+        var dias = ap ? diffDaysISO(ap, TODAY) : 0;
+        if (!ap || TODAY < ap) return { tipo: "proximo", dias: dias, previa: vs[0] || null };
+        if (desde.length) return { tipo: "visitado", dias: dias, visita: desde[0], ultima: desde[desde.length - 1] };
+        return { tipo: "sinvisita", dias: dias, previa: vs[0] || null };
+      }
+      /* Recien = 30 dias: el visitado sale pasado ese plazo; el sin
+         visita registrada no desaparece hasta tener visita. */
+      function segAperturasVisibles(list){
+        var items = (list || seg.aperturas).map(function(a){ return { a: a, e: segAperturaEstado(a) }; })
+          .filter(function(x){ return !(x.e.tipo === "visitado" && x.e.dias > 30); });
+        var sin = items.filter(function(x){ return x.e.tipo === "sinvisita"; })
+          .sort(function(x, y){ return y.e.dias - x.e.dias || (Number(x.a.orden)||0) - (Number(y.a.orden)||0); });
+        var prox = items.filter(function(x){ return x.e.tipo === "proximo"; })
+          .sort(function(x, y){ return x.a.apertura_tentativa < y.a.apertura_tentativa ? -1 : x.a.apertura_tentativa > y.a.apertura_tentativa ? 1 : (Number(x.a.orden)||0) - (Number(y.a.orden)||0); });
+        var vis = items.filter(function(x){ return x.e.tipo === "visitado"; })
+          .sort(function(x, y){ return x.a.apertura_tentativa > y.a.apertura_tentativa ? -1 : 1; });
+        return { sin: sin, prox: prox, vis: vis, todos: sin.concat(prox, vis) };
+      }
+      function segAperturaLineaT18(a){
+        return "Local " + (a.codigo || "por definir") + " — " + a.nombre
+          + " · Fecha de apertura tentativa: " + fmtShort(a.apertura_tentativa)
+          + " · Implantación: " + fmtShort(a.implantacion);
+      }
+      function segT18Texto(list){
+        return (list || seg.aperturas).filter(function(a){ return a.apertura_tentativa > TODAY; })
+          .sort(function(x, y){ return x.apertura_tentativa < y.apertura_tentativa ? -1 : x.apertura_tentativa > y.apertura_tentativa ? 1 : (Number(x.orden)||0) - (Number(y.orden)||0); })
+          .map(segAperturaLineaT18).join("\n");
+      }
+      var segT18Ultimo = null;
+      /* Una sola verdad: si el comunicado difiere de seg_aperturas (lista
+         editada o fechas que ya pasaron), la sesion administradora real
+         lo regenera. Nadie poda a mano; el equipo no ve datos viejos en
+         cuanto un administrador abre la app. */
+      function segSincronizarT18(list){
+        if (!db || !isAdmin() || pvActive || !seg.aperturasLoaded) return Promise.resolve(false);
+        var t = (state.topics || []).filter(function(x){ return x.id === "t18"; })[0];
+        if (!t) return Promise.resolve(false);
+        var texto = segT18Texto(list);
+        if (texto === t.detail || texto === segT18Ultimo) return Promise.resolve(false);
+        segT18Ultimo = texto;
+        return db.collection("temas").doc("t18").update({ detail: texto }).then(function(){ return true; })
+          .catch(function(e){ segT18Ultimo = null; console.error(e); return false; });
+      }
+      function segAperturaOrg(a){
+        if (!a.codigo || typeof ORG_LOCALES === "undefined") return "";
+        var L = null;
+        (ORG_LOCALES || []).forEach(function(x){ if (!L && String(x[0]) === String(a.codigo)) L = x; });
+        if (!L) return "";
+        var partes = [];
+        if (L[2]) partes.push("Distrital: " + L[2]);
+        if (L[3]) partes.push("Zonal: " + L[3]);
+        return partes.join(" · ");
+      }
+      function segAperturaPersonas(a){
+        var l = segAperturaLocal(a);
+        if (!l) return 0;
+        return seg.personas.filter(function(p){ return String(p.local_id) === String(l.id); }).length;
+      }
+      function segAperturaCardHTML(x, puedeVisitar){
+        var a = x.a, e = x.e, d = segAperturaDistrito(a), f = d ? segFormadorDistrito(d) : null;
+        var pill = e.tipo === "visitado" ? '<span class="sgx-pill ok">Visitado</span>'
+          : e.tipo === "sinvisita" ? '<span class="sgx-pill bad">Sin visita registrada</span>'
+          : '<span class="sgx-pill mut">Próximo</span>';
+        var detalle = (d ? "Distrito " + d : "Sin distrito asignado") + (f ? " · " + f.nombre : "");
+        var h = '<div class="sgx-loccard" data-seg-apertura="' + esc(a.id) + '" data-seg-apertura-estado="' + e.tipo + '">'
+          + '<div class="sgx-lochead"><span class="org-code sgx-loccode"><small>LOCAL</small>' + esc(a.codigo || "Por definir") + "</span>"
+          + '<span class="sgx-locinfo"><span class="sgx-locname">' + esc(a.nombre) + '</span>'
+          + '<span class="sgx-sub">' + esc(detalle) + "</span>"
+          + '<span class="sgx-sub">Implantación ' + fmtShort(a.implantacion) + " · Apertura tentativa " + fmtShort(a.apertura_tentativa) + "</span>";
+        if (e.tipo === "proximo") h += '<span class="sgx-sub">' + (e.dias === -1 ? "Falta 1 día" : "Faltan " + Math.abs(e.dias) + " días") + "</span>";
+        else if (e.tipo === "sinvisita") h += '<span class="sgx-sub"><b>Recién aperturado · sin visita registrada.</b> ' + (e.dias === 0 ? "Apertura tentativa hoy." : e.dias === 1 ? "Aperturó hace 1 día (tentativo)." : "Aperturó hace " + e.dias + " días (tentativo).") + "</span>";
+        else h += '<span class="sgx-sub"><b>Visitado el ' + fmtShort(e.visita.fecha) + "</b> por " + esc(e.visita.autor_nombre || "") + (e.ultima.fecha !== e.visita.fecha ? " · Última visita " + fmtShort(e.ultima.fecha) : "") + "</span>";
+        if (e.previa && e.tipo !== "visitado") h += '<span class="sgx-sub" style="font-size:11.5px">Visita previa a la apertura: ' + fmtShort(e.previa.fecha) + "</span>";
+        var org = segAperturaOrg(a);
+        if (org) h += '<span class="sgx-sub" style="font-size:11.5px">' + esc(org) + "</span>";
+        h += "</span>" + pill + "</div>";
+        var acciones = "";
+        if (puedeVisitar && e.tipo === "sinvisita" && !segAperturaPersonas(a))
+          acciones += '<button type="button" class="sgx-apbtn" data-seg-ap-visita="' + esc(a.id) + '">Registrar visita de hoy</button>';
+        if (isAdmin() && !pvActive)
+          acciones += '<button type="button" class="sgx-apbtn" data-seg-ap-editar="' + esc(a.id) + '">Editar</button>';
+        if (acciones) h += '<div class="sgx-apactions">' + acciones + "</div>";
+        return h + "</div>";
+      }
+      function segAperturasHTML(list, puedeVisitar, conAdmin){
+        var v = segAperturasVisibles(list);
+        if (!v.todos.length && !conAdmin) return "";
+        var h = '<div class="sgx-card" data-seg-aperturas><h3>Aperturas</h3>'
+          + '<p class="sgx-sub">Fechas tentativas. «Sin visita registrada» es lo que consta en la app.</p>'
+          + '<div class="sgx-apcounts">'
+          + '<span class="k"><b>' + v.prox.length + "</b><span>Próximos</span></span>"
+          + '<span class="k"><b>' + v.sin.length + "</b><span>Sin visita registrada</span></span>"
+          + '<span class="k"><b>' + v.vis.length + "</b><span>Visitados</span></span></div>";
+        if (conAdmin && isAdmin() && !pvActive) h += '<div class="sgx-apactions" style="padding:0 0 .9rem"><button type="button" class="sgx-apbtn" data-seg-ap-nueva>Agregar apertura</button></div>';
+        h += v.todos.map(function(x){ return segAperturaCardHTML(x, puedeVisitar); }).join("");
+        if (!v.todos.length) h += '<p class="sgx-note">No hay aperturas en la lista.</p>';
+        return h + "</div>";
+      }
+      function segMiDistrito(){
+        var pu = segMyPuesto();
+        if (!pu || pu.virtual || pu.tipo === "registro") return 0;
+        if (Number(pu.distrito)) return Number(pu.distrito);
+        var s = segScopesOf(pu).filter(function(x){ return x.territorio === "distrito" && Number(x.distrito); })[0];
+        return s ? Number(s.distrito) : 0;
+      }
+      function segRegistrarVisitaApertura(id){
+        var a = seg.aperturas.filter(function(x){ return x.id === id; })[0];
+        if (!a || !requireDb()) return;
+        db.collection("seg_visitas").add({
+          persona_id: "", cedula: "", local_id: a.codigo ? String(a.codigo) : "", apertura_id: a.id,
+          fecha: TODAY, realizada: true, autor_uid: currentUser.uid, autor_nombre: myCanonicalName(),
+          created_at: new Date().toISOString()
+        }).then(function(){ toast("Visita de hoy registrada."); render(); }).catch(writeError);
+      }
+      function segOpenAperturaModal(id){
+        if (!isAdmin() || pvActive) return;
+        var a = id ? seg.aperturas.filter(function(x){ return x.id === id; })[0] : null;
+        var h = '<form class="form" id="apForm" style="padding:0 1.25rem 1.25rem">'
+          + '<div><label class="flabel" for="apCodigo">Código (vacío si está por definir)</label><input class="input" id="apCodigo" inputmode="numeric" value="' + esc(a && a.codigo || "") + '"></div>'
+          + '<div><label class="flabel" for="apNombre">Nombre *</label><input class="input" id="apNombre" value="' + esc(a && a.nombre || "") + '"></div>'
+          + '<div><label class="flabel" for="apImplantacion">Implantación *</label><input class="input" id="apImplantacion" type="date" value="' + esc(a && a.implantacion || "") + '"></div>'
+          + '<div><label class="flabel" for="apApertura">Apertura tentativa *</label><input class="input" id="apApertura" type="date" value="' + esc(a && a.apertura_tentativa || "") + '"></div>'
+          + '<div><label class="flabel" for="apDistrito">Distrito de Formación</label><select class="input" id="apDistrito">'
+          + [0,1,2,3,4].map(function(d){ return '<option value="' + d + '"' + ((a ? segAperturaDistrito(a) : 0) === d ? " selected" : "") + ">" + (d ? "Distrito " + d : "Sin distrito asignado") + "</option>"; }).join("")
+          + '</select></div><p class="form-error" id="formError"></p>'
+          + '<div class="form-actions"><button type="submit" class="btn-save">Guardar apertura</button></div>'
+          + (a ? deleteBlockHTML() : "") + "</form>";
+        openModal(a ? "Editar apertura" : "Nueva apertura", h);
+        document.getElementById("apForm").addEventListener("submit", function(ev){
+          ev.preventDefault();
+          var nombre = document.getElementById("apNombre").value.trim();
+          var imp = document.getElementById("apImplantacion").value, ap = document.getElementById("apApertura").value;
+          var cod = document.getElementById("apCodigo").value.trim() || null;
+          if (!nombre || !imp || !ap) { formError("Completa nombre, implantación y apertura tentativa."); return; }
+          if (!requireDb()) return;
+          var datos = { codigo: cod, nombre: nombre, implantacion: imp, apertura_tentativa: ap,
+            distrito: Number(document.getElementById("apDistrito").value) || 0,
+            orden: a ? (Number(a.orden) || 0) : seg.aperturas.reduce(function(m, x){ return Math.max(m, Number(x.orden) || 0); }, -1) + 1 };
+          var docId = a ? a.id : (cod || "por-definir-" + segSlug(nombre));
+          var lista = seg.aperturas.filter(function(x){ return x.id !== docId; }).concat([Object.assign({ id: docId }, datos)]);
+          db.collection("seg_aperturas").doc(docId).set(datos)
+            .then(function(){ segT18Ultimo = null; return segSincronizarT18(lista); })
+            .then(function(){ closeModal(); toast("Apertura guardada."); render(); }).catch(writeError);
+        });
+        if (a) bindDelete(function(){
+          if (!requireDb()) return;
+          var lista = seg.aperturas.filter(function(x){ return x.id !== a.id; });
+          db.collection("seg_aperturas").doc(a.id).delete()
+            .then(function(){ segT18Ultimo = null; return segSincronizarT18(lista); })
+            .then(function(){ closeModal(); toast("Apertura eliminada."); render(); }).catch(writeError);
+        });
+      }
+      function segBindAperturas(root){
+        root.querySelectorAll("[data-seg-ap-visita]").forEach(function(b){
+          b.addEventListener("click", function(){ segRegistrarVisitaApertura(b.getAttribute("data-seg-ap-visita")); });
+        });
+        root.querySelectorAll("[data-seg-ap-editar]").forEach(function(b){
+          b.addEventListener("click", function(){ segOpenAperturaModal(b.getAttribute("data-seg-ap-editar")); });
+        });
+        root.querySelectorAll("[data-seg-ap-nueva]").forEach(function(b){
+          b.addEventListener("click", function(){ segOpenAperturaModal(null); });
+        });
+      }
+
       function renderSegPanel(main, modo){
         if (modo === "macro" && !segHasMacro()) { segSinAcceso(main); return; }
         if (modo === "micro" && !segHasMicro()) { segSinAcceso(main); return; }
@@ -11261,6 +11468,8 @@
           } else {
             h += '<div class="sgx-err">Todavía no tienes un puesto de formador asignado: un administrador lo crea en Administración › Locales y asignaciones.</div>';
           }
+          var miDistrito = segMiDistrito();
+          if (miDistrito) h += segAperturasHTML(seg.aperturas.filter(function(a){ return segAperturaDistrito(a) === miDistrito; }), true, false);
           var tabsM = [
             { id: "incumpl", label: "Incumplimientos", n: alertas.filter(function(a){ return a.tipo === "incumpl"; }).length },
             { id: "porvencer", label: "Por vencer", n: alertas.filter(function(a){ return a.tipo === "porvencer"; }).length },
@@ -11299,6 +11508,7 @@
               h += '<div class="sgx-sub" style="display:flex;justify-content:space-between;font-size:13px;padding:.3rem 0;border-bottom:1px solid var(--border)"><span>' + b[2] + "</span><b>" + n + "</b></div>";
             });
             h += "</div>";
+            h += segAperturasHTML(seg.aperturas, isAdmin(), true);
           } else if (segPanelTab === "alertas") h += segListaAlertasPorLocal(alertas, clicable, "avisos");
           else if (segPanelTab === "controles") h += segListaAlertasPorLocal(alertas.filter(function(a){ return a.tipo === "controles"; }), clicable, "controles");
           else h += segListaAlertasPorLocal(alertas.filter(function(a){ return a.tipo === segPanelTab; }), clicable, "avisos");
@@ -11321,6 +11531,7 @@
           });
         });
         segBindMotivoSeg(main);
+        segBindAperturas(main);
         segBindExpedientes(main);
       }
       /* Por visitar: las personas de los locales que Semana planificó
@@ -11665,6 +11876,7 @@
           });
         });
         segBindMotivoSeg(main);
+        segBindAperturas(main);
         segBindExpedientes(main);
       }
       /* Guardar la validación de UNA evaluación: marca el documento

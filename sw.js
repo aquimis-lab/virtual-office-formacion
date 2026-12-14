@@ -69,7 +69,7 @@
      los datos en vivo siempre vienen de la red. */
 "use strict";
 
-var CACHE_NAME = "formacion-pwa-v29";
+var CACHE_NAME = "formacion-pwa-v30";
 var CORE_ASSETS = [
   "./",
   "./index.html",
