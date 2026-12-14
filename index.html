@@ -1694,6 +1694,13 @@
       .gs-estado.pend{background:#FCE9B8;color:var(--amber-ink)}
       .gs-estado.liq{background:var(--pastel-mint);color:var(--green-ink)}
       button.gs-estado{border:0;cursor:pointer;font-family:inherit}
+      /* Concepto múltiple (v29): casillas grandes de tocar. */
+      .gs-conceptos{display:flex;flex-wrap:wrap;gap:.5rem}
+      .gs-conc-chip{display:inline-flex;align-items:center;gap:.45rem;min-height:48px;padding:.55rem .85rem;border:1.5px solid var(--border);border-radius:999px;background:#fff;font-weight:800;font-size:14px;cursor:pointer}
+      .gs-conc-chip input{width:20px;height:20px;margin:0;accent-color:var(--accent);flex-shrink:0}
+      .gs-conc-chip:has(input:checked){background:var(--accent-soft);border-color:var(--accent);color:var(--accent-ink)}
+      .gs-conc-chip:has(input:disabled){cursor:default;opacity:.75}
+      .gs-conc-hint{font-size:12.5px;color:var(--dim);font-weight:700;margin:.15rem 0 .5rem}
 
       /* ---------- Descargar la app ---------- */
       .dl-wrap{max-width:34rem;margin:0 auto;text-align:center;padding-top:.4rem}
@@ -13311,6 +13318,32 @@
         "Otro": ["Otro gasto"]
       };
       function gastoConceptos(cat){ return (GASTO_CONCEPTOS_POR_CAT[cat] || GASTO_CONCEPTOS_POR_CAT["Otro"]).slice(); }
+      /* Selección múltiple de concepto (v29), modelo seguro: el
+         campo «concepto» sigue siendo TEXTO, como siempre — uno
+         solo («Taxi») o varios unidos con « + » («Bus + Tricimoto»),
+         un solo monto por gasto. Así todo lo que ya lo lee (lista,
+         historial, CSV y la mini Sofi, que imprime el texto) muestra
+         todos los conceptos sin cambios, los gastos viejos quedan
+         intactos y las reglas no validan este campo. Ningún concepto
+         de las listas lleva « + », así que al editar se separan sin
+         ambigüedad; un concepto guardado fuera de la lista se
+         conserva como casilla propia. */
+      function gastoConceptosDe(txt){
+        return String(txt || "").split(" + ").map(function(x){ return x.trim(); }).filter(function(x, i, a){ return x && a.indexOf(x) === i; });
+      }
+      function gastoConceptosHTML(cat, elegidos, dis){
+        var list = gastoConceptos(cat);
+        (elegidos || []).forEach(function(c){ if (list.indexOf(c) === -1) list.push(c); });
+        return list.map(function(c){
+          return '<label class="gs-conc-chip"><input type="checkbox" name="gsConcepto" value="' + esc(c) + '"'
+            + ((elegidos || []).indexOf(c) !== -1 ? " checked" : "") + (dis || "") + '><span>' + esc(c) + "</span></label>";
+        }).join("");
+      }
+      function gastoConceptosElegidos(){
+        var out = [], boxes = document.querySelectorAll('#gsConceptos input[name="gsConcepto"]:checked');
+        for (var i = 0; i < boxes.length; i++) out.push(boxes[i].value);
+        return out;
+      }
       var gastosFilterMember = null;
       /* Mes elegido en Gastos (v28): null = todavía sin elegir,
          "todos" o "AAAA-MM". La fecha del gasto se guarda como
@@ -13562,17 +13595,13 @@
         var dis = lockForMember ? " disabled" : "";
         var disEstado = estadoLocked ? " disabled" : "";
         var catOpts = GASTO_CATS.map(function(cat){ return '<option value="' + esc(cat) + '"' + (initialCat === cat ? " selected" : "") + ">" + esc(cat) + "</option>"; }).join("");
-        var savedConcepto = g ? (g.concepto || "") : "";
-        var concList = gastoConceptos(initialCat);
-        var concSel = concList[0];
-        if (g && savedConcepto) {
-          if (concList.indexOf(savedConcepto) === -1) concList.push(savedConcepto);
-          concSel = savedConcepto;
-        }
-        var concOpts = concList.map(function(c){ return '<option value="' + esc(c) + '"' + (concSel === c ? " selected" : "") + ">" + esc(c) + "</option>"; }).join("");
+        /* Nuevo: ninguna casilla marcada, para que tocar «Bus» no
+           arrastre un «Taxi» que nadie eligió. Editar: marcadas las
+           que el gasto ya trae, una o varias. */
+        var concElegidos = g ? gastoConceptosDe(g.concepto) : [];
         var body = '<form class="form" id="gsForm">'
           + '<div><label class="flabel" for="gsCat">Categoría *</label><select class="input" id="gsCat"' + dis + '>' + catOpts + "</select></div>"
-          + '<div><label class="flabel" for="gsConcepto">Concepto *</label><select class="input" id="gsConcepto"' + dis + '>' + concOpts + "</select></div>"
+          + '<div><label class="flabel" id="gsConceptoLbl">Concepto *</label><p class="gs-conc-hint">Puedes elegir uno o varios.</p><div class="gs-conceptos" id="gsConceptos" role="group" aria-labelledby="gsConceptoLbl">' + gastoConceptosHTML(initialCat, concElegidos, dis) + "</div></div>"
           + '<div class="form-2"><div><label class="flabel" for="gsMonto">Monto ($) *</label><input class="input" id="gsMonto" type="text" inputmode="decimal" autocomplete="off" value="' + (g ? String(Number(g.monto) || "").replace(".", ",") : "") + '" placeholder="0,30"' + dis + '></div>'
           + '<div><label class="flabel" for="gsFecha">Fecha *</label><input class="input" id="gsFecha" type="date" value="' + esc(g ? g.fecha || TODAY : TODAY) + '"' + dis + '></div></div>'
           + '<div><label class="flabel" for="gsLocales">Locales visitados</label><textarea class="input" id="gsLocales" rows="2" placeholder="Ej.: 507 - Samanes V, 189 - Alborada 6"' + dis + '>' + esc(g ? g.locales || "" : "") + '</textarea></div>'
@@ -13584,11 +13613,11 @@
           + (g && isAdmin() ? deleteBlockHTML() : "");
         openModal(g ? "Editar gasto" : "Nuevo gasto", body);
         var catSelect = document.getElementById("gsCat");
-        var concSelect = document.getElementById("gsConcepto");
+        var concBox = document.getElementById("gsConceptos");
         catSelect.addEventListener("change", function(){
-          var list = gastoConceptos(catSelect.value);
-          concSelect.innerHTML = list.map(function(c){ return '<option value="' + esc(c) + '">' + esc(c) + "</option>"; }).join("");
-          concSelect.value = list[0];
+          /* Otra categoría, otros conceptos: la selección anterior
+             ya no aplica y se limpia entera. */
+          concBox.innerHTML = gastoConceptosHTML(catSelect.value, [], "");
         });
         var montoInput = document.getElementById("gsMonto");
         montoInput.addEventListener("input", function(){
@@ -13620,10 +13649,10 @@
             }).catch(function(err){ writeError(err); btnL.disabled = false; btnL.textContent = "Guardar gasto"; });
             return;
           }
-          var concepto = document.getElementById("gsConcepto").value;
+          var concepto = gastoConceptosElegidos().join(" + ");
           var monto = parseMonto(document.getElementById("gsMonto").value);
           var fecha = document.getElementById("gsFecha").value;
-          if (!concepto) { formError("Elige el concepto del gasto."); return; }
+          if (!concepto) { formError("Elige al menos un concepto del gasto."); return; }
           if (!(monto > 0)) { formError("Escribe un monto mayor que cero."); return; }
           if (!fecha) { formError("Elige la fecha del gasto."); return; }
           if (!requireDb()) return;
