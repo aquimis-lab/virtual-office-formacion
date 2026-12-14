@@ -8301,7 +8301,7 @@
           ] }
         ];
         var segItems = segNavItems();
-        if (segItems.length) groups.push({ label: "Seguimiento", items: segItems });
+        if (segItems.length) groups.push({ label: segRole() ? "Seguimiento" : "Avisos", items: segItems });
         groups.push({ label: "Control", items: [
           { id: "panel", label: "Panel de la oficina", ic: "chart" },
           { id: "segresultados", label: "Resultados", ic: "target" }
@@ -8347,7 +8347,7 @@
            «Control de seguimiento» y los formadores; el resto del
            equipo no la ve. Los botones cambian por rol. */
         var segItems = segNavItems();
-        if (segItems.length) groups.push({ label: "Seguimiento", items: segItems });
+        if (segItems.length) groups.push({ label: segRole() ? "Seguimiento" : "Avisos", items: segItems });
         /* «Recursos»: consulta y referencia. El Repositorio de
            novedades pasa aquí desde Administración y, como antes,
            solo lo ven los administradores. */
@@ -9923,7 +9923,7 @@
       var segMotivoFiltro = "";   /* "" | "apertura" | "requerimiento" — corte superior por motivo (solo presentación) */
       var segDiaFiltro = 0;       /* 0 | 5 | 30 | 60 | 80 | 81 (Crítico) — tramo de días en tienda (solo presentación) */
       var segReg = { cedula: "", personaId: null, filtro: 0, nota: 0, novedad: "no", prioridad: "media", buscado: false };
-      var segAvisoFiltro = "", segAvisoForm = false;
+      var segAvisoFiltro = "", segAvisoForm = false, segAvisoTab = "avisos";
 
       /* ---------- Roles y categorías ---------- */
       function segIsJesus(){ return !!currentUser && currentUser.uid === SEG_JESUS_UID; }
@@ -10564,7 +10564,7 @@
       /* ---------- Navegación del apartado ---------- */
       function segNavItems(){
         var r = segRole();
-        if (!r) return [];
+        if (!r) return (currentProfile && !isDirector()) ? [{ id: "segavisos", label: "Avisos", ic: "bell" }] : [];
         var items = [];
         if (r !== "director") items.push({ id: "segavisos", label: "Avisos", ic: "bell" });
         if (segHasMicro()) items.push({ id: "segmi", label: "Mi control", ic: "checkCircle" });
@@ -10580,7 +10580,7 @@
         return items;
       }
       function segViewTitle(v){
-        return { segavisos: "Seguimiento · Avisos", segmi: "Seguimiento · Mi control", segpanel: "Seguimiento · Panel", segpersonas: "Seguimiento · Personas",
+        return { segavisos: "Avisos", segmi: "Seguimiento · Mi control", segpanel: "Seguimiento · Panel", segpersonas: "Seguimiento · Personas",
           segregistro: "Seguimiento · Registro rápido", segcontroles: "Seguimiento · Controles", segformadores: "Seguimiento · Formadores",
           segvalidacion: "Seguimiento · Validación",
           segcierre: "Seguimiento · Cierre de proceso", seglocales: "Locales y asignaciones", segresultados: "Resultados" }[v] || "";
@@ -11550,15 +11550,71 @@
         });
         return h + "</div>";
       }
+
+      /* Recordatorios: derivados EN VIVO de actividades, sin
+         coleccion nueva que se desincronice. Reunion = titulo con
+         «reunion» y «Hora: HH:MM» en el detalle (formato real de la
+         semana 14-20 dic y del estandar de planificacion); visitas,
+         recorridos y entregas sin reunion no entran. Al subir,
+         mover o eliminar la tarjeta, el recordatorio se mueve o
+         desaparece solo. Una tarjeta por participante: se agrupa
+         por dia+hora+titulo, sin duplicados. */
+      function segRecordatorios(){
+        var mio = myMemberOrden(), grupos = {}, orden = [];
+        (state.activities || []).forEach(function(a){
+          if (!a.date || a.date < TODAY) return;
+          if (!isAdmin() && a.member_id !== mio) return;
+          var m = String(a.detail || "").match(/Hora:\s*(\d{1,2}:\d{2})/i);
+          if (!m || normName(a.title).indexOf("reunion") === -1) return;
+          var k = a.date + "|" + m[1] + "|" + normName(a.title);
+          if (!grupos[k]) { grupos[k] = { id: k, date: a.date, hora: m[1], title: a.title, place: a.place || "", detail: a.detail || "", miembros: [] }; orden.push(k); }
+          if (grupos[k].miembros.indexOf(a.member_id) === -1) grupos[k].miembros.push(a.member_id);
+        });
+        return orden.map(function(k){ return grupos[k]; })
+          .sort(function(x, y){ return (x.date + x.hora) < (y.date + y.hora) ? -1 : 1; });
+      }
+      function segAvisoTabsHTML(conAvisos){
+        if (!conAvisos) return "";
+        return '<div class="sgx-avactions" style="margin:0 0 1rem" role="group" aria-label="Avisos y recordatorios">'
+          + [["avisos", "Avisos"], ["recordatorios", "Recordatorios"]].map(function(t){
+              return '<button type="button" class="sgx-avbtn' + (segAvisoTab === t[0] ? " principal" : "") + '" data-seg-av-tab="' + t[0] + '" aria-pressed="' + (segAvisoTab === t[0]) + '">' + t[1] + "</button>";
+            }).join("") + "</div>";
+      }
+      function segBindAvisoTabs(main){
+        main.querySelectorAll("[data-seg-av-tab]").forEach(function(b){
+          b.addEventListener("click", function(){ segAvisoTab = b.getAttribute("data-seg-av-tab"); render(); });
+        });
+      }
+      function segRecordatoriosHTML(){
+        var list = segRecordatorios();
+        if (!list.length) return '<p class="sgx-note">No tienes reuniones próximas en la planificación.</p>';
+        return list.map(function(r){
+          var nombres = r.miembros.map(function(o){ var m = memberByOrden(o); return m ? m.name : ""; }).filter(Boolean);
+          var detalle = String(r.detail).split("\n").map(function(x){ return x.replace(/^[•\s]+/, "").trim(); })
+            .filter(function(x){ return x && !/^Hora:/i.test(x) && normName(x) !== normName(r.title); }).join(" · ");
+          return '<div class="sgx-card" data-seg-recordatorio="' + esc(r.id) + '">'
+            + '<span class="sgx-sub" style="font-weight:800">' + (r.date === TODAY ? "Hoy · " : "") + esc(fmtFull(r.date)) + " · " + esc(r.hora) + "</span>"
+            + '<h3 style="font-size:15.5px;margin:.35rem 0 .25rem">' + esc(r.title) + "</h3>"
+            + (detalle ? '<p style="font-size:14px;line-height:1.5;margin:0">' + esc(detalle) + "</p>" : "")
+            + '<span class="sgx-sub" style="display:block;margin-top:.4rem">'
+            + (nombres.length > 1 ? "Participantes: " + esc(nombres.join(", ")) : esc(nombres[0] || ""))
+            + (r.place ? " · " + esc(r.place) : "") + "</span></div>";
+        }).join("");
+      }
       function renderSegAvisos(main){
         var r = segRole();
-        if (!r || r === "director") { segSinAcceso(main); return; }
+        if (r === "director" || !currentProfile) { segSinAcceso(main); return; }
+        if (!r || segAvisoTab === "recordatorios") {
+          main.innerHTML = segHead("Avisos", "bell", "Tus reuniones de la planificación, en orden de cercanía.")
+            + segAvisoTabsHTML(!!r) + segRecordatoriosHTML() + "</section>";
+          segBindAvisoTabs(main); return;
+        }
         if (!seg.loaded) { segCargando(main, "Avisos", "bell"); return; }
         var mios = segAvisosMios(), visibles = segAvisosVisibles();
         var pend = mios.filter(segAvisoPendiente).length;
         var sinLeer = mios.filter(function(a){ return !a.recibido && segAvisoEstado(a) !== "resuelto"; }).length;
         var dests = segDestinatariosMios();
-        var h = segHead("Avisos", "bell", "Todos los avisos de Seguimiento están aquí: personal nuevo, avisos de tu equipo y evaluaciones devueltas.");
+        var h = segHead("Avisos", "bell", "Todos los avisos de Seguimiento están aquí: personal nuevo, avisos de tu equipo y evaluaciones devueltas.") + segAvisoTabsHTML(true);
         h += '<div class="sgx-card"><div class="sgx-kpirow">'
           + '<span class="k"><span>Pendientes para ti</span><b>' + pend + '</b></span>'
           + '<span class="k"><span>Sin recibir</span><b>' + sinLeer + "</b></span>"
@@ -11586,6 +11642,7 @@
           segAvisoOrden(seg.avisosEnviados).forEach(function(a){ h += segAvisoCardHTML(a, true); });
         }
         main.innerHTML = h + "</section>";
+        segBindAvisoTabs(main);
         var nuevo = $("segAvNuevo"); if (nuevo) nuevo.addEventListener("click", function(){ segAvisoForm = true; render(); });
         var cancelar = $("segAvCancelar"); if (cancelar) cancelar.addEventListener("click", function(){ segAvisoForm = false; render(); });
         var enviar = $("segAvEnviar");
@@ -13451,7 +13508,7 @@
           { label: "Operación", items: topItems }
         ];
         var segItemsD = segNavItems();
-        if (segItemsD.length) groups.push({ label: "Seguimiento", items: segItemsD });
+        if (segItemsD.length) groups.push({ label: segRole() ? "Seguimiento" : "Avisos", items: segItemsD });
         /* «Recursos»: consulta y referencia. El Repositorio de
            novedades pasa aquí desde Administración y, como antes,
            solo lo ven los administradores. */
