@@ -10141,7 +10141,7 @@
          del equipo; el Worker lo verifica contra el proyecto
          virtual-office-formacion antes de escribir en Airtable y el
          token de Airtable vive solo como secreto del Worker. */
-      var SEG_PUENTE_AIRTABLE_URL = "";
+      var SEG_PUENTE_AIRTABLE_URL = "https://puente-oficina-airtable.aquimis-lab.workers.dev/aviso";
       function segAvisarPuente(tipo, datos){
         if (!SEG_PUENTE_AIRTABLE_URL) return;
         try {

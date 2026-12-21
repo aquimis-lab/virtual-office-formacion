@@ -78,7 +78,7 @@
      los datos en vivo siempre vienen de la red. */
 "use strict";
 
-var CACHE_NAME = "formacion-pwa-v33";
+var CACHE_NAME = "formacion-pwa-v34";
 var PAGE_URL = "../index.html";
 var CORE_ASSETS = [
   "../",
