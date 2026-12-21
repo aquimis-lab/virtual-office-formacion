@@ -10117,6 +10117,42 @@
         return "Evaluación · Día " + f;
       }
       function segResNota(n){ n = Number(n); return n >= 4 ? "Aprobado" : n === 3 ? "En refuerzo" : "No aprobado"; }
+      /* ---------- v33: notas de compuerta SOBRE 100 (Anthony, 2026-12-20) ----------
+         Desde v33 toda evaluacion NUEVA de las compuertas 5/30/60/80
+         se captura de 0 a 100 y guarda escala:"100". El resultado sale
+         contra el minimo oficial de su compuerta (Dia 5: 70, Dia 30:
+         70, Dia 60: 80, Dia 80: 85): >= minimo Aprobado, de
+         minimo-10 a minimo-1 En refuerzo, menor No aprobado. Las
+         evaluaciones historicas (sin marca escala, nota 1 a 5) NO se
+         convierten ni se tocan: se siguen mostrando "x / 5" con su
+         resultado guardado, via segEscalaDe / segResDe / segNotaTxt. */
+      var SEG_MINIMOS = { 5: 70, 30: 70, 60: 80, 80: 85 };
+      function segEscalaDe(ev){ return ev && String(ev.escala) === "100" ? "100" : "5"; }
+      function segResNota100(n, f){ n = Number(n); var min = SEG_MINIMOS[Number(f)] || 70; return n >= min ? "Aprobado" : n >= min - 10 ? "En refuerzo" : "No aprobado"; }
+      function segResDe(ev){ if (!ev) return ""; return segEscalaDe(ev) === "100" ? segResNota100(ev.nota, ev.filtro) : (ev.resultado || segResNota(ev.nota)); }
+      function segNotaTxt(ev){ return ev ? esc(ev.nota) + (segEscalaDe(ev) === "100" ? "<small>/100</small>" : "<small>/5</small>") : ""; }
+      function segNotaTxtPlano(ev){ return ev ? String(ev.nota) + (segEscalaDe(ev) === "100" ? " de 100" : " de 5") : ""; }
+      /* ---------- v33: puente Oficina -> Airtable (Fase B, APAGADO) ----------
+         La URL queda vacia a proposito: sin el Worker desplegado la
+         app no llama a nada. Cuando el puente exista se escribe aqui
+         su URL y los avisos salen solos: al validarse una evaluacion
+         con escala 100, al registrarse una baja y al darse de alta
+         una persona. El aviso lleva el token de la sesion Firebase
+         del equipo; el Worker lo verifica contra el proyecto
+         virtual-office-formacion antes de escribir en Airtable y el
+         token de Airtable vive solo como secreto del Worker. */
+      var SEG_PUENTE_AIRTABLE_URL = "";
+      function segAvisarPuente(tipo, datos){
+        if (!SEG_PUENTE_AIRTABLE_URL) return;
+        try {
+          if (!currentUser || typeof currentUser.getIdToken !== "function") return;
+          var cuerpo = { tipo: tipo, enviado_en: new Date().toISOString() };
+          Object.keys(datos || {}).forEach(function(k){ cuerpo[k] = datos[k]; });
+          currentUser.getIdToken().then(function(tok){
+            return fetch(SEG_PUENTE_AIRTABLE_URL, { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + tok }, body: JSON.stringify(cuerpo) });
+          }).catch(function(){});
+        } catch (e) {}
+      }
       function segUltimaEval(p){
         var last = null;
         SEG_EVALS.forEach(function(e){ var ev = segEvalOf(p, e.f); if (ev) last = { f: e.f, ev: ev }; });
@@ -10135,13 +10171,13 @@
         var np = segNotaPlataforma(p, f);
         if (np) return Number(np.nota);
         var ev = segEvalOf(p, f);
-        return ev ? Number(ev.nota) * 20 : null;
+        return ev ? (segEscalaDe(ev) === "100" ? Number(ev.nota) : Number(ev.nota) * 20) : null;
       }
       function segResultadoFinal(p){
         var done = 0, bad = false;
         SEG_EVALS.forEach(function(e){
           var ev = segEvalOf(p, e.f);
-          if (ev) { done++; if (ev.resultado === "No aprobado") bad = true; }
+          if (ev) { done++; if (segResDe(ev) === "No aprobado") bad = true; }
         });
         if (done < SEG_EVALS.length) return "En curso";
         return bad ? "Reprobado" : "Aprobado";
@@ -10328,7 +10364,7 @@
         var rT = 0, rA = 0;
         Object.keys(seg.evals).forEach(function(k){
           var ev = seg.evals[k];
-          if (gIds[ev.persona_id] && String(ev.fecha || "").indexOf(mes) === 0) { rT++; if (ev.resultado === "Aprobado") rA++; }
+          if (gIds[ev.persona_id] && String(ev.fecha || "").indexOf(mes) === 0) { rT++; if (segResDe(ev) === "Aprobado") rA++; }
         });
         function pct(h, t){ return t > 0 ? Math.round(h / t * 100) : null; }
         var crit = [pct(vH, vT), pct(eH, eH + eV), pct(cR, cC), pct(rA, rT)].filter(function(x){ return x !== null; });
@@ -10351,8 +10387,8 @@
             else if (!ev && due <= addDaysISO(TODAY, 7)) out.push(base("baja", "porvencer", segEvalNombre(e.f) + " vence el " + fmtShort(due) + "."));
           });
           var ult = segUltimaEval(p);
-          if (ult && ult.ev.resultado === "No aprobado") out.push(base("alta", "incumpl", "Quedó No aprobado en " + segEvalNombre(ult.f) + ": necesita plan de refuerzo."));
-          else if (ult && ult.ev.resultado === "En refuerzo") out.push(base("media", "refuerzo", "Está En refuerzo en " + segEvalNombre(ult.f) + " (nota " + ult.ev.nota + " de 5)."));
+          if (ult && segResDe(ult.ev) === "No aprobado") out.push(base("alta", "incumpl", "Quedó No aprobado en " + segEvalNombre(ult.f) + ": necesita plan de refuerzo."));
+          else if (ult && segResDe(ult.ev) === "En refuerzo") out.push(base("media", "refuerzo", "Está En refuerzo en " + segEvalNombre(ult.f) + " (nota " + segNotaTxtPlano(ult.ev) + ")."));
           seg.notas.forEach(function(n){
             if (n.persona_id !== p.id || Number(n.nota) >= min) return;
             var d = min - Number(n.nota);
@@ -10401,7 +10437,7 @@
             filtro: Number(ev.filtro) || 0, criterio: "validacion",
             fecha: ev.validacion_fecha || ev.fecha || TODAY,
             remitente: ev.validado_por_nombre || "Regional",
-            mensaje: "Evaluación devuelta: " + p.nombre + " · " + segEvalNombre(Number(ev.filtro)) + " (nota " + ev.nota + " de 5)."
+            mensaje: "Evaluación devuelta: " + p.nombre + " · " + segEvalNombre(Number(ev.filtro)) + " (nota " + segNotaTxtPlano(ev) + ")."
               + (ev.validacion_obs ? " Observación del regional: " + ev.validacion_obs : "")
               + " Corrígela en Registro rápido: al guardar, vuelve a la cola de validación." });
         });
@@ -10601,8 +10637,9 @@
          ventanas Todos / Por Apertura / Por Requerimiento y
          etiqueta de motivo, Validación para regionales con
          corrección de devueltas en Registro rápido, la nota solo en
-         Registro rápido con resultado automático (4–5 Aprobado,
-         3 En refuerzo, 1–2 No aprobado), Panel y Mi control
+         Registro rápido con resultado automático sobre 100
+         contra el mínimo de cada compuerta (Día 5 y 30: 70, Día 60:
+         80, Día 80: 85), Panel y Mi control
          agrupados por local, y la sección Mensajes. No lee ni
          escribe datos: es contenido fijo de la página.
          ============================================================ */
@@ -10629,7 +10666,7 @@
       var MAN_CAP_NOTA = { t: "La nota se escribe solo en Registro rápido", ic: "pencil", pasos: [
         "Abre <strong>Seguimiento › Registro rápido</strong> y digita la cédula de la persona; toca <strong>Buscar</strong> y el sistema la reconoce con su local y su día de ruta (día de 90).",
         "Elige la evaluación que toca: <strong>día 5</strong> (antes de ir a la tienda), <strong>primer mes</strong>, <strong>dos meses</strong> o <strong>día 80</strong>.",
-        "Toca la nota, de 1 a 5: <strong>el resultado sale solo</strong> — 4 y 5 Aprobado, 3 En refuerzo, 1 y 2 No aprobado. La nota no se escribe en ningún otro lado.",
+        "Escribe la nota sobre 100: <strong>el resultado sale solo</strong> contra el mínimo de la compuerta (día 5 y día 30: 70, día 60: 80, día 80: 85). La nota no se escribe en ningún otro lado.",
         "Escribe la observación de lo que viste en la evaluación.",
         "Si hubo novedad, márcala: cuenta qué pasó, qué se hizo (el refuerzo) y la prioridad; al guardar, se crea el control.",
         "Toca <strong>Guardar registro</strong>: la nota queda en la compuerta del expediente y la visita de hoy queda registrada. Una evaluación que ya tiene nota no se duplica."
@@ -10671,7 +10708,7 @@
           { t: "Registrar la nota del día 5", ic: "pencil", pasos: [
             "Abre <strong>Seguimiento › Registro rápido</strong> y digita la cédula de la persona; toca <strong>Buscar</strong> y el sistema la reconoce con su local.",
             "Tu Registro rápido ofrece <strong>solo la evaluación del día 5</strong>: es tu única compuerta.",
-            "Toca la nota, de 1 a 5: <strong>el resultado sale solo</strong> — 4 y 5 Aprobado, 3 En refuerzo, 1 y 2 No aprobado. La nota no se escribe en ningún otro lado.",
+            "Escribe la nota sobre 100: <strong>el resultado sale solo</strong> contra el mínimo de la compuerta (día 5 y día 30: 70, día 60: 80, día 80: 85). La nota no se escribe en ningún otro lado.",
             "Escribe la observación y, si hubo novedad, márcala con qué pasó, qué se hizo y la prioridad.",
             "Toca <strong>Guardar registro</strong>: la nota queda en el expediente y la visita de hoy queda registrada."
           ]},
@@ -10687,7 +10724,7 @@
           ]},
           { t: "Validación: tú validas o devuelves", ic: "checkCircle", pasos: [
             "Abre <strong>Seguimiento › Validación</strong>: la cola trae las evaluaciones que registraron los formadores de tu región y que aún no revisas, agrupadas por local.",
-            "Revisa la nota y el resultado de cada una (salen solos desde Registro rápido: 4–5 Aprobado, 3 En refuerzo, 1–2 No aprobado).",
+            "Revisa la nota y el resultado de cada una (salen solos desde Registro rápido, sobre 100 contra el mínimo de cada compuerta).",
             "Toca <strong>Validado</strong> si está correcta, o <strong>Devuelto</strong> con tu observación si el formador debe corregirla.",
             "Lo devuelto le aparece al formador en su Registro rápido con tu observación; cuando lo corrige, <strong>vuelve a tu cola como pendiente</strong>.",
             "En el <strong>Historial</strong> quedan las ya validadas y devueltas de tu alcance."
@@ -11132,8 +11169,8 @@
           var ev = segEvalOf(p, e.f), due = segEvalDue(p, e.f);
           h += '<div class="sgx-gate"><h4>' + esc(segEvalNombre(e.f)) + "</h4>";
           if (ev) {
-            h += '<span class="b-states">' + segValPill(ev) + segResPill(ev.resultado) + "</span>"
-              + '<span class="b-eval"><span><b>Nota</b><small>' + fmtShort(ev.fecha) + '</small></span><strong class="b-score">' + esc(ev.nota) + "<small>/5</small></strong></span>"
+            h += '<span class="b-states">' + segValPill(ev) + segResPill(segResDe(ev)) + "</span>"
+              + '<span class="b-eval"><span><b>Nota</b><small>' + fmtShort(ev.fecha) + '</small></span><strong class="b-score">' + segNotaTxt(ev) + "</strong></span>"
               + '<span class="b-author">Realizada por <b>' + esc(ev.autor_nombre || "sin autor registrado") + "</b></span>"
               + (ev.observacion ? '<span class="b-obs"><b>Observación</b>' + esc(ev.observacion) + "</span>" : "")
               + (ev.validacion ? '<span class="b-author">Revisada por <b>' + esc(ev.validado_por_nombre || "") + "</b>" + (ev.validacion_fecha ? " · " + fmtShort(ev.validacion_fecha) : "") + "</span>" + (ev.validacion_obs ? '<span class="b-obs"><b>Observación del regional</b>' + esc(ev.validacion_obs) + "</span>" : "") : '<p>Todavía no la revisa el regional.</p>');
@@ -11147,7 +11184,7 @@
         var tl = [];
         SEG_EVALS.forEach(function(e){
           var ev = segEvalOf(p, e.f);
-          if (ev) tl.push({ fecha: ev.fecha, ic: "checkCircle", t: "<b>" + esc(segEvalNombre(e.f)) + "</b> · Nota " + esc(ev.nota) + " de 5 · " + esc(ev.resultado), s: "Registrada por " + esc(ev.autor_nombre || "") + (ev.observacion ? " · " + esc(ev.observacion) : "") });
+          if (ev) tl.push({ fecha: ev.fecha, ic: "checkCircle", t: "<b>" + esc(segEvalNombre(e.f)) + "</b> · Nota " + segNotaTxtPlano(ev) + " · " + esc(segResDe(ev)), s: "Registrada por " + esc(ev.autor_nombre || "") + (ev.observacion ? " · " + esc(ev.observacion) : "") });
         });
         seg.visitas.filter(function(v){ return v.persona_id === p.id; }).forEach(function(v){
           tl.push({ fecha: v.fecha, ic: "pin", t: v.realizada ? "<b>Visita realizada</b> en " + esc(segLocalEtiqueta(segLocalDe(p))) : "<b>Visita marcada como no realizada</b>", s: "Registrada por " + esc(v.autor_nombre || "") });
@@ -11834,7 +11871,7 @@
           + (conLocal ? '<span class="sgx-sub">' + esc(segLocalEtiqueta(segLocalDe(p))) + (segDistritoDe(p) ? " · Distrito " + segDistritoDe(p) : " · Sin distrito") + "</span>" : "")
           + '<span class="sgx-sub">' + esc(p.cedula) + (segCatDe(p) !== "operativo" ? " · " + SEG_CATS[segCatDe(p)] : "") + " · Día " + Math.max(segDia(p), 0) + " de 90</span>"
           + '<span class="sgx-sub">Próximo control: <b>' + esc(nd.txt) + "</b></span>"
-          + (ult ? '<span class="b-eval"><span><b>' + ovBTitulo(segEvalNombre(ult.f)) + "</b><small>" + esc(ult.ev.resultado) + '</small></span><strong class="b-score">' + esc(ult.ev.nota) + "<small>/5</small></strong></span>" : '<span class="sgx-sub">Sin nota registrada todavía</span>');
+          + (ult ? '<span class="b-eval"><span><b>' + ovBTitulo(segEvalNombre(ult.f)) + "</b><small>" + esc(segResDe(ult.ev)) + '</small></span><strong class="b-score">' + segNotaTxt(ult.ev) + "</strong></span>" : '<span class="sgx-sub">Sin nota registrada todavía</span>');
         if (micro) {
           if (vh) h += '<span class="b-author">Visita de hoy: <b>' + (vh.realizada ? "realizada" : "marcada como no realizada") + "</b> por <b>" + esc(vh.autor_nombre || "") + "</b></span>";
           else h += '<span class="sgx-yn" style="margin-top:.35rem"><span class="lbl">¿Se realizó la visita?</span><button type="button" class="si" data-seg-vis="' + esc(p.id) + '|1">Sí</button><button type="button" class="no" data-seg-vis="' + esc(p.id) + '|0">No</button></span>';
@@ -11955,17 +11992,17 @@
                  Al guardar, el set() reemplaza el documento y los
                  campos de validación desaparecen: la evaluación
                  vuelve a la cola de Validación como pendiente. */
-              h += '<div class="sgx-err">Esta evaluación fue <b>devuelta por el regional</b> y espera tu corrección. ' + segResPill(ev.resultado) + ' <b>' + esc(ev.nota) + " de 5</b> · Registrada por " + esc(ev.autor_nombre || "") + " el " + fmtShort(ev.fecha)
+              h += '<div class="sgx-err">Esta evaluación fue <b>devuelta por el regional</b> y espera tu corrección. ' + segResPill(segResDe(ev)) + ' <b>' + segNotaTxtPlano(ev) + "</b> · Registrada por " + esc(ev.autor_nombre || "") + " el " + fmtShort(ev.fecha)
                 + (ev.validacion_obs ? '<br>Observación del regional (' + esc(ev.validado_por_nombre || "") + "): " + esc(ev.validacion_obs) : "")
                 + '<br>Corrige la nota abajo y guarda: vuelve a entrar como pendiente en la cola de validación.</div>';
             }
             if (ev && ev.validacion !== "devuelto") {
-              h += '<div class="sgx-ok">Esta evaluación ya tiene nota: no se duplica. ' + segResPill(ev.resultado) + ' <b>' + esc(ev.nota) + " de 5</b> · Registrada por " + esc(ev.autor_nombre || "") + " el " + fmtShort(ev.fecha) + (ev.observacion ? " · " + esc(ev.observacion) : "")
+              h += '<div class="sgx-ok">Esta evaluación ya tiene nota: no se duplica. ' + segResPill(segResDe(ev)) + ' <b>' + segNotaTxtPlano(ev) + "</b> · Registrada por " + esc(ev.autor_nombre || "") + " el " + fmtShort(ev.fecha) + (ev.observacion ? " · " + esc(ev.observacion) : "")
                 + '<br>Validación del regional: ' + segValPill(ev) + (ev.validacion ? " · " + esc(ev.validado_por_nombre || "") + (ev.validacion_obs ? " · " + esc(ev.validacion_obs) : "") : "") + "</div>";
             } else if (segReg.filtro) {
-              h += '<div class="sgx-form"><div class="full"><label class="flabel">Nota (1 a 5) · el resultado sale solo: 4–5 Aprobado, 3 En refuerzo, 1–2 No aprobado</label><div class="sgx-notas-btns">'
-                + [1, 2, 3, 4, 5].map(function(n){ return '<button type="button" data-seg-nota="' + n + '"' + (segReg.nota === n ? ' class="on"' : "") + ">" + n + "</button>"; }).join("")
-                + '</div><p class="sgx-sub" style="margin-top:.45rem">' + (segReg.nota ? "Resultado: " + segResPill(segResNota(segReg.nota)) : "Elige la nota para ver el resultado.") + "</p></div>"
+              h += '<div class="sgx-form"><div class="full"><label class="flabel" for="segRegNota">Nota (0 a 100) · el resultado sale solo contra el mínimo de esta compuerta: ' + (SEG_MINIMOS[segReg.filtro] || 70) + '</label>'
+                + '<input class="input" id="segRegNota" type="number" min="0" max="100" step="0.5" inputmode="decimal" placeholder="Ej.: 85" value="' + (segReg.nota ? segReg.nota : "") + '" style="max-width:10rem;font-size:17px;font-weight:700">'
+                + '<p class="sgx-sub" style="margin-top:.45rem" id="segRegResPrev">' + (segReg.nota ? "Resultado: " + segResPill(segResNota100(segReg.nota, segReg.filtro)) : "Escribe la nota para ver el resultado.") + "</p></div>"
                 + '<div class="full"><label class="flabel" for="segRegObs">Observación de la nota</label><textarea class="input" id="segRegObs" rows="2" placeholder="Qué se vio en la evaluación…"></textarea></div>'
                 + '<div class="full"><label class="flabel">¿Hay novedad?</label><div class="sgx-yn"><button type="button" class="no' + (segReg.novedad === "no" ? " on" : "") + '" data-seg-nov="no">No · sin novedad</button><button type="button" class="si' + (segReg.novedad === "si" ? " on" : "") + '" data-seg-nov="si" style="box-shadow:inset 0 0 0 1.5px var(--border-strong)">Sí · hay novedad</button></div></div>';
               if (segReg.novedad === "si") {
@@ -11987,7 +12024,8 @@
         });
         var sel = $("segRegEval");
         if (sel) sel.addEventListener("change", function(){ segReg.filtro = Number(sel.value); segReg.nota = 0; render(); });
-        main.querySelectorAll("[data-seg-nota]").forEach(function(b){ b.addEventListener("click", function(){ segReg.nota = Number(b.getAttribute("data-seg-nota")); renderSegRegistroKeep(main); }); });
+        var notaIn = $("segRegNota");
+        if (notaIn) notaIn.addEventListener("input", function(){ segReg.nota = notaIn.value === "" ? 0 : Number(notaIn.value); var pv = $("segRegResPrev"); if (pv) pv.innerHTML = segReg.nota ? "Resultado: " + segResPill(segResNota100(segReg.nota, segReg.filtro)) : "Escribe la nota para ver el resultado."; });
         main.querySelectorAll("[data-seg-nov]").forEach(function(b){ b.addEventListener("click", function(){ segReg.novedad = b.getAttribute("data-seg-nov"); renderSegRegistroKeep(main); }); });
         main.querySelectorAll("[data-seg-pri]").forEach(function(b){ b.addEventListener("click", function(){ segReg.prioridad = b.getAttribute("data-seg-pri"); renderSegRegistroKeep(main); }); });
         var save = $("segRegSave");
@@ -12004,7 +12042,9 @@
       function segGuardarRegistro(){
         var p = segPersonaById(segReg.personaId);
         if (!p || !segReg.filtro) { toast("Primero busca a la persona por su cédula.", true); return; }
-        if (!segReg.nota) { toast("Elige la nota de la evaluación (1 a 5).", true); return; }
+        var notaTxt = ($("segRegNota") ? $("segRegNota").value.trim() : (segReg.nota ? String(segReg.nota) : ""));
+        var notaVal = Number(notaTxt);
+        if (notaTxt === "" || !isFinite(notaVal) || notaVal < 0 || notaVal > 100) { toast("Escribe la nota de la evaluación, sobre 100 (de 0 a 100).", true); return; }
         if (!requireDb()) return;
         var obs = ($("segRegObs") ? $("segRegObs").value.trim() : "");
         var nowIso = new Date().toISOString();
@@ -12016,7 +12056,7 @@
         var previa = segEvalOf(p, segReg.filtro);
         var eraDevuelta = !!(previa && previa.validacion === "devuelto");
         var prom = [db.collection("seg_evaluaciones").doc(p.id + "_" + segReg.filtro).set({
-          persona_id: p.id, cedula: p.cedula, filtro: segReg.filtro, nota: segReg.nota, resultado: segResNota(segReg.nota),
+          persona_id: p.id, cedula: p.cedula, filtro: segReg.filtro, nota: notaVal, resultado: segResNota100(notaVal, segReg.filtro), escala: "100",
           observacion: obs, autor_uid: currentUser.uid, autor_nombre: myCanonicalName(), fecha: TODAY, created_at: nowIso
         })];
         if (!segEsValco()) prom.push(db.collection("seg_visitas").add({
@@ -12055,8 +12095,8 @@
         var ev = it.ev, p = it.p;
         var docId = segValDocId(it);
         var h = '<div class="sgx-prow"><span class="sgx-main"><span class="sgx-name">' + esc(p.nombre) + "</span>"
-          + '<span class="sgx-valpills">' + segValPill(ev) + segResPill(ev.resultado) + segMotivoPill(p) + "</span>"
-          + '<span class="b-eval"><span><b>' + ovBTitulo(segEvalNombre(Number(ev.filtro))) + "</b><small>" + fmtShort(ev.fecha) + " · Día&nbsp;" + Math.max(segDia(p), 0) + " de 90" + (segCatDe(p) !== "operativo" ? " · " + esc(SEG_CATS[segCatDe(p)]) : "") + '</small></span><strong class="b-score" aria-label="Nota ' + esc(ev.nota) + ' de 5">' + esc(ev.nota) + "<small>/5</small></strong></span>"
+          + '<span class="sgx-valpills">' + segValPill(ev) + segResPill(segResDe(ev)) + segMotivoPill(p) + "</span>"
+          + '<span class="b-eval"><span><b>' + ovBTitulo(segEvalNombre(Number(ev.filtro))) + "</b><small>" + fmtShort(ev.fecha) + " · Día&nbsp;" + Math.max(segDia(p), 0) + " de 90" + (segCatDe(p) !== "operativo" ? " · " + esc(SEG_CATS[segCatDe(p)]) : "") + '</small></span><strong class="b-score" aria-label="Nota ' + segNotaTxtPlano(ev) + '">' + segNotaTxt(ev) + "</strong></span>"
           + '<span class="b-author">Realizada por <b>' + esc(ev.autor_nombre || "sin autor registrado") + "</b></span>"
           + (ev.observacion ? '<span class="b-obs"><b>Observación del formador</b>' + esc(ev.observacion) + "</span>" : "");
         if (ev.validacion) {
@@ -12144,6 +12184,7 @@
           validacion_fecha: TODAY
         };
         db.collection("seg_evaluaciones").doc(docId).update(upd).then(function(){
+          if (tipo === "validado" && segEscalaDe(ev) === "100") segAvisarPuente("evaluacion_validada", { cedula: p.cedula, persona_id: p.id, nombre: p.nombre, categoria: segCatDe(p), filtro: Number(ev.filtro) || 0, nota: Number(ev.nota), resultado: segResDe(ev), fecha: ev.fecha || TODAY });
           if (tipo !== "devuelto") { render(); toast("Evaluación validada: salió de la cola y quedó en el Historial.", false, function(){ db.collection("seg_evaluaciones").doc(docId).update({ validacion:"", validacion_obs:"", validado_por_uid:"", validado_por_nombre:"", validacion_fecha:"" }).then(function(){ toast("Validación deshecha."); render(); }).catch(writeError); }); return; }
           /* v31: el aviso de la devolucion va a seg_avisos (bandeja
              central), para quien debe corregirla: el autor de la
@@ -12153,7 +12194,7 @@
           else segPuestos().forEach(function(x){ if (segDevueltaParaPuesto(x, p, ev) && uids.indexOf(x.uid) === -1) uids.push(x.uid); });
           var f = Number(ev.filtro) || 0;
           var txt = p.nombre + " · " + segLocalEtiqueta(segLocalDe(p)) + " · " + segEvalNombre(f)
-            + " (día " + f + ", nota " + ev.nota + " de 5). Observación: " + obs;
+            + " (día " + f + ", nota " + segNotaTxtPlano(ev) + "). Observación: " + obs;
           var envioDev = segEnvioId();
           return Promise.all(uids.map(function(uid){
             return db.collection("seg_avisos").add(segAvisoDoc("devolucion", segUsuario(uid) || { uid: uid },
@@ -12438,7 +12479,7 @@
           $("segBajaOk").addEventListener("click", function(){
             if (!requireDb()) return;
             db.collection("seg_personas").doc(pid).update({ estado: "baja", baja_motivo: mot, baja_fecha: fec })
-              .then(function(){ closeModal(); render(); toast("Baja registrada: su expediente quedó en el Historial.", false, function(){ db.collection("seg_personas").doc(pid).update({ estado:"en_ruta", baja_motivo:"", baja_fecha:"" }).then(function(){ toast("Baja deshecha."); render(); }).catch(writeError); }); }).catch(writeError);
+              .then(function(){ segAvisarPuente("baja", { cedula: _p ? _p.cedula : "", persona_id: pid, nombre: _p ? _p.nombre : "", motivo: mot, fecha: fec }); closeModal(); render(); toast("Baja registrada: su expediente quedó en el Historial.", false, function(){ db.collection("seg_personas").doc(pid).update({ estado:"en_ruta", baja_motivo:"", baja_fecha:"" }).then(function(){ toast("Baja deshecha."); render(); }).catch(writeError); }); }).catch(writeError);
           });
         });
         segBindExpedientes(main);
@@ -12516,8 +12557,8 @@
           segDownload("tabla-de-notas.csv", uxCSV(fn)); toast("CSV de notas descargado.");
         } else {
           var ids = {}; gente.forEach(function(p){ ids[p.id]=p; });
-          var fe = [["Nombre","Cédula","Local","Distrito","Evaluación","Nota de 5","Resultado","Fecha","Autor","Validación","Observación"]];
-          Object.keys(seg.evals).forEach(function(k){ var ev=seg.evals[k], p=ids[ev.persona_id]; if(!p)return; fe.push([p.nombre,p.cedula,segLocalDe(p).nombre,segDistritoDe(p)||"Sin distrito",segEvalNombre(Number(ev.filtro)),ev.nota,ev.resultado,ev.fecha,ev.autor_nombre||"",ev.validacion||"pendiente",ev.observacion||""]); });
+          var fe = [["Nombre","Cédula","Local","Distrito","Evaluación","Nota","Escala","Resultado","Fecha","Autor","Validación","Observación"]];
+          Object.keys(seg.evals).forEach(function(k){ var ev=seg.evals[k], p=ids[ev.persona_id]; if(!p)return; fe.push([p.nombre,p.cedula,segLocalDe(p).nombre,segDistritoDe(p)||"Sin distrito",segEvalNombre(Number(ev.filtro)),ev.nota,segEscalaDe(ev) === "100" ? "100" : "5",ev.resultado,ev.fecha,ev.autor_nombre||"",ev.validacion||"pendiente",ev.observacion||""]); });
           segDownload("evaluaciones-visibles.csv", uxCSV(fe)); toast("CSV de evaluaciones descargado (" + (fe.length-1) + " filas).");
         }
       }
@@ -12658,10 +12699,11 @@
           if (segPersonaByCedula(ced)) { toast("Ya hay una persona registrada con esa cédula.", true); return; }
           if (!requireDb()) return;
           var loc = segLocalById(locId);
+          var catSel = $("segPerCat").value;
           db.collection("seg_personas").doc(ced).set({
             nombre: nom, cedula: ced, local_id: locId, local_nombre: loc ? loc.nombre : "",
-            categoria: $("segPerCat").value, fecha_ingreso: fec, estado: "en_ruta", created_at: new Date().toISOString()
-          }).then(function(){ toast("Persona ingresada: su ruta de 90 días ya corre."); render(); }).catch(writeError);
+            categoria: catSel, fecha_ingreso: fec, estado: "en_ruta", created_at: new Date().toISOString()
+          }).then(function(){ segAvisarPuente("alta_persona", { cedula: ced, persona_id: ced, nombre: nom, categoria: catSel, fecha_ingreso: fec, local_nombre: loc ? loc.nombre : "" }); toast("Persona ingresada: su ruta de 90 días ya corre."); render(); }).catch(writeError);
         });
         main.querySelectorAll("[data-seg-del-puesto]").forEach(function(b){ b.addEventListener("click", function(){ segConfirmarQuitar("seg_formadores", b.getAttribute("data-seg-del-puesto"), "Puesto", "La persona dejará de ver su alcance de Seguimiento hasta crear otro puesto."); }); });
         main.querySelectorAll("[data-seg-del-scope]").forEach(function(b){ b.addEventListener("click", function(){ segConfirmarQuitar("seg_asignaciones", b.getAttribute("data-seg-del-scope"), "Alcance", "El formador dejará de ver ese territorio o etapa."); }); });
