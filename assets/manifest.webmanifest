@@ -8,14 +8,27 @@
   "scope": "/virtual-office-formacion/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#F4F4F5",
-  "theme_color": "#E30613",
+  "background_color": "#F4F7FA",
+  "theme_color": "#F4F7FA",
   "prefer_related_applications": false,
   "related_applications": [
-    { "platform": "webapp", "url": "https://aquimis-lab.github.io/virtual-office-formacion/assets/manifest.webmanifest" }
+    {
+      "platform": "webapp",
+      "url": "https://aquimis-lab.github.io/virtual-office-formacion/assets/manifest.webmanifest"
+    }
   ],
   "icons": [
-    { "src": "../icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "../icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+    {
+      "src": "../icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "../icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
   ]
 }
