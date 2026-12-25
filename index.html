@@ -3004,6 +3004,32 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
     .gdn-head-fixed{top:52px}
     body.pv-on .gdn-head-fixed{top:calc(var(--pvb,52px) + 52px)}
   </style>
+  <style id="v47Style">
+    /* ===== v47 · El encabezado viaja PEGADO al cajón
+       (2026-12-25) =====
+       En la v44 el encabezado salió de la capa deslizante y
+       entró con fundido fijo: en el video de Anthony se ve el
+       cuadro de identidad ya puesto, con fundido, mientras el
+       panel recién viene deslizándose detrás — y al cerrar, el
+       cuadro se queda «fantasma» sobre Inicio. Corrección: el
+       encabezado se desplaza en horizontal en sincronía EXACTA
+       con el cajón — mismo translateX(-106%), misma duración
+       (.25s) y misma curva (ease) que .gdn-drawer, y su ancho
+       es el del cajón (min(344px,92vw)), así los porcentajes
+       coinciden y ambos bordes viajan como una sola pieza. Sin
+       fundido de opacidad. Al reposo (abierto) recibe .rest
+       como el cajón (gdnDrawerRest): sin transición activa y
+       con transform:none, para conservar la nitidez lograda;
+       cerrado queda totalmente fuera de pantalla
+       (translateX(-106%) + visibility:hidden con el mismo
+       retardo que el cajón), jamás visible sobre Inicio. La
+       geometría vertical no cambia: sigue bajado 52 px (v46)
+       y el espaciador igual. */
+    .gdn-head-fixed{transform:translateX(-106%);opacity:1;visibility:hidden;transition:transform .25s ease,visibility 0s linear .25s;pointer-events:none}
+    .gdn-head-fixed.open{transform:none;visibility:visible;transition:transform .25s ease;pointer-events:auto}
+    .gdn-head-fixed.rest{transition:none!important}
+    @media (prefers-reduced-motion: reduce){.gdn-head-fixed{transition:none}}
+  </style>
 </head>
   <body class="locked noauth">
 
@@ -14125,7 +14151,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
       }
       /* v44: diagnóstico solo en consola (build + huella de la foto
          pintada en el cajón) y montaje del encabezado fijo. */
-      window.__OTH_BUILD__ = "v46";
+      window.__OTH_BUILD__ = "v47";
       function gdnFotoHash(s){
         var h = 0x811c9dc5;
         for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
@@ -14206,13 +14232,20 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
          (sin transform activo) y la foto se repinta a escala completa;
          sin esto, iOS conserva el raster borroso del deslizamiento. */
       function gdnDrawerRest(d){
-        if (!d || !d.classList.contains("open") || d.classList.contains("rest")) return;
+        if (!d || !d.classList.contains("open")) return;
+        /* v47: el encabezado también llega a reposo (.rest)
+           junto con el cajón — sin transición activa y con
+           transform:none conserva la nitidez lograda; si el
+           cajón ya estaba en reposo, su repintado no se repite. */
+        var hd = document.getElementById("drawerHead");
+        if (hd && hd.classList.contains("open")) hd.classList.add("rest");
+        if (d.classList.contains("rest")) return;
         d.classList.add("rest");
         var img = document.querySelector("#drawerHead img.avatar-photo");
         if (img && img.complete && img.src) { var sc = img.src; img.src = sc; }
       }
       function openDrawer(){ renderDrawer(); document.body.classList.add("gdn-open"); var d = document.getElementById("gdnDrawer"), b = document.getElementById("drawerBackdrop"); var hd = document.getElementById("drawerHead"); var nav = document.getElementById("drawerNav"); if (nav) nav.scrollTop = 0; if (d) d.scrollTop = 0; if (d) { d.classList.add("open"); d.setAttribute("aria-hidden", "false"); setTimeout(function(){ gdnDrawerRest(d); }, 380); } if (hd) { hd.classList.add("open"); hd.setAttribute("aria-hidden", "false"); } if (b) b.classList.remove("hidden"); }
-      function closeDrawer(){ document.body.classList.remove("gdn-open"); var d = document.getElementById("gdnDrawer"), b = document.getElementById("drawerBackdrop"); var hd = document.getElementById("drawerHead"); if (d) { d.classList.remove("rest"); d.classList.remove("open"); d.setAttribute("aria-hidden", "true"); } if (hd) { hd.classList.remove("open"); hd.setAttribute("aria-hidden", "true"); } if (b) b.classList.add("hidden"); }
+      function closeDrawer(){ document.body.classList.remove("gdn-open"); var d = document.getElementById("gdnDrawer"), b = document.getElementById("drawerBackdrop"); var hd = document.getElementById("drawerHead"); if (d) { d.classList.remove("rest"); d.classList.remove("open"); d.setAttribute("aria-hidden", "true"); } if (hd) { hd.classList.remove("rest"); hd.classList.remove("open"); hd.setAttribute("aria-hidden", "true"); } if (b) b.classList.add("hidden"); }
 
       /* ---------------- Descarga: instalación e iOS ---------------- */
       function gdnShowMsg(el, txt){ if (!el) return; el.textContent = txt; el.classList.remove("hidden"); }
