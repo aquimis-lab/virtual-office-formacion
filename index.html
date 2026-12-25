@@ -2987,6 +2987,23 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
     body.gdn-open .hero-outer{visibility:hidden}
     body.gdn-open .app-nav{visibility:hidden}
   </style>
+  <style id="v46Style">
+    /* ===== v46 · Sin «Manual» en el menú y el encabezado del
+       cajón 52 px más abajo (2026-12-25) =====
+       La franja superior del iPhone de Anthony (~0–130 px) sigue
+       lavando lo que cae dentro —la v45 quitó el backdrop-filter
+       del hero y el daño persistió en su teléfono—, así que por
+       su orden («baja un poco eso») el bloque de identidad baja
+       52 px desde el borde superior para salir de la franja. El
+       espaciador dentro del cajón crece los mismos 52 px
+       (gdnHeadFix) y la geometría se conserva, sin solapes ni
+       saltos; el fundido de entrada no cambia. En «Ver como»
+       (body.pv-on) el desplazamiento se suma a la banda de
+       previsualización, como el propio cajón. El lateral web
+       no se mueve: el daño es de la franja móvil. */
+    .gdn-head-fixed{top:52px}
+    body.pv-on .gdn-head-fixed{top:calc(var(--pvb,52px) + 52px)}
+  </style>
 </head>
   <body class="locked noauth">
 
@@ -8801,14 +8818,10 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
         opItems.push({ id: "objetivos", label: "Objetivos", ic: "target" });
         opItems.push({ id: "reporte", label: "Reporte", ic: "report" });
         var groups = [
-          /* «Manual» es un apartado INDEPENDIENTE: su propio grupo,
-             el PRIMERO del menú, por encima de «Operación» (orden de
-             Anthony, 2026-12-05). Dentro va el mismo ítem
-             «Manual — <rol>», con la misma lógica de roles de la app
-             (manualRoleInfo) y la misma vista renderManual. */
-          { label: "Manual", items: [
-            { id: "manual", label: "Manual — " + manualRoleInfo().label, ic: "manual" }
-          ] },
+          /* v46 (2026-12-25): el grupo «Manual» sale del menú por
+             orden de Anthony («saca el manual»). La vista
+             renderManual y su contenido quedan en el código,
+             dormidos, sin entrada en el menú. */
           { label: "Operación", items: opItems }
         ];
         /* Sección Seguimiento (2026-12): solo administradores, el rol
@@ -14028,12 +14041,10 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
         topItems.push({ id: "objetivos", label: "Objetivos", ic: "target" });
         topItems.push({ id: "reporte", label: "Reporte", ic: "report" });
         var groups = [
-          /* «Manual»: apartado INDEPENDIENTE, primer grupo del menú
-             por encima de «Operación» — paridad total con la barra
-             lateral web (webNavGroups). */
-          { label: "Manual", items: [
-            { id: "manual", label: "Manual — " + manualRoleInfo().label, ic: "manual" }
-          ] },
+          /* v46 (2026-12-25): el grupo «Manual» sale del menú por
+             orden de Anthony («saca el manual»), en paridad con la
+             barra lateral web (webNavGroups). La vista renderManual
+             queda en el código, dormida, sin entrada en el menú. */
           { label: "Operación", items: topItems }
         ];
         var segItemsD = segNavItems();
@@ -14114,7 +14125,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
       }
       /* v44: diagnóstico solo en consola (build + huella de la foto
          pintada en el cajón) y montaje del encabezado fijo. */
-      window.__OTH_BUILD__ = "v45";
+      window.__OTH_BUILD__ = "v46";
       function gdnFotoHash(s){
         var h = 0x811c9dc5;
         for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
@@ -14123,7 +14134,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
       function gdnHeadFix(head, meM){
         try {
           var sp = document.getElementById("drawerHeadSpacer");
-          if (sp && head) sp.style.height = head.offsetHeight + "px";
+          if (sp && head) sp.style.height = (head.offsetHeight + 52) + "px";
           var pf = meM ? perfilDeMember(meM) : null;
           var img = head.querySelector("img.avatar-photo");
           if (img && pf && pf.foto) {
