@@ -80,11 +80,11 @@
        sin él, en el navegador no cambia nada. */
     (function(){function s(){try{var q=new URLSearchParams(window.location.search);if(q.get("app")==="1")return true;}catch(e){if(window.location.search&&window.location.search.indexOf("app=1")!==-1)return true;}return (window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches)||window.navigator.standalone===true;}window.__APP_MODE__=s();if(window.__APP_MODE__)document.documentElement.classList.add("app-mode");function inst(){try{if(window.localStorage&&window.localStorage.getItem("ovAppInstalled")==="1")return true;}catch(e){}return (window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches)||window.navigator.standalone===true;}window.__isInstalledApp=function(){return inst();};window.__appInstalledNow=function(){return inst()||window.__APP_MODE__===true;};if(inst())document.documentElement.classList.add("app-installed");if(new Date().getMonth()===11)document.documentElement.classList.add("xmas-dec");})();</script>
     <link rel="apple-touch-icon" href="./icon-180.png" />
-    <link rel="icon" type="image/png" sizes="48x48" href="./icon-192.png" />
-    <link rel="icon" type="image/png" sizes="32x32" href="./icon-192.png" />
-    <link rel="icon" type="image/png" sizes="16x16" href="./icon-192.png" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
     <link rel="icon" href="./icon.svg" sizes="any" />
-    <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
     <title>Oficina Talento Humano — en vivo</title>
     <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -2816,7 +2816,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
          logo si el punto pasa a rojo o el verde no llega a tiempo. -->
     <div class="pa-splash" id="paSplash" aria-hidden="true">
       <div class="pa-splash-inner">
-        <img class="pa-splash-mark" src="./icon-512.png" alt="" />
+        <img class="pa-splash-mark" src="./icon.svg" alt="" />
         <p class="pa-splash-name">Oficina Talento Humano</p>
       </div>
       <div class="pa-splash-off" id="paSplashOff">
@@ -2943,7 +2943,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
       <img class="login-illus" id="loginIllus" data-ov-img="login" decoding="async" src="" alt="Ilustración del equipo de Formación y Desarrollo en la oficina" />
       <div class="login-card">
         <p class="hero-badge"><span class="dot" aria-hidden="true"></span>Formación y Desarrollo</p>
-        <div class="login-brand"><img class="brand-icon-inline" src="./icon-192.png" alt="" width="46" height="46" /><h1>Oficina Talento Humano</h1></div>
+        <div class="login-brand"><img class="brand-icon-inline" src="./icon.svg" alt="" width="46" height="46" /><h1>Oficina Talento Humano</h1></div>
         <p class="login-sub">Ingresa con el usuario y la contraseña que te asignaron. Sin una cuenta válida, el tablero no se muestra.</p>
         <form class="form" id="loginForm" autocomplete="on">
           <div><label class="flabel" for="loginUser">Usuario</label><div class="login-field"><span class="lf-ico" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg></span><input class="input" id="loginUser" type="text" autocomplete="username" placeholder="nombre.apellido" /></div></div>
@@ -3001,7 +3001,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
     <!-- Rediseño web (solo navegador): barra lateral y encabezado.
          En modo app instalada permanecen ocultos por CSS. -->
     <aside class="wside" id="wside" aria-label="Menú lateral">
-      <div class="wside-brand"><img class="wside-mark" src="./icon-192.png" alt="" width="42" height="42" aria-hidden="true" /><span class="wside-brand-txt"><strong>Oficina Talento Humano</strong><span>Formación y Desarrollo</span></span></div>
+      <div class="wside-brand"><img class="wside-mark" src="./icon.svg" alt="" width="42" height="42" aria-hidden="true" /><span class="wside-brand-txt"><strong>Oficina Talento Humano</strong><span>Formación y Desarrollo</span></span></div>
       <nav class="wside-nav" id="wsideNav" aria-label="Secciones del tablero"></nav>
       <div class="wside-user" id="wsideUser"></div>
     </aside>
@@ -3122,7 +3122,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
     <div class="dl-overlay hidden" id="dlOverlay" role="dialog" aria-modal="true" aria-label="Descargar la app">
       <button type="button" class="dl-close" id="dlClose" aria-label="Volver"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="M6 6l12 12"/></svg></button>
       <div class="dl-wrap">
-        <img class="dl-brand-icon" src="./icon-192.png" alt="Ícono de Oficina Talento Humano" width="84" height="84" />
+        <img class="dl-brand-icon" src="./icon.svg" alt="Ícono de Oficina Talento Humano" width="84" height="84" />
         <h2 class="dl-title">Oficina Talento Humano</h2>
         <p class="dl-sub">Formación y Desarrollo · Lleva tu planificación en el bolsillo</p>
         <div class="dl-btns">
