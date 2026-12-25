@@ -2519,6 +2519,61 @@
       }
       @media(prefers-reduced-motion:reduce){.ms-fab{transition:none}}
     </style>
+    <style id="mejoraVisual20261224">
+      /* ============================================================
+         MEJORA VISUAL v35 (2026-12-24) — solo presentación.
+         La estructura, el menú, los flujos y los datos no cambian:
+         · Barra lateral web sin degradado pastel (neutro limpio).
+         · Rellenos pastel decorativos (accesos rápidos, iconos de
+           menú, tarjeta de progreso de Hoy, conversación activa de
+           Mensajes) pasan a neutros; el color queda para los
+           estados y para el acento rojo Tía.
+         · Controles de filtro con un solo tratamiento de panel
+           sobrio y compacto en todas las vistas; la fila de
+           filtros de Seguimiento queda fija al hacer scroll en
+           modo app.
+         · Cifras tabulares, transiciones suaves y estados
+           hover/foco consistentes.
+         ============================================================ */
+      html:not(.app-mode) .wside{background:#fff;color:var(--ink);border-right:1px solid var(--border);box-shadow:8px 0 24px -18px rgba(10,10,10,.22)}
+      html:not(.app-mode) .wside-group{color:var(--dim)}
+      html:not(.app-mode) .wside-brand-txt span{color:var(--dim)}
+      html:not(.app-mode) .wside-mark{background:#fff;color:var(--slate);border-color:var(--border);box-shadow:0 2px 8px rgba(10,10,10,.08)}
+      html:not(.app-mode) .wside-item{color:var(--ink);transition:background-color .18s ease,color .18s ease}
+      html:not(.app-mode) .wside-item:hover{background:var(--surface-2)}
+      html:not(.app-mode) .wside-item.active{background:var(--accent-soft);color:var(--accent-ink);box-shadow:inset 0 0 0 1.5px #fecdd3}
+      html:not(.app-mode) .wside-user{border-top-color:var(--border)}
+      html:not(.app-mode) .wside-user-txt span{color:var(--dim)}
+      html:not(.app-mode) .wside-btn{background:#fff;color:var(--graphite);box-shadow:inset 0 0 0 1px var(--border-strong);transition:box-shadow .18s ease,background-color .18s ease}
+      html:not(.app-mode) .wside-btn:hover{box-shadow:inset 0 0 0 1px var(--graphite)}
+      html:not(.app-mode) .wside-btn.logout{background:var(--accent);color:#fff;box-shadow:none}
+      .quick-row .quick.q-mint,.quick-row .quick.q-lav,.quick-row .quick.q-sky{background:var(--surface-2)}
+      .quick-row .quick.red{background:var(--accent-soft)}
+      .menu-row .ic.blue,.menu-row .ic.green,.menu-row .ic.amber,.menu-row .ic.mint,.menu-row .ic.lav{background:#eff0f3;color:var(--ink)}
+      .dl-feat:nth-child(1) .fi,.dl-feat:nth-child(2) .fi,.dl-feat:nth-child(3) .fi{background:#eff0f3}
+      .hoy-progress,html.app-mode .hoy-progress{background:#fff;border-color:var(--border)}
+      .msg-row.active{background:var(--surface-2)}
+      .msg-react.mine{background:var(--surface-2)}
+      .msg-reactbar button:hover{background:var(--surface-2)}
+      .msg-search{background:#fff;border:1px solid var(--border)}
+      .msg-filters .ov-filter{margin:0 0 .55rem}
+      .ov-filter{background:#fff;border:1px solid var(--border);border-radius:14px;padding:.55rem .7rem}
+      .ov-filter-row{background:#fff;border:1px solid var(--border);border-radius:14px;padding:.6rem .7rem}
+      .ov-filter-row .ov-filter{background:transparent;border:0;border-radius:0;padding:0}
+      html.app-mode .ov-filter-row{position:sticky;top:42px;z-index:30;box-shadow:0 1px 2px rgba(16,16,20,.05)}
+      .ov-filter-sel{transition:border-color .18s ease,box-shadow .18s ease}
+      .ov-filter-sel:hover{border-color:var(--border-strong)}
+      .ov-filter-sel:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+      .plan-search{transition:border-color .18s ease,box-shadow .18s ease}
+      .plan-search:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+      .stat .num,.kpi .num,.sgx-kpirow .k b,.gs-total .v,.gs-amt,.b-score,.ring .ring-label,.sgx-loccode,.web-table td,.web-table th{font-variant-numeric:tabular-nums}
+      .chip,.ct-chip,.tab,.gdn-item,.msg-row{transition:background-color .18s ease,border-color .18s ease,box-shadow .18s ease,color .18s ease}
+      .gdn-item:hover{background:var(--surface-2)}
+      .btn-save{transition:background-color .18s ease,transform .12s ease,box-shadow .18s ease}
+      .btn-save:active{transform:scale(.98)}
+      .btn-black{transition:background-color .18s ease,transform .12s ease}
+      .btn-black:active{transform:scale(.98)}
+    </style>
   </head>
   <body class="locked noauth">
 
@@ -15191,12 +15246,15 @@
           + '<div class="msg-cols' + (msg.openUid ? " has-open" : "") + '" id="msgCols">'
           + '<aside class="msg-listpane"><div class="msg-listhead"><h3>Conversaciones</h3><button type="button" class="msg-newbtn" id="msgNew">' + icon("plus", 14, 2.6) + " Nuevo</button></div>"
           + '<label class="msg-search">' + icon("search", 15, 2.2) + '<input id="msgQ" type="search" placeholder="Buscar por nombre…" aria-label="Buscar conversación" autocomplete="off" value="' + esc(msg.query) + '"></label>'
-          + '<div class="msg-filters"><div class="sgx-tabs" role="group" aria-label="Filtrar conversaciones">'
-          + filters.map(function(f){
+          + '<div class="msg-filters">'
+          /* MEJORA VISUAL v35: mismo filtro (Todos / No leídos /
+             Archivados, con el conteo de no leídos en la opción),
+             con el selector compacto compartido en vez de pastillas. */
+          + ovSelectHTML("Filtrar", "msg-filter", filters.map(function(f){
               var n = f[0] === "noleidos" ? msgUnreadTotal() : 0;
-              return '<button type="button" class="sgx-tab' + (msg.filter === f[0] ? " on" : "") + '" data-msg-filter="' + f[0] + '" aria-pressed="' + (msg.filter === f[0]) + '">' + f[1] + (n ? '<span class="n">' + n + "</span>" : "") + "</button>";
-            }).join("")
-          + '</div></div><div class="msg-rows" id="msgRows"></div></aside>'
+              return { id: f[0], label: f[1], n: n > 0 ? n : undefined };
+            }), msg.filter)
+          + '</div><div class="msg-rows" id="msgRows"></div></aside>'
           + '<div class="msg-chatpane" id="msgChatPane">';
         if (!msg.openUid) {
           h += '<div class="msg-noselect">' + icon("chat", 40, 1.6) + "<p>Elige una conversación de la lista o toca «Nuevo» para escribirle a alguien del equipo.</p></div>";
@@ -15226,13 +15284,7 @@
         if (q) q.addEventListener("input", function(){ msg.query = q.value; msgPaintRows(); });
         var nb = document.getElementById("msgNew");
         if (nb) nb.addEventListener("click", msgOpenPicker);
-        main.querySelectorAll("[data-msg-filter]").forEach(function(b){
-          b.addEventListener("click", function(){
-            msg.filter = b.getAttribute("data-msg-filter");
-            main.querySelectorAll("[data-msg-filter]").forEach(function(x){ var on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on); });
-            msgPaintRows();
-          });
-        });
+        bindOvSelect(main, "msg-filter", function(v){ msg.filter = v; msgPaintRows(); });
         if (msg.openUid) {
           msgPaintChatHead();
           msgPaintMsgs(true);

@@ -1,4 +1,7 @@
 /* Virtual Office Formación — Service Worker (PWA) — v22 mini Sofi 2026-12-11
+   v35: mejora visual y de filtros (misma estructura): neutros sin
+   pastel decorativo, panel de filtros compacto y fijo en modo app,
+   cifras tabulares y transiciones suaves. Sube la caché (v34 → v35).
    v26: alertas propias demostrables ante las reglas, devueltas vigentes derivadas y Días en tienda por tramos con orden descendente. Caché v26.
    v25: Feedback — hasta 8 fotos por reporte, filtro de la
    ruta por día de control (5/30/60/80) y locales con código +
@@ -78,7 +81,7 @@
      los datos en vivo siempre vienen de la red. */
 "use strict";
 
-var CACHE_NAME = "formacion-pwa-v34";
+var CACHE_NAME = "formacion-pwa-v35";
 var PAGE_URL = "../index.html";
 var CORE_ASSETS = [
   "../",
