@@ -2966,6 +2966,27 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
       .gdn-drawer-head .gdn-drole.drole-sm{font-size:9px;letter-spacing:.1em}
     }
   </style>
+  <style id="v45Style">
+    /* ===== v45 · La franja superior del cajón (2026-12-25) =====
+       El hero de Hoy era la única capa de la app con
+       backdrop-filter en la franja superior (blur 14px y fondo
+       translúcido, solo en modo app instalada): en iOS ese filtro
+       terminaba muestreando el encabezado del cajón y lo dejaba
+       lavado/borroso en su franja (la foto y la primera línea del
+       nombre), mientras el rol —fuera de la zona muestreada— se
+       veía nítido. Cura en dos partes, sin cambiar el diseño:
+       1) el hero pierde el backdrop-filter y su fondo pasa a ser
+       opaco #F4F7FA, el MISMO color que ya se veía (el translúcido
+       rgba(244,247,250,.92) compone exactamente ese tono sobre el
+       fondo de la página);
+       2) con el cajón abierto (body.gdn-open) el hero y la barra
+       inferior se ocultan: el cajón y su fondo los cubren enteros,
+       no se pierde nada visible y la franja superior queda pintada
+       solo por el cajón. Al cerrar, todo vuelve. */
+    html.app-mode .hero-outer{background:#F4F7FA;backdrop-filter:none;-webkit-backdrop-filter:none}
+    body.gdn-open .hero-outer{visibility:hidden}
+    body.gdn-open .app-nav{visibility:hidden}
+  </style>
 </head>
   <body class="locked noauth">
 
@@ -14093,7 +14114,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
       }
       /* v44: diagnóstico solo en consola (build + huella de la foto
          pintada en el cajón) y montaje del encabezado fijo. */
-      window.__OTH_BUILD__ = "v44";
+      window.__OTH_BUILD__ = "v45";
       function gdnFotoHash(s){
         var h = 0x811c9dc5;
         for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
@@ -14179,8 +14200,8 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
         var img = document.querySelector("#drawerHead img.avatar-photo");
         if (img && img.complete && img.src) { var sc = img.src; img.src = sc; }
       }
-      function openDrawer(){ renderDrawer(); var d = document.getElementById("gdnDrawer"), b = document.getElementById("drawerBackdrop"); var hd = document.getElementById("drawerHead"); var nav = document.getElementById("drawerNav"); if (nav) nav.scrollTop = 0; if (d) d.scrollTop = 0; if (d) { d.classList.add("open"); d.setAttribute("aria-hidden", "false"); setTimeout(function(){ gdnDrawerRest(d); }, 380); } if (hd) { hd.classList.add("open"); hd.setAttribute("aria-hidden", "false"); } if (b) b.classList.remove("hidden"); }
-      function closeDrawer(){ var d = document.getElementById("gdnDrawer"), b = document.getElementById("drawerBackdrop"); var hd = document.getElementById("drawerHead"); if (d) { d.classList.remove("rest"); d.classList.remove("open"); d.setAttribute("aria-hidden", "true"); } if (hd) { hd.classList.remove("open"); hd.setAttribute("aria-hidden", "true"); } if (b) b.classList.add("hidden"); }
+      function openDrawer(){ renderDrawer(); document.body.classList.add("gdn-open"); var d = document.getElementById("gdnDrawer"), b = document.getElementById("drawerBackdrop"); var hd = document.getElementById("drawerHead"); var nav = document.getElementById("drawerNav"); if (nav) nav.scrollTop = 0; if (d) d.scrollTop = 0; if (d) { d.classList.add("open"); d.setAttribute("aria-hidden", "false"); setTimeout(function(){ gdnDrawerRest(d); }, 380); } if (hd) { hd.classList.add("open"); hd.setAttribute("aria-hidden", "false"); } if (b) b.classList.remove("hidden"); }
+      function closeDrawer(){ document.body.classList.remove("gdn-open"); var d = document.getElementById("gdnDrawer"), b = document.getElementById("drawerBackdrop"); var hd = document.getElementById("drawerHead"); if (d) { d.classList.remove("rest"); d.classList.remove("open"); d.setAttribute("aria-hidden", "true"); } if (hd) { hd.classList.remove("open"); hd.setAttribute("aria-hidden", "true"); } if (b) b.classList.add("hidden"); }
 
       /* ---------------- Descarga: instalación e iOS ---------------- */
       function gdnShowMsg(el, txt){ if (!el) return; el.textContent = txt; el.classList.remove("hidden"); }
