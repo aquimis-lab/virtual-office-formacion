@@ -2920,6 +2920,52 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
        queda dentro. */
     .rep-subtabs{flex-wrap:wrap}
   </style>
+  <style id="v44Style">
+    /* ===== v44 (2026-12-25) — el encabezado de identidad SALE de la
+       capa deslizante del cajón =====
+       La foto del cajón es el único avatar que nacía y vivía dentro
+       del <aside> animado con transform; en iOS esa capa conserva un
+       raster de baja escala (la foto se veía borrosa y su borde
+       circular difuminado, con el texto vecino perfecto) y ni el
+       reposo sin transform de la v42 lo invalidó en el equipo real.
+       Ahora #drawerHead es un elemento FIJO hermano del cajón: nunca
+       lleva transform, entra con fundido (opacity) al abrir el menú
+       y su sombra/borde los sigue pintando el propio cajón (por eso
+       aquí no lleva box-shadow: la del cajón es continua a todo el
+       alto). Dentro del cajón, .gdn-head-spacer conserva la
+       geometría exacta del encabezado (su alto lo fija renderDrawer
+       midiendo el encabezado real). En modo «Ver como» (body.pv-on)
+       el encabezado sigue el mismo desplazamiento vertical que el
+       cajón. */
+    .gdn-head-fixed{position:fixed;top:0;left:0;width:min(344px,92vw);z-index:82;background:#fff;border-right:1px solid #E9F0F5;opacity:0;visibility:hidden;transition:opacity .22s ease,visibility 0s linear .22s;pointer-events:none}
+    .gdn-head-fixed.open{opacity:1;visibility:visible;transition:opacity .22s ease;pointer-events:auto}
+    body.pv-on .gdn-head-fixed{top:var(--pvb,52px)}
+    .gdn-head-spacer{flex:none}
+  </style>
+  <style id="v44AStyle">
+    /* ===== v44 · Opción A (elegida por Anthony, 2026-12-25) —
+       la identidad del encabezado en UN bloque horizontal
+       compacto: foto de 48 px a la izquierda y, a su derecha, el
+       nombre con el corte por grupos (nombres arriba, apellidos
+       abajo) y el rol debajo en su línea. El bloque mide ~106 px
+       de alto, como la muestra aprobada. El encabezado sigue
+       FUERA de la capa deslizante (cura v44): este bloque solo
+       cambia su composición interna. ===== */
+    .gdn-drawer-head{flex-direction:row;align-items:center;gap:12px;padding:30px 22px 13px}
+    .gdn-drawer-head .avatar{flex:none}
+    .gdn-dname{margin:0}
+    /* El segundo grupo del nombre (los apellidos) nunca se parte
+       por dentro cuando el corte es natural (Mi perfil, lateral
+       web): la línea se rompe entre grupos, no dentro de uno. */
+    .nm-g2{white-space:nowrap}
+    /* A 360 px la columna de texto se estrecha: el encabezado
+       cede un poco de aire lateral y la línea de rol con distrito
+       se achica un punto más, para seguir en UNA sola línea. */
+    @media (max-width:370px){
+      .gdn-drawer-head{gap:10px;padding-left:18px;padding-right:18px}
+      .gdn-drawer-head .gdn-drole.drole-sm{font-size:9px;letter-spacing:.1em}
+    }
+  </style>
 </head>
   <body class="locked noauth">
 
@@ -3233,10 +3279,14 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
          contenido lo pinta el script del rediseño según la sesión. -->
     <div class="gdn-backdrop hidden" id="drawerBackdrop"></div>
     <aside class="gdn-drawer" id="gdnDrawer" aria-label="Menú principal" aria-hidden="true">
-      <div class="gdn-drawer-head" id="drawerHead"></div>
+      <div class="gdn-head-spacer" id="drawerHeadSpacer" aria-hidden="true"></div>
       <nav class="gdn-drawer-nav" id="drawerNav" aria-label="Secciones"></nav>
       <div class="gdn-drawer-foot"><button type="button" class="gdn-item gdn-logout" id="drawerLogout"></button></div>
     </aside>
+    <!-- v44: el encabezado de identidad vive FUERA de la capa que se
+         desliza: elemento fijo hermano del cajón, entra con fundido.
+         Lo pinta renderDrawer() igual que siempre. -->
+    <div class="gdn-drawer-head gdn-head-fixed" id="drawerHead" aria-hidden="true"></div>
     <!-- Página de descarga (desde el ingreso, sin sesión): dos botones
          grandes, Android instala la PWA e iOS muestra la guía de Safari. -->
     <div class="dl-overlay hidden" id="dlOverlay" role="dialog" aria-modal="true" aria-label="Descargar la app">
@@ -6950,7 +7000,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
         if (isDirector()) {
           main.innerHTML = '<section aria-label="Mi perfil"><h3 class="app-sec-title">Perfil y cuenta</h3>'
             + '<div class="profile-head">' + avatar({ name: currentProfile.name, color: "#0A0A0A" }, 76)
-            + '<p class="pname">' + esc(currentProfile.name) + '</p><p class="prole">Director · Solo lectura</p>'
+            + '<p class="pname">' + nombreGrupos(currentProfile.name, false) + '</p><p class="prole">Director · Solo lectura</p>'
             + '<div class="pmeta"><p><strong>Correo:</strong> ' + esc(currentProfile.email) + "</p></div></div>"
             + '<div class="menu-group"><button type="button" class="menu-row" data-goto="descargar"><span class="ic lav">' + icon("download", 19, 2) + '</span><span class="mt"><span class="tt">Instalar o descargar la app</span><span class="ds">Acceso desde la pantalla de inicio</span></span></button>'
             + '<button type="button" class="menu-row" id="perfilLogout"><span class="ic red">' + icon("logout", 19, 2) + '</span><span class="mt"><span class="tt" style="color:var(--accent-ink)">Cerrar sesión</span><span class="ds">Salir de tu cuenta en este dispositivo</span></span></button></div></section>';
@@ -6962,7 +7012,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
         var pf = (currentUser && perfiles[currentUser.uid]) || {};
         var h = '<section aria-label="Mi perfil"><h3 class="app-sec-title">Perfil y cuenta</h3>';
         h += '<div class="profile-head">' + (meM ? perfilAvatarHTML(meM, 76) : avatar({ name: myCanonicalName(), color: "#0A0A0A" }, 76))
-          + '<p class="pname">' + esc(meM ? meM.name : myCanonicalName()) + '</p><p class="prole">' + esc(rolConDistrito(meM ? (meM.role || "Equipo de Formación") : "Equipo de Formación")) + "</p>"
+          + '<p class="pname">' + nombreGrupos(meM ? meM.name : myCanonicalName(), false) + '</p><p class="prole">' + esc(rolConDistrito(meM ? (meM.role || "Equipo de Formación") : "Equipo de Formación")) + "</p>"
           + '<div class="pmeta">'
           + "<p><strong>Correo:</strong> " + esc(currentProfile.email) + "</p>"
           + "<p><strong>Me gusta:</strong> " + esc(pf.gustos || "—") + "</p>"
@@ -8864,8 +8914,8 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
           var roleTxt = isAdmin() ? "Administrador" : isDirector() ? "Director · Solo lectura" : "Equipo de Formación";
           if (!isAdmin() && !isDirector() && meM) { var roleD2 = rolConDistrito(meM.role || "Formador en campo"); if (roleD2 !== (meM.role || "Formador en campo")) roleTxt = roleD2; }
           var myFull = meM ? meM.name : myCanonicalName();
-          if (su) su.innerHTML = '<button type="button" class="wside-user-main" id="wMiPerfil" title="' + (isDirector() ? "Mi perfil" : "Editar mi perfil") + '">' + av + '<span class="wside-user-txt"><strong>' + esc(myFull) + "</strong><span>" + roleTxt + '</span></span></button><div class="wside-user-btns">' + (isDirector() ? "" : '<button type="button" class="wside-btn" id="wPassBtn">Cambiar contraseña</button>') + '<button type="button" class="wside-btn logout" id="wLogoutBtn">Cerrar sesión</button></div>';
-          if (tu) tu.innerHTML = '<div class="wpop-wrap"><button type="button" class="wtop-userbtn" id="wUserBtn" aria-haspopup="menu" aria-expanded="' + (webUserOpen ? "true" : "false") + '" title="Mi cuenta">' + av + '<span class="wtop-user-txt"><strong>' + esc(myFull) + "</strong><span>" + roleTxt + '</span></span><svg class="wuser-caret" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>'
+          if (su) su.innerHTML = '<button type="button" class="wside-user-main" id="wMiPerfil" title="' + (isDirector() ? "Mi perfil" : "Editar mi perfil") + '">' + av + '<span class="wside-user-txt"><strong>' + nombreGrupos(myFull, false) + "</strong><span>" + roleTxt + '</span></span></button><div class="wside-user-btns">' + (isDirector() ? "" : '<button type="button" class="wside-btn" id="wPassBtn">Cambiar contraseña</button>') + '<button type="button" class="wside-btn logout" id="wLogoutBtn">Cerrar sesión</button></div>';
+          if (tu) tu.innerHTML = '<div class="wpop-wrap"><button type="button" class="wtop-userbtn" id="wUserBtn" aria-haspopup="menu" aria-expanded="' + (webUserOpen ? "true" : "false") + '" title="Mi cuenta">' + av + '<span class="wtop-user-txt"><strong>' + nombreGrupos(myFull, false) + "</strong><span>" + roleTxt + '</span></span><svg class="wuser-caret" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>'
             + '<div class="wpop wuser-menu' + (webUserOpen ? "" : " hidden") + '" id="wUserMenu" role="menu">'
             + '<button type="button" id="wMenuPerfil">' + icon("user", 16, 2.2) + "Mi perfil</button>"
             + (isDirector() ? "" : '<button type="button" id="wMenuPass">' + icon("key", 16, 2.2) + "Cambiar contraseña</button>")
@@ -14025,6 +14075,53 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
         return ds.length === 1 ? " · Distrito " + ds[0] : " · Distritos " + ds.join(", ");
       }
       function rolConDistrito(rol){ return String(rol || "") + miSufijoDistrito(); }
+      /* v44 · Opción A: el nombre se corta POR GRUPOS, nunca donde
+         caiga el ajuste de línea: nombres arriba, apellidos abajo
+         (regla de Anthony, 2026-12-25). 4 palabras -> corte tras
+         la 2.ª; 3 palabras (1 nombre + 2 apellidos en el roster)
+         -> tras la 1.ª; el resto queda tal cual, en una línea.
+         forzado=true: salto explícito (<br>), el del cajón; si no,
+         el segundo grupo va en un span .nm-g2 y el corte natural
+         cae entre grupos cuando el nombre envuelve (Mi perfil,
+         lateral web). Sin puntos suspensivos jamás. */
+      function nombreGrupos(nombre, forzado){
+        var w = String(nombre || "").trim().split(/\s+/).filter(Boolean);
+        var corte = w.length === 4 ? 2 : (w.length === 3 ? 1 : 0);
+        if (!corte) return esc(nombre);
+        var g1 = esc(w.slice(0, corte).join(" ")), g2 = esc(w.slice(corte).join(" "));
+        return forzado ? g1 + "<br>" + g2 : g1 + ' <span class="nm-g2">' + g2 + "</span>";
+      }
+      /* v44: diagnóstico solo en consola (build + huella de la foto
+         pintada en el cajón) y montaje del encabezado fijo. */
+      window.__OTH_BUILD__ = "v44";
+      function gdnFotoHash(s){
+        var h = 0x811c9dc5;
+        for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+        return ("0000000" + h.toString(16)).slice(-8);
+      }
+      function gdnHeadFix(head, meM){
+        try {
+          var sp = document.getElementById("drawerHeadSpacer");
+          if (sp && head) sp.style.height = head.offsetHeight + "px";
+          var pf = meM ? perfilDeMember(meM) : null;
+          var img = head.querySelector("img.avatar-photo");
+          if (img && pf && pf.foto) {
+            var fresh = document.createElement("img");
+            fresh.className = "avatar avatar-photo";
+            fresh.setAttribute("alt", "");
+            fresh.setAttribute("data-v44fresh", "1");
+            fresh.style.width = "48px";
+            fresh.style.height = "48px";
+            fresh.src = pf.foto;
+            img.parentNode.replaceChild(fresh, img);
+            if (window.__othDiagFoto !== pf.foto) {
+              window.__othDiagFoto = pf.foto;
+              console.info("[OTH diag] build=" + window.__OTH_BUILD__ + " fotoLen=" + pf.foto.length + " fotoHash=" + gdnFotoHash(pf.foto));
+              fresh.addEventListener("load", function(){ console.info("[OTH diag] avatar del cajón pintado: natural=" + fresh.naturalWidth + "x" + fresh.naturalHeight + " complete=" + fresh.complete); });
+            }
+          }
+        } catch (e) {}
+      }
       function renderDrawer(){
         var head = document.getElementById("drawerHead");
         var nav = document.getElementById("drawerNav");
@@ -14041,7 +14138,8 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
         var droleCls = "gdn-drole";
         if (!isDirector()) { var roleD = rolConDistrito(role); if (roleD !== role) { role = roleD; droleCls += " drole-sm"; } }
         head.innerHTML = (meM ? perfilAvatarHTML(meM, 48) : avatar({ name: name || "OV", color: "#3F3F46" }, 48))
-          + '<div style="min-width:0"><p class="gdn-dname">' + esc(fullName) + '</p><p class="' + droleCls + '">' + esc(role) + "</p></div>";
+          + '<div style="min-width:0"><p class="gdn-dname">' + nombreGrupos(fullName, true) + '</p><p class="' + droleCls + '">' + esc(role) + "</p></div>";
+        gdnHeadFix(head, meM);
         var h = "";
         gdnDrawerItems().forEach(function(g){
           if (g.label) h += '<p class="gdn-group">' + esc(g.label) + "</p>";
@@ -14078,11 +14176,11 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
       function gdnDrawerRest(d){
         if (!d || !d.classList.contains("open") || d.classList.contains("rest")) return;
         d.classList.add("rest");
-        var img = d.querySelector("#drawerHead img.avatar-photo");
+        var img = document.querySelector("#drawerHead img.avatar-photo");
         if (img && img.complete && img.src) { var sc = img.src; img.src = sc; }
       }
-      function openDrawer(){ renderDrawer(); var d = document.getElementById("gdnDrawer"), b = document.getElementById("drawerBackdrop"); var nav = document.getElementById("drawerNav"); if (nav) nav.scrollTop = 0; if (d) d.scrollTop = 0; if (d) { d.classList.add("open"); d.setAttribute("aria-hidden", "false"); setTimeout(function(){ gdnDrawerRest(d); }, 380); } if (b) b.classList.remove("hidden"); }
-      function closeDrawer(){ var d = document.getElementById("gdnDrawer"), b = document.getElementById("drawerBackdrop"); if (d) { d.classList.remove("rest"); d.classList.remove("open"); d.setAttribute("aria-hidden", "true"); } if (b) b.classList.add("hidden"); }
+      function openDrawer(){ renderDrawer(); var d = document.getElementById("gdnDrawer"), b = document.getElementById("drawerBackdrop"); var hd = document.getElementById("drawerHead"); var nav = document.getElementById("drawerNav"); if (nav) nav.scrollTop = 0; if (d) d.scrollTop = 0; if (d) { d.classList.add("open"); d.setAttribute("aria-hidden", "false"); setTimeout(function(){ gdnDrawerRest(d); }, 380); } if (hd) { hd.classList.add("open"); hd.setAttribute("aria-hidden", "false"); } if (b) b.classList.remove("hidden"); }
+      function closeDrawer(){ var d = document.getElementById("gdnDrawer"), b = document.getElementById("drawerBackdrop"); var hd = document.getElementById("drawerHead"); if (d) { d.classList.remove("rest"); d.classList.remove("open"); d.setAttribute("aria-hidden", "true"); } if (hd) { hd.classList.remove("open"); hd.setAttribute("aria-hidden", "true"); } if (b) b.classList.add("hidden"); }
 
       /* ---------------- Descarga: instalación e iOS ---------------- */
       function gdnShowMsg(el, txt){ if (!el) return; el.textContent = txt; el.classList.remove("hidden"); }
