@@ -8578,9 +8578,10 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
 
       /* ---------- Barra lateral y encabezado web ---------- */
       function directorNavGroups(app){
-        var appItems = [];
+        /* «App» del Director: Mi perfil primero y la descarga después
+           (orden por momento de uso, 2026-12-24). */
+        var appItems = [{ id: "perfil", label: "Mi perfil", ic: "user" }];
         if (!(window.__appInstalledNow && window.__appInstalledNow())) appItems.push({ id: "descargar", label: "Descargar la app", ic: "download" });
-        appItems.push({ id: "perfil", label: "Mi perfil", ic: "user" });
         var groups = [
           { label: "Operación", items: [
             { id: "hoy", label: app ? "Inicio" : "Hoy", ic: app ? "home" : "sun" },
@@ -8596,13 +8597,13 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
           { id: "segresultados", label: "Resultados", ic: "target" }
         ]});
         groups.push({ label: "Recursos", items: [
-          { id: "guia", label: app ? "Guía para el Formador" : "Guía", ic: "book" },
           { id: "temas", label: "Comunicados", ic: "bell" },
+          { id: "guia", label: app ? "Guía para el Formador" : "Guía", ic: "book" },
+          { id: "contactos", label: "Contactos", ic: "phone" },
           { id: "organigrama", label: "Organigrama Operaciones", ic: "layers" },
           { id: "orgformacion", label: "Organigrama Formación", ic: "grid" },
-          { id: "contactos", label: "Contactos", ic: "phone" },
-          { id: "repositorio", label: "Repositorio de novedades", ic: "box" },
-          { id: "equipo", label: "Equipo", ic: "users" }
+          { id: "equipo", label: "Equipo", ic: "users" },
+          { id: "repositorio", label: "Repositorio de novedades", ic: "box" }
         ]});
         groups.push({ label: "Finanzas", items: [{ id: "gastos", label: "Gastos", ic: "wallet" }] });
         groups.push({ label: "App", items: appItems });
@@ -8637,26 +8638,31 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
            equipo no la ve. Los botones cambian por rol. */
         var segItems = segNavItems();
         if (segItems.length) groups.push({ label: segRole() ? "Seguimiento" : "Avisos", items: segItems });
-        /* «Recursos»: consulta y referencia. El Repositorio de
-           novedades pasa aquí desde Administración y, como antes,
-           solo lo ven los administradores. */
+        /* «Recursos»: primero lo diario (Comunicados y Mensajes),
+           luego la consulta (Guía, Contactos, organigramas y Equipo)
+           y al final el Repositorio de novedades —archivo, solo
+           administradores—, en ese orden (criterio de Anthony,
+           2026-12-24: por momento de uso, sin mezclar). */
         var recItems = [];
-        if (!esReclutamiento()) recItems.push({ id: "guia", label: "Guía", ic: "book" });
         recItems.push({ id: "temas", label: "Comunicados", ic: "bell" });
         recItems.push({ id: "mensajes", label: "Mensajes", ic: "chat" });
+        if (!esReclutamiento()) recItems.push({ id: "guia", label: "Guía", ic: "book" });
+        recItems.push({ id: "contactos", label: "Contactos", ic: "phone" });
         recItems.push({ id: "organigrama", label: "Organigrama Operaciones", ic: "layers" });
         recItems.push({ id: "orgformacion", label: "Organigrama Formación", ic: "grid" });
-        recItems.push({ id: "contactos", label: "Contactos", ic: "phone" });
-        if (isAdmin()) recItems.push({ id: "repositorio", label: "Repositorio de novedades", ic: "box" });
         recItems.push({ id: "equipo", label: "Equipo", ic: "users" });
+        if (isAdmin()) recItems.push({ id: "repositorio", label: "Repositorio de novedades", ic: "box" });
         groups.push({ label: "Recursos", items: recItems });
         groups.push({ label: "Finanzas", items: [
           { id: "gastos", label: "Gastos", ic: "wallet" }
         ]});
         /* Si la app ya está instalada en este equipo, el grupo «App»
            con la descarga no se muestra. */
+        /* «App»: primero Mi perfil (uso diario), luego la descarga
+           —solo si este equipo no tiene la app— y al final Feedback
+           (orden por momento de uso, 2026-12-24). */
         var webAppItems = [{ id: "perfil", label: "Mi perfil", ic: "user" }];
-        if (!(window.__appInstalledNow && window.__appInstalledNow())) webAppItems.unshift({ id: "descargar", label: "Descargar la app", ic: "download" });
+        if (!(window.__appInstalledNow && window.__appInstalledNow())) webAppItems.push({ id: "descargar", label: "Descargar la app", ic: "download" });
         webAppItems.push({ id: "feedback", label: "Feedback", ic: "chat" });
         groups.push({ label: "App", items: webAppItems });
         if (isAdmin()) groups.push({ label: "Administración", items: [
@@ -10891,12 +10897,18 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
         var r = segRole();
         if (!r) return (currentProfile && !isDirector()) ? [{ id: "segavisos", label: "Avisos", ic: "bell" }] : [];
         var items = [];
+        /* Orden por momento de uso (aprobado por Anthony, 2026-12-24):
+           primero lo que llega (Avisos), luego la acción (Personas,
+           Registro rápido, Mi control) y al final la supervisión
+           (Panel, Validación, Controles, Formadores) con el Cierre de
+           proceso siempre último. Cada rol ve su subconjunto en esta
+           misma secuencia; no cambia ningún ítem ni su visibilidad. */
         if (r !== "director") items.push({ id: "segavisos", label: "Avisos", ic: "bell" });
+        if (r !== "admin") items.push({ id: "segpersonas", label: "Personas", ic: "users" });
+        if (segHasMicro()) items.push({ id: "segregistro", label: "Registro rápido", ic: "pencil" });
         if (segHasMicro()) items.push({ id: "segmi", label: "Mi control", ic: "checkCircle" });
         if (segHasMacro()) items.push({ id: "segpanel", label: "Panel", ic: "chart" });
         if (segValVisible()) items.push({ id: "segvalidacion", label: "Validación", ic: "checkCircle" });
-        if (r !== "admin") items.push({ id: "segpersonas", label: "Personas", ic: "users" });
-        if (segHasMicro()) items.push({ id: "segregistro", label: "Registro rápido", ic: "pencil" });
         if (segHasMacro()) {
           items.push({ id: "segcontroles", label: "Controles", ic: "report" });
           items.push({ id: "segformadores", label: "Formadores", ic: "trending" });
@@ -13840,26 +13852,30 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
         ];
         var segItemsD = segNavItems();
         if (segItemsD.length) groups.push({ label: segRole() ? "Seguimiento" : "Avisos", items: segItemsD });
-        /* «Recursos»: consulta y referencia. El Repositorio de
-           novedades pasa aquí desde Administración y, como antes,
-           solo lo ven los administradores. */
+        /* «Recursos»: primero lo diario (Comunicados y Mensajes),
+           luego la consulta (Guía, Contactos, organigramas y Equipo)
+           y al final el Repositorio de novedades —archivo, solo
+           administradores—, en ese orden (criterio de Anthony,
+           2026-12-24: por momento de uso, sin mezclar). */
         var recItemsD = [];
-        if (!esReclutamiento()) recItemsD.push({ id: "guia", label: "Guía para el Formador", ic: "book" });
         recItemsD.push({ id: "temas", label: "Comunicados", ic: "bell" });
         recItemsD.push({ id: "mensajes", label: "Mensajes", ic: "chat" });
+        if (!esReclutamiento()) recItemsD.push({ id: "guia", label: "Guía para el Formador", ic: "book" });
+        recItemsD.push({ id: "contactos", label: "Contactos", ic: "phone" });
         recItemsD.push({ id: "organigrama", label: "Organigrama Operaciones", ic: "layers" });
         recItemsD.push({ id: "orgformacion", label: "Organigrama Formación", ic: "grid" });
-        recItemsD.push({ id: "contactos", label: "Contactos", ic: "phone" });
-        if (isAdmin()) recItemsD.push({ id: "repositorio", label: "Repositorio de novedades", ic: "box" });
         recItemsD.push({ id: "equipo", label: "Equipo", ic: "users" });
+        if (isAdmin()) recItemsD.push({ id: "repositorio", label: "Repositorio de novedades", ic: "box" });
         groups.push({ label: "Recursos", items: recItemsD });
         groups.push({ label: "Finanzas", items: [
           { id: "gastos", label: "Gastos", ic: "wallet" }
         ]});
-        var appItems = [];
-        /* Si la app ya está instalada en este equipo, no se ofrece descargarla. */
+        /* «App»: primero lo personal de uso diario (Mi perfil),
+           luego la instalación (Descargar la app, solo si este equipo
+           no la tiene) y al final Feedback (orden por momento de uso,
+           2026-12-24). */
+        var appItems = [{ id: "perfil", label: "Mi perfil", ic: "user" }];
         if (!(window.__appInstalledNow && window.__appInstalledNow())) appItems.push({ id: "descargar", label: "Descargar la app", ic: "download" });
-        appItems.push({ id: "perfil", label: "Mi perfil", ic: "user" });
         appItems.push({ id: "feedback", label: "Feedback", ic: "chat" });
         groups.push({ label: "App", items: appItems });
         if (isAdmin()) groups.push({ label: "Administración", items: [
