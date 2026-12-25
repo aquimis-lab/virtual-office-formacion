@@ -2827,10 +2827,9 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
     /* La nieve decorativa de diciembre caía sobre tarjetas y textos
        (era el «punto» suelto sobre el comunicado): se apaga la capa. */
     .xmas-snow{display:none!important}
-    /* Foto de perfil con capa propia de composición: dentro de capas
-       transformadas (el cajón) iOS puede rasterizarla a baja
-       resolución; la capa propia la mantiene nítida. */
-    img.avatar{transform:translateZ(0);-webkit-transform:translateZ(0)}
+    /* (v41) La «capa propia» del avatar (translateZ) quedó RETIRADA en
+       v42: esa capa conservaba el raster de baja resolución capturado
+       durante el deslizamiento del cajón. Ver #v42Style. */
     /* Cajón: ritmo compacto y nombre+rol como un solo bloque. */
     .gdn-drawer-head{padding:32px 24px 2px}
     .gdn-drawer-head .avatar{width:48px!important;height:48px!important;font-size:17px!important}
@@ -2872,6 +2871,24 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
     .gs-person .falta{font-size:11.5px;font-weight:800;color:var(--amber-ink)}
     .gs-person .falta.ok{color:var(--green-ink)}
     .gs-subtotal .tot{font-family:var(--font-display);font-weight:900;font-size:14.5px;flex-shrink:0}
+  </style>
+  <style id="v42Style">
+    /* ===== v42 (2026-12-25) — la foto del cajón, nítida en iOS =====
+       Causa raíz: la foto es el único contenido raster que vive dentro
+       del cajón, y la capa del cajón se rasteriza a escala reducida
+       mientras se desliza (transform). En iOS ese raster NO se repinta
+       a escala completa cuando el cajón queda en reposo: la foto se ve
+       borrosa y hasta su borde circular sale difuminado, mientras el
+       texto (vectorial) se ve perfecto. La v41 lo agravó al darle a la
+       foto su propia capa (translateZ), que conserva ese raster.
+       Cura: (1) la foto ya no tiene capa propia (retirado el translateZ
+       en #v41Style) y pinta en la capa del cajón; (2) el cajón abierto
+       y en reposo recibe .rest (al terminar la transición, o por
+       temporizador de respaldo) y con .rest no conserva transición
+       activa: el motor repinta todo su contenido a la escala completa
+       del equipo; (3) la foto del avatar ya no carga con loading=lazy
+       (nacía dentro de un contenedor oculto y trasladado). */
+    .gdn-drawer.rest{transition:none!important}
   </style>
 </head>
   <body class="locked noauth">
@@ -7427,7 +7444,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
       }
       function perfilAvatarHTML(m, size){
         var pf = perfilDeMember(m);
-        if (pf && pf.foto) return '<img class="avatar avatar-photo" src="' + esc(pf.foto) + '" alt="" style="width:' + size + "px;height:" + size + 'px" loading="lazy">';
+        if (pf && pf.foto) return '<img class="avatar avatar-photo" src="' + esc(pf.foto) + '" alt="" style="width:' + size + "px;height:" + size + 'px">';
         return avatar(m, size);
       }
       /* ---------- Signo (opcional) y mensajes de ánimo ----------
@@ -13998,8 +14015,17 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
           render();
         });
       }
-      function openDrawer(){ renderDrawer(); var d = document.getElementById("gdnDrawer"), b = document.getElementById("drawerBackdrop"); var nav = document.getElementById("drawerNav"); if (nav) nav.scrollTop = 0; if (d) d.scrollTop = 0; if (d) { d.classList.add("open"); d.setAttribute("aria-hidden", "false"); } if (b) b.classList.remove("hidden"); }
-      function closeDrawer(){ var d = document.getElementById("gdnDrawer"), b = document.getElementById("drawerBackdrop"); if (d) { d.classList.remove("open"); d.setAttribute("aria-hidden", "true"); } if (b) b.classList.add("hidden"); }
+      /* v42: cajón abierto y en reposo -> .rest apaga la transición
+         (sin transform activo) y la foto se repinta a escala completa;
+         sin esto, iOS conserva el raster borroso del deslizamiento. */
+      function gdnDrawerRest(d){
+        if (!d || !d.classList.contains("open") || d.classList.contains("rest")) return;
+        d.classList.add("rest");
+        var img = d.querySelector("#drawerHead img.avatar-photo");
+        if (img && img.complete && img.src) { var sc = img.src; img.src = sc; }
+      }
+      function openDrawer(){ renderDrawer(); var d = document.getElementById("gdnDrawer"), b = document.getElementById("drawerBackdrop"); var nav = document.getElementById("drawerNav"); if (nav) nav.scrollTop = 0; if (d) d.scrollTop = 0; if (d) { d.classList.add("open"); d.setAttribute("aria-hidden", "false"); setTimeout(function(){ gdnDrawerRest(d); }, 380); } if (b) b.classList.remove("hidden"); }
+      function closeDrawer(){ var d = document.getElementById("gdnDrawer"), b = document.getElementById("drawerBackdrop"); if (d) { d.classList.remove("rest"); d.classList.remove("open"); d.setAttribute("aria-hidden", "true"); } if (b) b.classList.add("hidden"); }
 
       /* ---------------- Descarga: instalación e iOS ---------------- */
       function gdnShowMsg(el, txt){ if (!el) return; el.textContent = txt; el.classList.remove("hidden"); }
@@ -14545,6 +14571,8 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
         if (drawerBtn) drawerBtn.addEventListener("click", openDrawer);
         var backdrop = document.getElementById("drawerBackdrop");
         if (backdrop) backdrop.addEventListener("click", closeDrawer);
+        var drawerEl = document.getElementById("gdnDrawer");
+        if (drawerEl) drawerEl.addEventListener("transitionend", function(e){ if (e.propertyName === "transform") gdnDrawerRest(drawerEl); });
         var logout = document.getElementById("drawerLogout");
         if (logout) logout.addEventListener("click", function(){ closeDrawer(); signOutSession(false); });
         document.addEventListener("keydown", function(e){ if (e.key === "Escape") { closeDrawer(); var ov = document.getElementById("dlOverlay"); if (ov) ov.classList.add("hidden"); } });
