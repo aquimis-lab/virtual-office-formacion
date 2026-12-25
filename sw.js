@@ -1,4 +1,9 @@
 /* Virtual Office Formación — Service Worker (PWA) — v22 mini Sofi 2026-12-11
+   v36: refresh visual fuerte (misma estructura): rojo Tía con
+   presencia en encabezados, cajón móvil, activos y botones;
+   tintes pastel decorativos fuera; tarjetas y títulos con más
+   presencia. La app se llama «Oficina Talento Humano» (solo
+   marca visible). Sube la caché (v35 → v36).
    v35: mejora visual y de filtros (misma estructura): neutros sin
    pastel decorativo, panel de filtros compacto y fijo en modo app,
    cifras tabulares y transiciones suaves. Sube la caché (v34 → v35).
@@ -72,7 +77,7 @@
      los datos en vivo siempre vienen de la red. */
 "use strict";
 
-var CACHE_NAME = "formacion-pwa-v35";
+var CACHE_NAME = "formacion-pwa-v36";
 var CORE_ASSETS = [
   "./",
   "./index.html",
@@ -167,7 +172,7 @@ try {
   ovMessaging.onBackgroundMessage(function (payload) {
     var data = (payload && payload.data) || {};
     var n = (payload && payload.notification) || {};
-    var title = n.title || data.title || "Oficina Virtual";
+    var title = n.title || data.title || "Oficina Talento Humano";
     return self.registration.showNotification(title, {
       body: n.body || data.body || "",
       icon: "./icon-192.png",
@@ -200,7 +205,7 @@ self.addEventListener("push", function (event) {
   }
   var data = (payload && payload.data) || {};
   var n = (payload && payload.notification) || {};
-  var title = n.title || data.title || "Oficina Virtual";
+  var title = n.title || data.title || "Oficina Talento Humano";
   event.waitUntil(
     self.registration.showNotification(title, {
       body: n.body || data.body || "",

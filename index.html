@@ -17,7 +17,7 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="Oficina Virtual" />
+    <meta name="apple-mobile-web-app-title" content="Talento Humano" />
     <link rel="manifest" id="appManifest" href="assets/manifest.webmanifest" />
     <script>/* PWA — preparación temprana, antes de que cargue el resto:
        1) El manifiesto va enlazado en el HTML desde el inicio (no
@@ -85,7 +85,7 @@
     <link rel="icon" type="image/png" sizes="16x16" href="./icon-192.png" />
     <link rel="icon" href="./icon.svg" sizes="any" />
     <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
-    <title>Virtual Office Formación — en vivo</title>
+    <title>Oficina Talento Humano — en vivo</title>
     <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
@@ -2574,6 +2574,73 @@
       .btn-black{transition:background-color .18s ease,transform .12s ease}
       .btn-black:active{transform:scale(.98)}
     </style>
+    <style id="refreshVisual20261224">
+      /* ============================================================
+         REFRESH VISUAL v36 (2026-12-24) — piel nueva, misma estructura.
+         La estructura, el menú, los flujos y los datos no cambian:
+         · Rojo Tía #E30613 con presencia: encabezado web, franja y
+           botón de menú en modo app, encabezado del cajón móvil,
+           ítem activo en cajón / barra lateral / barra inferior /
+           pestañas, botones primarios y botón de ingreso.
+         · Fuera los tintes pastel decorativos que quedaban en los
+           accesos rápidos de Hoy (borde y texto de color): quedan
+           neutros; la acción principal conserva su rojo suave.
+           Los colores de ESTADO no se tocan: significan lo mismo.
+         · Tarjetas con radios amplios y sombras suaves; títulos de
+           vista con más presencia; cifras tabulares (ya en v35).
+         · La app se llama «Oficina Talento Humano» (solo marca
+           visible: título, ingreso, encabezados y manifiesto).
+         ============================================================ */
+      body{background:#F4F4F5}
+      html.app-mode,html.app-mode body{background:#F4F4F5}
+      .hero{background:linear-gradient(140deg,#B0050F 0%,#E30613 55%,#C00511 100%);box-shadow:0 24px 44px -20px rgba(227,6,19,.45)}
+      .hero::before{background:rgba(255,255,255,.45)}
+      .hero-glow{background:rgba(255,255,255,.16)}
+      html.app-mode .app-strip{background:linear-gradient(90deg,#B0050F,#E30613 60%,#C00511)}
+      html.app-mode .drawer-btn{background:var(--accent);color:#fff;box-shadow:0 6px 14px -6px rgba(227,6,19,.55)}
+      html.app-mode .drawer-btn:active{background:var(--accent-ink)}
+      .gdn-drawer{border-right:1px solid var(--border)}
+      .gdn-drawer-head{background:linear-gradient(140deg,#B0050F,#E30613 60%,#C00511);color:#fff}
+      .gdn-drawer-head .avatar{box-shadow:0 0 0 2px rgba(255,255,255,.45)}
+      .gdn-drole{color:rgba(255,255,255,.78)}
+      .gdn-item{border-radius:12px}
+      .gdn-item.active{background:var(--accent);color:#fff;box-shadow:0 10px 20px -10px rgba(227,6,19,.6)}
+      .gdn-item.active svg{color:#fff}
+      .gdn-badge{font-variant-numeric:tabular-nums}
+      html:not(.app-mode) .wside-item.active{background:var(--accent);color:#fff;box-shadow:0 10px 20px -10px rgba(227,6,19,.55)}
+      html:not(.app-mode) .wside-item.active svg{color:#fff}
+      .app-nav-btn.active{background:var(--accent);color:#fff;box-shadow:0 10px 20px -10px rgba(227,6,19,.6)}
+      .app-nav-btn.active .app-nav-badge{background:#fff;color:var(--accent-ink);box-shadow:0 0 0 2px var(--accent)}
+      html.app-mode .app-nav-btn{transition:background-color .18s ease,color .18s ease}
+      .tab.active{background:var(--accent);color:#fff;box-shadow:0 10px 20px -10px rgba(227,6,19,.55)}
+      .tab.active .count{background:#fff;color:var(--accent-ink);box-shadow:none}
+      .btn-black{background:var(--accent);box-shadow:0 10px 22px -10px rgba(227,6,19,.55)}
+      .btn-black:active{background:var(--accent-ink)}
+      .btn-save{border-radius:14px}
+      .login-card .btn-save{background:var(--accent);border-radius:999px;box-shadow:0 14px 26px -12px rgba(227,6,19,.6)}
+      html.app-mode .login-card .hero-badge,.login-card .hero-badge{background:var(--accent-soft);color:var(--accent-ink)}
+      html.app-mode .login-card .hero-badge .dot,.login-card .hero-badge .dot{background:var(--accent);box-shadow:0 0 0 4px rgba(227,6,19,.18)}
+      .login-card .login-brand h1{font-size:26px;font-weight:900;letter-spacing:-.02em}
+      .card{border-radius:20px;box-shadow:0 1px 2px rgba(16,16,20,.04),0 18px 34px -22px rgba(16,16,20,.22)}
+      .kpi,html.app-mode .kpi{border-radius:16px;box-shadow:0 1px 2px rgba(16,16,20,.04),0 14px 26px -20px rgba(16,16,20,.2)}
+      .sgx-card{border-radius:18px;box-shadow:0 1px 2px rgba(16,16,20,.04),0 14px 26px -22px rgba(16,16,20,.18)}
+      .inicio-card{border-radius:24px;box-shadow:0 26px 44px -22px rgba(16,16,20,.4)}
+      .quick-row .quick{border-radius:16px}
+      .ov-filter,.ov-filter-row{border-radius:16px}
+      .quick-row .quick.q-sky,.quick-row .quick.q-mint,.quick-row .quick.q-lav{background:#fff;border-color:var(--border);color:var(--ink)}
+      .quick-row .quick.red{background:var(--accent-soft);border-color:#F3C2C2;color:var(--accent-ink)}
+      .view-head-app h2{font-size:22px;font-weight:900}
+      html.app-mode .sec-head h2{font-size:19px;font-weight:900}
+      .hoy-greet h2{font-size:27px}
+      html.app-mode .hoy-greet h2.inicio-hola{font-size:24px;font-weight:900}
+      .inicio-card-title{font-size:18px}
+      .pill{box-shadow:inset 0 0 0 1px rgba(16,16,20,.07)}
+      .status-pill{box-shadow:inset 0 0 0 1px rgba(16,16,20,.06)}
+      .sgx-pill{box-shadow:inset 0 0 0 1px rgba(16,16,20,.06)}
+      .plan-search .chip{background:var(--accent);color:#fff;border-color:transparent}
+      .gdn-item svg,.app-nav-btn svg,.wside-item svg,.tab svg{stroke-width:2}
+    </style>
+
   </head>
   <body class="locked noauth">
 
@@ -2723,7 +2790,7 @@
       <img class="login-illus" id="loginIllus" data-ov-img="login" decoding="async" src="" alt="Ilustración del equipo de Formación y Desarrollo en la oficina" />
       <div class="login-card">
         <p class="hero-badge"><span class="dot" aria-hidden="true"></span>Formación y Desarrollo</p>
-        <div class="login-brand"><img class="brand-icon-inline" src="./icon-192.png" alt="" width="46" height="46" /><h1>Oficina Virtual</h1></div>
+        <div class="login-brand"><img class="brand-icon-inline" src="./icon-192.png" alt="" width="46" height="46" /><h1>Oficina Talento Humano</h1></div>
         <p class="login-sub">Ingresa con el usuario y la contraseña que te asignaron. Sin una cuenta válida, el tablero no se muestra.</p>
         <form class="form" id="loginForm" autocomplete="on">
           <div><label class="flabel" for="loginUser">Usuario</label><div class="login-field"><span class="lf-ico" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg></span><input class="input" id="loginUser" type="text" autocomplete="username" placeholder="nombre.apellido" /></div></div>
@@ -2757,7 +2824,7 @@
         </div>
         <div class="login-download">
           <button type="button" class="install-btn install-btn-login" id="installBtnLogin"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg><span class="install-btn-label">Descargar app</span></button>
-          <p class="login-download-note">Instala la Oficina Virtual en tu celular o computadora y entra con un solo toque, sin abrir el navegador.</p>
+          <p class="login-download-note">Instala Oficina Talento Humano en tu celular o computadora y entra con un solo toque, sin abrir el navegador.</p>
           <button type="button" class="login-dl-link" id="loginDownloadLink">Ver la página de descarga</button>
           <p class="ios-help ios-help-login hidden" id="iosHelpLogin">En iPhone: toca <strong>Compartir</strong> y luego <strong>«Añadir a pantalla de inicio»</strong>.</p>
           <div class="ios-help ios-help-login install-troubleshoot hidden" id="installHelpLogin" role="note">
@@ -2767,7 +2834,7 @@
               <li><strong>Conéctate a internet</strong> estable (Wi-Fi o datos móviles). Si arriba ves «Sin conexión», la instalación no se va a ofrecer.</li>
               <li><strong>Recarga la página</strong> con el botón de abajo y espera a que cargue completa.</li>
               <li><strong>Actualiza Chrome</strong> desde Play Store y abre este enlace directamente en Chrome, no desde WhatsApp ni Facebook.</li>
-              <li><strong>Si sigue sin aparecer, borra los datos del sitio:</strong> en Chrome toca <strong>⋮ → Configuración → Configuración de sitios → busca este sitio (Oficina Virtual) → Borrar datos</strong>, vuelve a entrar y toca de nuevo «Descargar app».</li>
+              <li><strong>Si sigue sin aparecer, borra los datos del sitio:</strong> en Chrome toca <strong>⋮ → Configuración → Configuración de sitios → busca este sitio (Oficina Talento Humano) → Borrar datos</strong>, vuelve a entrar y toca de nuevo «Descargar app».</li>
             </ol>
             <p class="install-troubleshoot-foot">También puedes probar en el menú <strong>(⋮)</strong> → <strong>«Instalar app»</strong> o <strong>«Añadir a pantalla de inicio»</strong>.</p>
             <button type="button" class="install-reload-btn" data-install-reload><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>Recargar</button>
@@ -2781,7 +2848,7 @@
     <!-- Rediseño web (solo navegador): barra lateral y encabezado.
          En modo app instalada permanecen ocultos por CSS. -->
     <aside class="wside" id="wside" aria-label="Menú lateral">
-      <div class="wside-brand"><img class="wside-mark" src="./icon-192.png" alt="" width="42" height="42" aria-hidden="true" /><span class="wside-brand-txt"><strong>Oficina Virtual</strong><span>Formación y Desarrollo</span></span></div>
+      <div class="wside-brand"><img class="wside-mark" src="./icon-192.png" alt="" width="42" height="42" aria-hidden="true" /><span class="wside-brand-txt"><strong>Oficina Talento Humano</strong><span>Formación y Desarrollo</span></span></div>
       <nav class="wside-nav" id="wsideNav" aria-label="Secciones del tablero"></nav>
       <div class="wside-user" id="wsideUser"></div>
     </aside>
@@ -2820,7 +2887,7 @@
           <li><strong>Conéctate a internet</strong> estable (Wi-Fi o datos móviles). Si ves «Sin conexión», la instalación no se va a ofrecer.</li>
           <li><strong>Recarga la página</strong> con el botón de abajo y espera a que cargue completa.</li>
           <li><strong>Actualiza Chrome</strong> desde Play Store y abre este enlace directamente en Chrome, no desde WhatsApp ni Facebook.</li>
-          <li><strong>Si sigue sin aparecer, borra los datos del sitio:</strong> en Chrome toca <strong>⋮ → Configuración → Configuración de sitios → busca este sitio (Oficina Virtual) → Borrar datos</strong>, vuelve a entrar y toca de nuevo «Descargar app».</li>
+          <li><strong>Si sigue sin aparecer, borra los datos del sitio:</strong> en Chrome toca <strong>⋮ → Configuración → Configuración de sitios → busca este sitio (Oficina Talento Humano) → Borrar datos</strong>, vuelve a entrar y toca de nuevo «Descargar app».</li>
         </ol>
         <p class="install-troubleshoot-foot">También puedes probar en el menú <strong>(⋮)</strong> → <strong>«Instalar app»</strong> o <strong>«Añadir a pantalla de inicio»</strong>.</p>
         <button type="button" class="install-reload-btn" data-install-reload><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>Recargar</button>
@@ -2846,7 +2913,7 @@
                     <li><strong>Conéctate a internet</strong> estable (Wi-Fi o datos móviles). Si ves «Sin conexión», la instalación no se va a ofrecer.</li>
                     <li><strong>Recarga la página</strong> con el botón de abajo y espera a que cargue completa.</li>
                     <li><strong>Actualiza Chrome</strong> desde Play Store y abre este enlace directamente en Chrome, no desde WhatsApp ni Facebook.</li>
-                    <li><strong>Si sigue sin aparecer, borra los datos del sitio:</strong> en Chrome toca <strong>⋮ → Configuración → Configuración de sitios → busca este sitio (Oficina Virtual) → Borrar datos</strong>, vuelve a entrar y toca de nuevo «Descargar app».</li>
+                    <li><strong>Si sigue sin aparecer, borra los datos del sitio:</strong> en Chrome toca <strong>⋮ → Configuración → Configuración de sitios → busca este sitio (Oficina Talento Humano) → Borrar datos</strong>, vuelve a entrar y toca de nuevo «Descargar app».</li>
                   </ol>
                   <p class="install-troubleshoot-foot">También puedes probar en el menú <strong>(⋮)</strong> → <strong>«Instalar app»</strong> o <strong>«Añadir a pantalla de inicio»</strong>.</p>
                   <button type="button" class="install-reload-btn" data-install-reload><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>Recargar</button>
@@ -2902,8 +2969,8 @@
     <div class="dl-overlay hidden" id="dlOverlay" role="dialog" aria-modal="true" aria-label="Descargar la app">
       <button type="button" class="dl-close" id="dlClose" aria-label="Volver"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="M6 6l12 12"/></svg></button>
       <div class="dl-wrap">
-        <img class="dl-brand-icon" src="./icon-192.png" alt="Ícono de la Oficina Virtual" width="84" height="84" />
-        <h2 class="dl-title">Oficina Virtual</h2>
+        <img class="dl-brand-icon" src="./icon-192.png" alt="Ícono de Oficina Talento Humano" width="84" height="84" />
+        <h2 class="dl-title">Oficina Talento Humano</h2>
         <p class="dl-sub">Formación y Desarrollo · Lleva tu planificación en el bolsillo</p>
         <div class="dl-btns">
           <button type="button" class="dl-btn" id="dlAndroidBtn"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>Descargar para Android</button>
@@ -2916,7 +2983,7 @@
             <li>Abre esta página en <strong>Safari</strong> (no en Chrome ni dentro de otra app).</li>
             <li>Toca el botón <strong>Compartir</strong> (el cuadrado con la flecha hacia arriba).</li>
             <li>Elige <strong>«Agregar a pantalla de inicio»</strong>.</li>
-            <li>Confirma con <strong>«Agregar»</strong>: la Oficina Virtual queda como una app más en tu pantalla.</li>
+            <li>Confirma con <strong>«Agregar»</strong>: Oficina Talento Humano queda como una app más en tu pantalla.</li>
           </ol>
         </div>
         <div class="dl-feats">
@@ -3791,7 +3858,7 @@
           msg.onMessage(function(payload){
             var data = (payload && payload.data) || {};
             var n = (payload && payload.notification) || {};
-            notifShowBanner(n.title || data.title || "Oficina Virtual", n.body || data.body || "", data.seccion || "");
+            notifShowBanner(n.title || data.title || "Oficina Talento Humano", n.body || data.body || "", data.seccion || "");
           });
         } catch(e) {}
       }
@@ -3812,14 +3879,14 @@
             });
           }
           b.querySelector(".notif-banner-ic").innerHTML = icon("bell", 17, 2.2);
-          b.querySelector("strong").textContent = title || "Oficina Virtual";
+          b.querySelector("strong").textContent = title || "Oficina Talento Humano";
           b.querySelector(".notif-banner-body").textContent = body || "";
           if (seccion) b.setAttribute("data-seccion", seccion); else b.removeAttribute("data-seccion");
           b.classList.remove("hidden");
           clearTimeout(b._h);
           b._h = setTimeout(notifHideBanner, 7000);
         } catch(e) {
-          try { toast((title || "Oficina Virtual") + (body ? " — " + body : "")); } catch(e2) {}
+          try { toast((title || "Oficina Talento Humano") + (body ? " — " + body : "")); } catch(e2) {}
         }
       }
       function notifHideBanner(){
@@ -3962,7 +4029,7 @@
             + '<span class="notif-prompt-ic"></span>'
             + '<h3>Activa las notificaciones</h3>'
             + '<p class="notif-prompt-txt"></p>'
-            + '<p class="notif-prompt-guide hidden">Para activarlas: abre los <strong>Ajustes</strong> de tu teléfono, entra a <strong>Notificaciones</strong>, busca <strong>Oficina Virtual</strong> (o tu navegador, si la usas desde la web) y activa <strong>Permitir notificaciones</strong>. Después vuelve a abrir la app.</p>'
+            + '<p class="notif-prompt-guide hidden">Para activarlas: abre los <strong>Ajustes</strong> de tu teléfono, entra a <strong>Notificaciones</strong>, busca <strong>Oficina Talento Humano</strong> (o tu navegador, si la usas desde la web) y activa <strong>Permitir notificaciones</strong>. Después vuelve a abrir la app.</p>'
             + '<p class="notif-prompt-err hidden"></p>'
             + '<div class="notif-prompt-actions">'
             + '<button type="button" class="btn-save" id="notifPromptBtn">Activar notificaciones</button>'
@@ -13707,7 +13774,7 @@
              gdnInstall responden con mensajes dentro de la página. */
           try { p["prompt"](); } catch (e) { gdnShowMsg(msgEl, "No se pudo abrir la ventana de instalación. Recarga la página e inténtalo de nuevo."); return; }
           if (p.userChoice && p.userChoice.then) p.userChoice.then(function(c){
-            if (c && c.outcome === "accepted") { window.__appInstalledFlag = true; gdnShowMsg(msgEl, "Instalando… la Oficina Virtual quedará en tu pantalla de inicio."); }
+            if (c && c.outcome === "accepted") { window.__appInstalledFlag = true; gdnShowMsg(msgEl, "Instalando… Oficina Talento Humano quedará en tu pantalla de inicio."); }
           }).catch(function(){});
           return;
         }
@@ -13729,17 +13796,17 @@
           + "<li>Abre esta página en <strong>Safari</strong> (no en Chrome ni dentro de otra app).</li>"
           + "<li>Toca el botón <strong>Compartir</strong> (el cuadrado con la flecha hacia arriba).</li>"
           + "<li>Elige <strong>«Agregar a pantalla de inicio»</strong>.</li>"
-          + "<li>Confirma con <strong>«Agregar»</strong>: la Oficina Virtual queda como una app más en tu pantalla.</li></ol></div>";
+          + "<li>Confirma con <strong>«Agregar»</strong>: Oficina Talento Humano queda como una app más en tu pantalla.</li></ol></div>";
       }
       function dlBrandHTML(){
         var bi = document.querySelector(".brand-icon-inline");
-        if (bi && bi.getAttribute("src")) return '<img class="dl-brand-icon" src="' + bi.getAttribute("src") + '" alt="Ícono de la Oficina Virtual">';
+        if (bi && bi.getAttribute("src")) return '<img class="dl-brand-icon" src="' + bi.getAttribute("src") + '" alt="Ícono de Oficina Talento Humano">';
         return '<span class="dl-icon">' + icon("book", 36, 1.8) + "</span>";
       }
       function renderDescargar(main){
         var h = '<section aria-label="Descargar la app"><div class="dl-wrap">'
           + dlBrandHTML()
-          + '<h2 class="dl-title">Oficina Virtual</h2>'
+          + '<h2 class="dl-title">Oficina Talento Humano</h2>'
           + '<p class="dl-sub">Formación y Desarrollo · Lleva tu planificación en el bolsillo</p>'
           + '<div class="dl-btns"><button type="button" class="dl-btn" id="dlvAndroid">' + icon("download", 21, 2.1) + 'Descargar para Android</button>'
           + '<button type="button" class="dl-btn" id="dlvIos">' + icon("smartphone", 21, 2.1) + "Descargar para iOS</button></div>"
