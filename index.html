@@ -2890,6 +2890,36 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
        (nacía dentro de un contenedor oculto y trasladado). */
     .gdn-drawer.rest{transition:none!important}
   </style>
+  <style id="v43Style">
+    /* ===== v43 (2026-12-25) — WhatsApp en Contactos · cierre en un
+       solo control · tarjetas con orden · rol con distrito en una
+       línea · auditoría de desbordes (familia de filtros) ===== */
+    /* Contactos: el botón de acción abre WhatsApp; verde de la marca. */
+    .ct-call.wa{background:#25D366}
+    /* Cierre de proceso: un solo selector por tarjeta, en una línea. */
+    .sgx-cierre-sel{flex:none;min-height:42px;max-width:12.5rem;border:1.5px solid var(--border);border-radius:12px;background:#fff;color:var(--ink);font-family:inherit;font-size:13px;font-weight:700;padding:.45rem .6rem}
+    .sgx-cierre-sel:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);outline:none}
+    /* Identidad: la línea de rol va en UNA sola línea recta, sin
+       corte ni puntos suspensivos; cuando lleva el distrito se
+       achica un poco tamaño y tracking para que entre completa. */
+    .gdn-drole{white-space:nowrap}
+    .gdn-drole.drole-sm{font-size:9.5px;letter-spacing:.14em}
+    .profile-head .prole{white-space:nowrap}
+    /* Auditoría de desbordes — familia de filtros (etiqueta +
+       selector): el filtro puede encogerse (min-width:0), la
+       etiqueta cede (se achica/enrolla dentro de su espacio) y el
+       selector toma el resto SIN salirse de su tarjeta a 360/390. */
+    .ov-filter{min-width:0;max-width:100%}
+    .ov-filter-lbl{flex:0 1 auto;min-width:0;white-space:normal;line-height:1.3}
+    .ov-filter-sel{flex:1 1 0%;width:100%}
+    .ov-filter-row .ov-filter{min-width:0}
+    .ov-filter-csv{flex:0 1 auto;min-width:0}
+    /* Auditoría de desbordes — pastillas de apartados (Guía): la
+       fila no era desplazable ni envolvía, y la última pastilla se
+       salía de la pantalla a 360/390 px; ahora envuelve y todo
+       queda dentro. */
+    .rep-subtabs{flex-wrap:wrap}
+  </style>
 </head>
   <body class="locked noauth">
 
@@ -6932,7 +6962,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
         var pf = (currentUser && perfiles[currentUser.uid]) || {};
         var h = '<section aria-label="Mi perfil"><h3 class="app-sec-title">Perfil y cuenta</h3>';
         h += '<div class="profile-head">' + (meM ? perfilAvatarHTML(meM, 76) : avatar({ name: myCanonicalName(), color: "#0A0A0A" }, 76))
-          + '<p class="pname">' + esc(meM ? meM.name : myCanonicalName()) + '</p><p class="prole">' + esc(meM ? (meM.role || "Equipo de Formación") : "Equipo de Formación") + "</p>"
+          + '<p class="pname">' + esc(meM ? meM.name : myCanonicalName()) + '</p><p class="prole">' + esc(rolConDistrito(meM ? (meM.role || "Equipo de Formación") : "Equipo de Formación")) + "</p>"
           + '<div class="pmeta">'
           + "<p><strong>Correo:</strong> " + esc(currentProfile.email) + "</p>"
           + "<p><strong>Me gusta:</strong> " + esc(pf.gustos || "—") + "</p>"
@@ -8832,6 +8862,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
           var meM = memberByOrden(myMemberOrden());
           var av = meM ? perfilAvatarHTML(meM, 38) : avatar({ name: myCanonicalName(), color: "#0A0A0A" }, 38);
           var roleTxt = isAdmin() ? "Administrador" : isDirector() ? "Director · Solo lectura" : "Equipo de Formación";
+          if (!isAdmin() && !isDirector() && meM) { var roleD2 = rolConDistrito(meM.role || "Formador en campo"); if (roleD2 !== (meM.role || "Formador en campo")) roleTxt = roleD2; }
           var myFull = meM ? meM.name : myCanonicalName();
           if (su) su.innerHTML = '<button type="button" class="wside-user-main" id="wMiPerfil" title="' + (isDirector() ? "Mi perfil" : "Editar mi perfil") + '">' + av + '<span class="wside-user-txt"><strong>' + esc(myFull) + "</strong><span>" + roleTxt + '</span></span></button><div class="wside-user-btns">' + (isDirector() ? "" : '<button type="button" class="wside-btn" id="wPassBtn">Cambiar contraseña</button>') + '<button type="button" class="wside-btn logout" id="wLogoutBtn">Cerrar sesión</button></div>';
           if (tu) tu.innerHTML = '<div class="wpop-wrap"><button type="button" class="wtop-userbtn" id="wUserBtn" aria-haspopup="menu" aria-expanded="' + (webUserOpen ? "true" : "false") + '" title="Mi cuenta">' + av + '<span class="wtop-user-txt"><strong>' + esc(myFull) + "</strong><span>" + roleTxt + '</span></span><svg class="wuser-caret" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>'
@@ -11789,14 +11820,14 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
           .catch(function(e){ segT18Ultimo = null; console.error(e); return false; });
       }
       function segAperturaOrg(a){
-        if (!a.codigo || typeof ORG_LOCALES === "undefined") return "";
+        if (!a.codigo || typeof ORG_LOCALES === "undefined") return null;
         var L = null;
         (ORG_LOCALES || []).forEach(function(x){ if (!L && String(x[0]) === String(a.codigo)) L = x; });
-        if (!L) return "";
-        var partes = [];
-        if (L[2]) partes.push("Distrital: " + L[2]);
-        if (L[3]) partes.push("Zonal: " + L[3]);
-        return partes.join(" · ");
+        if (!L) return null;
+        /* Cadena de mando en orden jerárquico: la región es la
+           «Región 1» del organigrama (todos los locales cuelgan de
+           ella); distrital y zonal salen de la fila del local. */
+        return { regional: "Región 1", distrital: L[2] || "", zonal: L[3] || "" };
       }
       function segAperturaPersonas(a){
         var l = segAperturaLocal(a);
@@ -11808,18 +11839,23 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
         var pill = e.tipo === "visitado" ? '<span class="sgx-pill ok">Visitado</span>'
           : e.tipo === "sinvisita" ? '<span class="sgx-pill bad">Sin visita registrada</span>'
           : '<span class="sgx-pill mut">Próximo</span>';
-        var detalle = (d ? "Distrito " + d : "Sin distrito asignado") + (f ? " · " + f.nombre : "");
         var h = '<div class="sgx-loccard" data-seg-apertura="' + esc(a.id) + '" data-seg-apertura-estado="' + e.tipo + '">'
           + '<div class="sgx-lochead"><span class="org-code sgx-loccode"><small>LOCAL</small>' + esc(a.codigo || "Por definir") + "</span>"
           + '<span class="sgx-locinfo"><span class="sgx-locname">' + esc(a.nombre) + '</span>'
-          + '<span class="sgx-sub">' + esc(detalle) + "</span>"
-          + '<span class="sgx-sub">Implantación ' + fmtShort(a.implantacion) + " · Apertura tentativa " + fmtShort(a.apertura_tentativa) + "</span>";
+          + '<span class="sgx-sub">Distrito: ' + (d ? d : "Sin asignar") + "</span>"
+          + (f ? '<span class="sgx-sub">Formador: ' + esc(f.nombre) + "</span>" : "")
+          + '<span class="sgx-sub">Implantación: ' + fmtShort(a.implantacion) + "</span>"
+          + '<span class="sgx-sub">Apertura tentativa: ' + fmtShort(a.apertura_tentativa) + "</span>";
         if (e.tipo === "proximo") h += '<span class="sgx-sub">' + (e.dias === -1 ? "Falta 1 día" : "Faltan " + Math.abs(e.dias) + " días") + "</span>";
         else if (e.tipo === "sinvisita") h += '<span class="sgx-sub"><b>Recién aperturado · sin visita registrada.</b> ' + (e.dias === 0 ? "Apertura tentativa hoy." : e.dias === 1 ? "Aperturó hace 1 día (tentativo)." : "Aperturó hace " + e.dias + " días (tentativo).") + "</span>";
         else h += '<span class="sgx-sub"><b>Visitado el ' + fmtShort(e.visita.fecha) + "</b> por " + esc(e.visita.autor_nombre || "") + (e.ultima.fecha !== e.visita.fecha ? " · Última visita " + fmtShort(e.ultima.fecha) : "") + "</span>";
         if (e.previa && e.tipo !== "visitado") h += '<span class="sgx-sub" style="font-size:11.5px">Visita previa a la apertura: ' + fmtShort(e.previa.fecha) + "</span>";
         var org = segAperturaOrg(a);
-        if (org) h += '<span class="sgx-sub" style="font-size:11.5px">' + esc(org) + "</span>";
+        if (org) {
+          h += '<span class="sgx-sub">Regional: ' + esc(org.regional) + "</span>";
+          if (org.distrital) h += '<span class="sgx-sub">Distrital: ' + esc(org.distrital) + "</span>";
+          if (org.zonal) h += '<span class="sgx-sub">Zonal: ' + esc(org.zonal) + "</span>";
+        }
         h += "</span>" + pill + "</div>";
         var acciones = "";
         if (puedeVisitar && e.tipo === "sinvisita" && !segAperturaPersonas(a))
@@ -12247,7 +12283,8 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
         var nd = segNextDue(p), ult = segUltimaEval(p), vh = segVisitaHoy(p), h = "";
         h += '<div class="sgx-prow" data-seg-dia-row="' + segDia(p) + '"><span class="sgx-main"><span class="sgx-name">' + esc(p.nombre) + "</span> " + segEstadoPill(p) + segMotivoPill(p)
           + (conLocal ? '<span class="sgx-sub">' + esc(segLocalEtiqueta(segLocalDe(p))) + (segDistritoDe(p) ? " · Distrito " + segDistritoDe(p) : " · Sin distrito") + "</span>" : "")
-          + '<span class="sgx-sub">' + esc(p.cedula) + (segCatDe(p) !== "operativo" ? " · " + SEG_CATS[segCatDe(p)] : "") + " · Día " + Math.max(segDia(p), 0) + " de 90</span>"
+          + '<span class="sgx-sub">Cédula: ' + esc(p.cedula) + (segCatDe(p) !== "operativo" ? " · " + SEG_CATS[segCatDe(p)] : "") + '</span>'
+          + '<span class="sgx-sub">Día ' + Math.max(segDia(p), 0) + " de 90</span>"
           + '<span class="sgx-sub">Próximo control: <b>' + esc(nd.txt) + "</b></span>"
           + (ult ? '<span class="b-eval"><span><b>' + ovBTitulo(segEvalNombre(ult.f)) + "</b><small>" + esc(segResDe(ult.ev)) + '</small></span><strong class="b-score">' + segNotaTxt(ult.ev) + "</strong></span>" : '<span class="sgx-sub">Sin nota registrada todavía</span>');
         if (micro) {
@@ -12316,7 +12353,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
         if (hist.length) {
           h += '<div class="sgx-hist" style="margin-top:1.2rem"><h3 style="margin:0 0 .5rem;font-family:var(--font-display);font-size:15px"><span class="sgx-archivo">Historial</span> Procesos cerrados</h3><div class="sgx-list">';
           hist.forEach(function(p){
-            h += '<div class="sgx-row"><span class="sgx-main"><span class="sgx-name" style="font-size:14px">' + esc(p.nombre) + '</span>' + segMotivoPill(p) + '<span class="sgx-sub">' + esc(p.cedula) + " · " + esc(segLocalEtiqueta(segLocalDe(p))) + " · " + (p.estado === "baja" ? "Baja anticipada: " + esc(p.baja_motivo || "") + " · " + fmtShort(p.baja_fecha) : "Cierre: " + esc(p.cierre_resultado || "") + " · " + fmtShort(p.cierre_fecha)) + '</span></span><button type="button" class="chip" data-seg-exp="' + esc(p.id) + '">Expediente</button></div>';
+            h += '<div class="sgx-row"><span class="sgx-main"><span class="sgx-name" style="font-size:14px">' + esc(p.nombre) + '</span>' + segMotivoPill(p) + '<span class="sgx-sub" style="display:block">Cédula: ' + esc(p.cedula) + '</span><span class="sgx-sub" style="display:block">Local: ' + esc(segLocalEtiqueta(segLocalDe(p))) + '</span>' + (p.estado === "baja" ? '<span class="sgx-sub" style="display:block">Baja anticipada: ' + esc(p.baja_motivo || "") + '</span><span class="sgx-sub" style="display:block">Fecha de baja: ' + fmtShort(p.baja_fecha) + '</span>' : '<span class="sgx-sub" style="display:block">Cierre: ' + esc(p.cierre_resultado || "") + '</span><span class="sgx-sub" style="display:block">Fecha de cierre: ' + fmtShort(p.cierre_fecha) + '</span>') + '</span><button type="button" class="chip" data-seg-exp="' + esc(p.id) + '">Expediente</button></div>';
           });
           h += "</div></div>";
         }
@@ -12820,8 +12857,8 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
         h += '<div class="sgx-list">';
         listos.forEach(function(p){
           var nEv = SEG_EVALS.filter(function(e){ return !!segEvalOf(p, e.f); }).length;
-          h += '<div class="sgx-row"><span class="sgx-main"><span class="sgx-name" style="font-size:14px">' + esc(p.nombre) + '</span>' + segMotivoPill(p) + '<span class="sgx-sub">' + esc(segLocalEtiqueta(segLocalDe(p))) + " · Día " + Math.max(segDia(p), 0) + " de 90 · " + nEv + " de 4 evaluaciones · Resultado final: " + segResultadoFinal(p) + '</span></span>'
-            + '<span style="display:flex;flex-direction:column;gap:.35rem"><button type="button" class="chip" data-seg-cierre="' + esc(p.id) + '|Queda">Queda</button><button type="button" class="chip" data-seg-cierre="' + esc(p.id) + '|Queda con plan de mejora">Queda con plan de mejora</button><button type="button" class="chip" data-seg-cierre="' + esc(p.id) + '|No continúa">No continúa</button></span></div>';
+          h += '<div class="sgx-row"><span class="sgx-main"><span class="sgx-name" style="font-size:14px">' + esc(p.nombre) + '</span>' + segMotivoPill(p) + '<span class="sgx-sub" style="display:block">Local: ' + esc(segLocalEtiqueta(segLocalDe(p))) + '</span><span class="sgx-sub" style="display:block">Día ' + Math.max(segDia(p), 0) + ' de 90</span><span class="sgx-sub" style="display:block">Evaluaciones: ' + nEv + ' de 4</span><span class="sgx-sub" style="display:block">Resultado final: ' + segResultadoFinal(p) + '</span></span>'
+            + '<select class="sgx-cierre-sel" data-seg-cierre-sel="' + esc(p.id) + '" aria-label="Resultado del cierre de ' + esc(p.nombre) + '"><option value="" selected>Resultado del cierre…</option><option value="Queda">Queda</option><option value="Queda con plan de mejora">Queda con plan de mejora</option><option value="No continúa">No continúa</option></select></div>';
         });
         h += "</div></div>";
         h += '<div class="sgx-card"><h3>Baja anticipada</h3><p class="desc">Retiro antes del día 90: regístralo con motivo y fecha; su expediente pasa al Historial.</p>'
@@ -12835,15 +12872,16 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
         if (!hist.length) h += '<p class="sgx-sub">Todavía no hay procesos cerrados en tu alcance.</p>';
         h += '<div class="sgx-list">';
         hist.forEach(function(p){
-          h += '<div class="sgx-row"><span class="sgx-main"><span class="sgx-name" style="font-size:14px">' + esc(p.nombre) + '</span>' + segMotivoPill(p) + '<span class="sgx-sub">' + esc(p.cedula) + " · " + esc(segLocalEtiqueta(segLocalDe(p))) + " · " + (p.estado === "baja" ? "Baja anticipada: " + esc(p.baja_motivo || "") + " · " + fmtShort(p.baja_fecha) : "Cierre: " + esc(p.cierre_resultado || "") + " · " + fmtShort(p.cierre_fecha)) + "</span></span>"
+          h += '<div class="sgx-row"><span class="sgx-main"><span class="sgx-name" style="font-size:14px">' + esc(p.nombre) + '</span>' + segMotivoPill(p) + '<span class="sgx-sub" style="display:block">Cédula: ' + esc(p.cedula) + '</span><span class="sgx-sub" style="display:block">Local: ' + esc(segLocalEtiqueta(segLocalDe(p))) + '</span>' + (p.estado === "baja" ? '<span class="sgx-sub" style="display:block">Baja anticipada: ' + esc(p.baja_motivo || "") + '</span><span class="sgx-sub" style="display:block">Fecha de baja: ' + fmtShort(p.baja_fecha) + '</span>' : '<span class="sgx-sub" style="display:block">Cierre: ' + esc(p.cierre_resultado || "") + '</span><span class="sgx-sub" style="display:block">Fecha de cierre: ' + fmtShort(p.cierre_fecha) + '</span>') + "</span>"
             + (segRole() === "control" ? '<button type="button" class="chip" data-seg-exp="' + esc(p.id) + '">Expediente</button>' : "") + "</div>";
         });
         h += "</div></div>";
         main.innerHTML = h + "</section>";
-        main.querySelectorAll("[data-seg-cierre]").forEach(function(b){
-          b.addEventListener("click", function(){
-            var parts = b.getAttribute("data-seg-cierre").split("|");
-            segConfirmCierre(parts[0], parts[1]);
+        main.querySelectorAll("[data-seg-cierre-sel]").forEach(function(s){
+          s.addEventListener("change", function(){
+            var v = s.value, pid = s.getAttribute("data-seg-cierre-sel");
+            s.value = "";
+            if (v) segConfirmCierre(pid, v);
           });
         });
         var bb = $("segBajaBtn");
@@ -13970,6 +14008,23 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
         }
         return groups;
       }
+      /* Distrito del formador de campo para la línea de rol de la
+         identidad (cajón, Mi perfil, lateral web): el puesto de
+         Seguimiento tipo «distrito» ES el formador de campo y su
+         distrito sale de sus alcances (o del propio puesto). La
+         línea se muestra en UNA sola línea: «Formador en campo ·
+         Distrito 1». Devuelve el sufijo o cadena vacía. */
+      function miSufijoDistrito(){
+        var pu = null;
+        try { pu = segMyPuesto(); } catch (e) {}
+        if (!pu || pu.virtual || pu.tipo !== "distrito") return "";
+        var ds = [];
+        try { ds = segDistritosDePuesto(pu) || []; } catch (e) {}
+        if (!ds.length && Number(pu.distrito)) ds = [Number(pu.distrito)];
+        if (!ds.length) return "";
+        return ds.length === 1 ? " · Distrito " + ds[0] : " · Distritos " + ds.join(", ");
+      }
+      function rolConDistrito(rol){ return String(rol || "") + miSufijoDistrito(); }
       function renderDrawer(){
         var head = document.getElementById("drawerHead");
         var nav = document.getElementById("drawerNav");
@@ -13983,8 +14038,10 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
            de la colección equipo; no se recorta a nombre + apellido. */
         var fullName = (meM && meM.name) || (typeof canonicalMemberName === "function" ? canonicalMemberName(name) : name);
         var role = isDirector() ? "Director · Solo lectura" : (meM && meM.role ? meM.role : (isAdmin() ? "Administrador" : "Equipo de Formación"));
+        var droleCls = "gdn-drole";
+        if (!isDirector()) { var roleD = rolConDistrito(role); if (roleD !== role) { role = roleD; droleCls += " drole-sm"; } }
         head.innerHTML = (meM ? perfilAvatarHTML(meM, 48) : avatar({ name: name || "OV", color: "#3F3F46" }, 48))
-          + '<div style="min-width:0"><p class="gdn-dname">' + esc(fullName) + '</p><p class="gdn-drole">' + esc(role) + "</p></div>";
+          + '<div style="min-width:0"><p class="gdn-dname">' + esc(fullName) + '</p><p class="' + droleCls + '">' + esc(role) + "</p></div>";
         var h = "";
         gdnDrawerItems().forEach(function(g){
           if (g.label) h += '<p class="gdn-group">' + esc(g.label) + "</p>";
@@ -14126,7 +14183,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
               + (parts.length ? '<p class="ct-sub">' + esc(parts.join(" · ")) + "</p>" : "")
               + '<p class="ct-num">' + esc(c.telefono || "") + "</p></div>"
               + (isAdmin() ? '<button type="button" class="icon-btn" data-ct-edit="' + esc(c.id) + '" aria-label="Editar ' + esc(c.nombre || "contacto") + '">' + icon("pencil", 15) + "</button>" : "")
-              + '<a class="ct-call" href="tel:' + esc(telHref) + '" aria-label="Llamar a ' + esc(c.nombre || "contacto") + '">' + icon("phone", 19, 2.2) + "</a></div>";
+              + '<a class="ct-call wa" href="' + esc(waHref(telHref)) + '" target="_blank" rel="noopener" aria-label="Escribir por WhatsApp a ' + esc(c.nombre || "contacto") + '">' + waIcon(19) + "</a></div>";
           });
           h += "</div>";
         }
@@ -14618,6 +14675,22 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
       var orgOpenZonal = {};
       function orgHasCod(L){ return L[0] != null && String(L[0]).toUpperCase() !== "XXX"; }
       function orgTelHref(num){ return String(num || "").replace(/[^+\d]/g, ""); }
+      /* Contactos (v43): el botón de acción ya no marca por tel: —
+         abre el chat de WhatsApp de ese número (wa.me) para
+         escribirle o llamarlo desde allí. El número guardado no se
+         toca; solo se normaliza a formato internacional (Ecuador
+         593) al construir el enlace. */
+      function waHref(num){
+        var d = String(num || "").replace(/\D/g, "");
+        if (!d) return "";
+        if (d.indexOf("593") === 0) return "https://wa.me/" + d;
+        if (d.charAt(0) === "0") return "https://wa.me/593" + d.slice(1);
+        if (d.length === 9) return "https://wa.me/593" + d;
+        return "https://wa.me/" + d;
+      }
+      function waIcon(size){
+        return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>';
+      }
       /* Clave de identidad: espacios Unicode (incl. NBSP/ZWSP/BOM), acentos,
          mayúsculas y puntuación no crean otra persona. Un nombre sin letras
          ni cifras conserva su forma cruda, para no fundir marcadores distintos. */
@@ -14707,7 +14780,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
           + '<span class="org-loc-txt"><span class="org-loc-name">' + esc(L[1]) + '</span><span class="org-loc-sub">' + esc(sub.join(" · ")) + "</span></span>"
           + (!noTel && !tel ? '<span class="org-nophone">Sin número registrado</span>' : "")
           + "</button>"
-          + (!noTel && tel ? '<a class="ct-call org-call" href="tel:' + esc(orgTelHref(tel)) + '" aria-label="Llamar a ' + esc(L[1]) + '">' + icon("phone", 17, 2.2) + "</a>" : "")
+          + (!noTel && tel ? '<a class="ct-call org-call wa" href="' + esc(waHref(tel)) + '" target="_blank" rel="noopener" aria-label="Escribir por WhatsApp a ' + esc(L[1]) + '">' + waIcon(17) + "</a>" : "")
           + "</div>";
       }
       function bindOrgLocRows(root, fromOrg){
@@ -14726,7 +14799,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
           + '<div class="ct-main"><p class="ct-name">' + esc(o.name) + '</p><p class="ct-sub">' + ovBTitulo(o.sub) + "</p>" + numLine
           + (o.note ? '<p class="ct-sub">' + esc(o.note) + "</p>" : "") + "</div>"
           + (o.chev ? '<span class="wa-chev">' + icon("chevR", 17, 2.2) + "</span>" : "");
-        var call = (o.cel && !o.incomplete) ? '<a class="ct-call org-call" href="tel:' + esc(orgTelHref(o.cel)) + '" aria-label="Llamar a ' + esc(o.name) + '">' + icon("phone", 17, 2.2) + "</a>" : "";
+        var call = (o.cel && !o.incomplete) ? '<a class="ct-call org-call wa" href="' + esc(waHref(o.cel)) + '" target="_blank" rel="noopener" aria-label="Escribir por WhatsApp a ' + esc(o.name) + '">' + waIcon(17) + "</a>" : "";
         if (o.navAttr) return '<div class="ct-row"><button type="button" class="ct-nav" ' + o.navAttr + '="' + esc(o.raw || o.name) + '">' + inner + "</button>" + call + "</div>";
         return '<div class="ct-row">' + inner + call + "</div>";
       }
@@ -14741,7 +14814,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
         var L = ORG_LOCALES[i];
         if (!L) return;
         function row(label, valHTML){ return '<div class="ficha-row"><p class="ficha-lbl">' + label + '</p><div class="ficha-val">' + valHTML + "</div></div>"; }
-        function callBtn(num, who){ return '<a class="ct-call ficha-call" href="tel:' + esc(orgTelHref(num)) + '" aria-label="Llamar a ' + esc(who) + '">' + icon("phone", 16, 2.2) + "</a>"; }
+        function callBtn(num, who){ return '<a class="ct-call ficha-call wa" href="' + esc(waHref(num)) + '" target="_blank" rel="noopener" aria-label="Escribir por WhatsApp a ' + esc(who) + '">' + waIcon(16) + "</a>"; }
         var liderRol = L[8] ? orgLiderRol(L[8]) : "";
         var zr = L[3] ? orgZonalRow(L[3]) : null;
         var dr = orgDistRow(L[2]);
@@ -14944,7 +15017,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
                 + (parts.length ? '<p class="ct-sub">' + esc(parts.join(" · ")) + "</p>" : "")
                 + '<p class="ct-num">' + esc(c.telefono || "") + "</p></div>"
                 + (isAdmin() ? '<button type="button" class="icon-btn" data-ct-edit="' + esc(c.id) + '" aria-label="Editar ' + esc(c.nombre || "contacto") + '">' + icon("pencil", 15) + "</button>" : "")
-                + '<a class="ct-call" href="tel:' + esc(orgTelHref(c.telefono)) + '" aria-label="Llamar a ' + esc(c.nombre || "contacto") + '">' + icon("phone", 19, 2.2) + "</a></div>";
+                + '<a class="ct-call wa" href="' + esc(waHref(c.telefono)) + '" target="_blank" rel="noopener" aria-label="Escribir por WhatsApp a ' + esc(c.nombre || "contacto") + '">' + waIcon(19) + "</a></div>";
             });
             h += "</div>";
           }
