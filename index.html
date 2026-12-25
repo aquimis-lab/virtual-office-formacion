@@ -2813,7 +2813,67 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
   </style>
 
 
-  </head>
+    <style id="v41Style">
+    /* ===== v41 (2026-12-25) ===== */
+    /* Mini Sofi: marca nueva — botón tinta pizarra con chispa fina en
+       blanco (SVG en línea); sin anillo rojo ni glifo pixelado. El punto
+       de presencia queda pequeño e integrado en la esquina. */
+    .ms-fab{width:54px;height:54px;min-width:54px;min-height:54px;background:#15222E;box-shadow:0 12px 26px -10px rgba(21,34,46,.55),0 3px 8px rgba(21,34,46,.18)}
+    .ms-fab:hover{background:#22384A}
+    .ms-fab:active{transform:scale(.96)}
+    .ms-fab .ms-dot{top:1px;right:1px;width:10px;height:10px;border-width:2px}
+    .ms-avatar{background:#15222E}
+    .ms-glyph{display:block;flex-shrink:0}
+    /* La nieve decorativa de diciembre caía sobre tarjetas y textos
+       (era el «punto» suelto sobre el comunicado): se apaga la capa. */
+    .xmas-snow{display:none!important}
+    /* Foto de perfil con capa propia de composición: dentro de capas
+       transformadas (el cajón) iOS puede rasterizarla a baja
+       resolución; la capa propia la mantiene nítida. */
+    img.avatar{transform:translateZ(0);-webkit-transform:translateZ(0)}
+    /* Cajón: ritmo compacto y nombre+rol como un solo bloque. */
+    .gdn-drawer-head{padding:32px 24px 2px}
+    .gdn-drawer-head .avatar{width:48px!important;height:48px!important;font-size:17px!important}
+    .gdn-dname{margin:7px 0 0;line-height:1.15}
+    .gdn-drole{display:block;margin:2px 0 0}
+    .gdn-drawer-nav{padding:6px 24px 10px}
+    .gdn-group{margin:11px 0 2px;padding:.35rem 2px;min-height:36px!important}
+    .gdn-subgroup{margin:10px 0 1px;padding:.15rem 2px}
+    .gdn-drawer-nav .gdn-item{padding:9px 2px;min-height:46px}
+    .gdn-drawer-foot{padding:10px 24px calc(12px + env(safe-area-inset-bottom))}
+    /* Identidad en la lateral web: el nombre no se corta con puntos
+       suspensivos; se acomoda completo en dos líneas si hace falta. */
+    .wside-user-txt strong{white-space:normal;overflow:visible;text-overflow:clip}
+    /* Lateral web: compactación equivalente y prudente. */
+    .wside-nav{gap:1px}
+    .wside-group{margin:.55rem .45rem .2rem}
+    .wside-item{padding:.5rem .65rem;min-height:2.45rem}
+    /* Hoy: huecos entre tarjetas más justos y cola libre para que el
+       botón flotante nunca tape la última tarjeta al desplazar. */
+    .inicio-greet{margin-bottom:.55rem}
+    .inicio-car{margin:0 0 .65rem}
+    .hoy-progress{margin-bottom:.65rem}
+    .reminder-banner{margin-bottom:.65rem}
+    .quick-row{margin-bottom:.8rem}
+    section[aria-label="Hoy"]{padding-bottom:84px}
+    /* Esqueleto de carga de Mensajes: las barras respiran igual que el
+       resto de la vista (16px) en vez de llegar al borde. */
+    .msg-rows .ov-skel{padding:8px 16px}
+    /* Filtros de Seguimiento: etiqueta y selector siempre en la misma
+       línea (el selector se estrecha; nunca salta debajo de su
+       etiqueta cambiando el patrón entre filtros hermanos). */
+    .ov-filter{flex-wrap:nowrap}
+    /* Gastos · resumen por persona: una sola estructura por fila —
+       nombre a la izquierda con su «Falta por pagar» debajo (ámbar;
+       «Sin pendientes» en verde cuando no falta nada) y el total a la
+       derecha en la misma línea que el nombre. Sin envoltura. */
+    .gs-subtotal{flex-wrap:nowrap;align-items:flex-start}
+    .gs-person{display:flex;flex-direction:column;gap:1px;min-width:0}
+    .gs-person .falta{font-size:11.5px;font-weight:800;color:var(--amber-ink)}
+    .gs-person .falta.ok{color:var(--green-ink)}
+    .gs-subtotal .tot{font-family:var(--font-display);font-weight:900;font-size:14.5px;flex-shrink:0}
+  </style>
+</head>
   <body class="locked noauth">
 
     <!-- Pantalla de espera PixelAndina: compuerta de sincronización.
@@ -3170,14 +3230,14 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
          cargar: el primer pedido sale recién cuando la persona toca el
          botón (ver el script de la mini Sofi al final). -->
     <button type="button" class="ms-fab hidden" id="msFab" aria-label="Abrir mini Sofi" aria-haspopup="dialog">
-      <span class="ms-pixel" aria-hidden="true"></span>
+      <svg class="ms-glyph" width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.6c.75 4.7 2.2 6.6 6.8 8.4-4.6 1.8-6.05 3.7-6.8 8.4-.75-4.7-2.2-6.6-6.8-8.4 4.6-1.8 6.05-3.7 6.8-8.4Z"/><circle cx="12" cy="12" r="1.1" fill="#fff" stroke="none"/></svg>
       <span class="ms-dot" aria-hidden="true"></span>
     </button>
     <button type="button" class="ms-backdrop hidden" id="msBackdrop" aria-label="Cerrar mini Sofi" tabindex="-1"></button>
     <section class="ms-sheet hidden" id="msSheet" role="dialog" aria-label="mini Sofi">
       <span class="ms-handle" aria-hidden="true"></span>
       <div class="ms-head">
-        <span class="ms-avatar" aria-hidden="true"><span class="ms-pixel" aria-hidden="true"></span></span>
+        <span class="ms-avatar" aria-hidden="true"><svg class="ms-glyph" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.6c.75 4.7 2.2 6.6 6.8 8.4-4.6 1.8-6.05 3.7-6.8 8.4-.75-4.7-2.2-6.6-6.8-8.4 4.6-1.8 6.05-3.7 6.8-8.4Z"/><circle cx="12" cy="12" r="1.1" fill="#fff" stroke="none"/></svg></span>
         <div class="ms-head-txt">
           <h3>mini Sofi</h3>
           <p class="ms-status" id="msStatus" aria-live="polite">Conectando…</p>
@@ -6031,7 +6091,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
         sourceActs.forEach(function(a){ if (a.member_id != null) counts[a.member_id] = (counts[a.member_id] || 0) + 1; });
         var people = state.members.filter(function(m){ return counts[m.orden] > 0; });
         people.sort(function(x, y){ return (counts[y.orden] - counts[x.orden]) || (x.name < y.name ? -1 : 1); });
-        return ovSelectHTML("Por facilitador", "facilitador",
+        return ovSelectHTML("Por formador", "facilitador",
           [{ id: "", label: "Todos", n: sourceActs.length }].concat(people.map(function(m){ return { id: m.orden, label: m.name, n: counts[m.orden] }; })),
           memberFilter == null ? "" : memberFilter);
       }
@@ -6050,7 +6110,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
         if (!people.length) return "";
         people.sort(function(x, y){ return (counts[y.orden] - counts[x.orden]) || (x.name < y.name ? -1 : 1); });
         var selM = memberFilter != null ? memberByOrden(memberFilter) : null;
-        var h = ovSelectHTML("Por facilitador", "facilitador",
+        var h = ovSelectHTML("Por formador", "facilitador",
           [{ id: "", label: "Todos", n: sourceActs.length }].concat(people.map(function(m){ return { id: m.orden, label: m.name, n: counts[m.orden] }; })),
           memberFilter == null ? "" : memberFilter);
         if (selM) h += '<p class="fac-filter-note">Viendo solo a '+esc(selM.name)+'. Elige «Todos» para ver al equipo completo.</p>';
@@ -14253,7 +14313,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
               if (!pg.length) return;
               var sub = pg.reduce(function(s, g){ return s + (Number(g.monto) || 0); }, 0);
               var falta = pg.reduce(function(s, g){ return s + gastoPendiente(g); }, 0);
-              h += '<div class="gs-subtotal' + (gastosFilterMember === m.orden ? " on" : "") + '" role="button" tabindex="0" data-gperson="' + m.orden + '" aria-pressed="' + (gastosFilterMember === m.orden) + '" aria-label="Ver solo los gastos de ' + esc(m.name) + '"><span>' + esc(m.name) + '</span><span class="gs-sub-nums"><span class="tot">' + fmtMoney(sub) + '</span><span class="falta' + (falta > 0 ? "" : " ok") + '">' + (falta > 0 ? "Falta por pagar " + fmtMoney(falta) : "Sin pendientes") + "</span></span></div>";
+              h += '<div class="gs-subtotal' + (gastosFilterMember === m.orden ? " on" : "") + '" role="button" tabindex="0" data-gperson="' + m.orden + '" aria-pressed="' + (gastosFilterMember === m.orden) + '" aria-label="Ver solo los gastos de ' + esc(m.name) + '"><span class="gs-person"><span class="gs-person-name">' + esc(m.name) + '</span><span class="falta' + (falta > 0 ? "" : " ok") + '">' + (falta > 0 ? "Falta por pagar " + fmtMoney(falta) : "Sin pendientes") + "</span></span>" + '<span class="tot">' + fmtMoney(sub) + "</span></div>";
             });
             h += "</div>";
           }
@@ -16042,6 +16102,19 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
           g.setAttribute('aria-expanded', open ? 'true' : 'false');
           function toggle(){
             var o = panel.classList.toggle('open');
+            if (o) {
+              /* Acordeón exclusivo (v41): al abrir un grupo se cierra
+                 cualquier otro que estuviera abierto en el menú. */
+              nav.querySelectorAll('.gdn-acc-panel.open').forEach(function(p){
+                if (p === panel) return;
+                p.classList.remove('open');
+                var h = p.previousElementSibling;
+                if (h && h.classList.contains('gdn-group')) {
+                  h.classList.remove('acc-open');
+                  h.setAttribute('aria-expanded', 'false');
+                }
+              });
+            }
             g.classList.toggle('acc-open', o);
             g.setAttribute('aria-expanded', o ? 'true' : 'false');
           }
