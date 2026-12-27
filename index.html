@@ -3030,6 +3030,29 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
     .gdn-head-fixed.rest{transition:none!important}
     @media (prefers-reduced-motion: reduce){.gdn-head-fixed{transition:none}}
   </style>
+  <style id="v48Style">
+    /* ===== v48 · Contactos: personas compactas y agrupadas
+       (2026-12-27) =====
+       En las categorías de personas (Oficina, Zonales, Líderes y
+       Administración OP) la fila heredaba del bloque anti-desborde
+       global flex-wrap:wrap y .ct-main con base mínima de 12rem:
+       el botón de WhatsApp caía a una segunda línea y la tarjeta
+       se estiraba a 157–194 px (un local de Tiendas mide ~70 px),
+       con el número de teléfono impreso en la cara. Corrección
+       SOLO para las filas de persona de Contactos
+       (.ct-row.ct-person): una sola fila sin envoltura, con la
+       densidad de Tiendas (.55rem .7rem) y el texto con
+       min-width:0 para que envuelva dentro de su columna sin
+       empujar los botones. Se anulan además los márgenes de
+       los <p> internos (1em por defecto: sumaban ~43 px por
+       tarjeta; en Tiendas nombre y sub son <span>, sin ese
+       costo). Tiendas no se toca. */
+    .ct-row.ct-person{flex-wrap:nowrap;padding:.55rem .7rem}
+    .ct-row.ct-person .ct-main{flex:1 1 auto;min-width:0}
+    .ct-row.ct-person .ct-main>p{margin:0}
+    .ct-row.ct-person .avatar{flex-shrink:0}
+    .ct-row.ct-person .icon-btn{flex-shrink:0}
+  </style>
 </head>
   <body class="locked noauth">
 
@@ -14151,7 +14174,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
       }
       /* v44: diagnóstico solo en consola (build + huella de la foto
          pintada en el cajón) y montaje del encabezado fijo. */
-      window.__OTH_BUILD__ = "v47";
+      window.__OTH_BUILD__ = "v48";
       function gdnFotoHash(s){
         var h = 0x811c9dc5;
         for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
@@ -14955,17 +14978,26 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
       function orgLiderLocales(name){ var r = [], k = orgKey(name); ORG_LOCALES.forEach(function(L, i){ if (L[8] && orgKey(L[8]) === k) r.push(i); }); return r; }
       function orgZonalLocales(name){ var r = [], k = orgKey(name); ORG_LOCALES.forEach(function(L, i){ if (L[3] && orgKey(L[3]) === k) r.push(i); }); return r; }
       function orgPersonRowHTML(o){
-        var numLine;
-        if (o.cel) numLine = '<p class="ct-num">' + esc(o.cel) + (o.incomplete ? ' <span class="org-nophone">Número incompleto en la fuente</span>' : "") + "</p>";
-        else numLine = '<p class="ct-num"><span class="org-nophone">Sin número registrado</span></p>';
+        /* v48 (2026-12-27): el número de teléfono ya NO se imprime
+           en la cara de la tarjeta — vive detrás del botón de
+           WhatsApp (y, en Oficina, en el formulario de edición).
+           Solo queda el aviso discreto cuando el número falta o
+           está incompleto en la fuente. La fila lleva la clase
+           ct-person: compacta, en una sola fila como Tiendas. */
+        var aviso = "";
+        if (o.incomplete) aviso = '<p class="ct-sub"><span class="org-nophone">Número incompleto en la fuente</span></p>';
+        else if (!o.cel) aviso = '<p class="ct-sub"><span class="org-nophone">Sin número registrado</span></p>';
         var inner = avatar({ name: o.name, color: o.color || "#1F1F23" }, 40)
-          + '<div class="ct-main"><p class="ct-name">' + esc(o.name) + '</p><p class="ct-sub">' + ovBTitulo(o.sub) + "</p>" + numLine
+          + '<div class="ct-main"><p class="ct-name">' + esc(o.name) + '</p>'
+          + (o.sub ? '<p class="ct-sub">' + ovBTitulo(o.sub) + "</p>" : "")
+          + aviso
           + (o.note ? '<p class="ct-sub">' + esc(o.note) + "</p>" : "") + "</div>"
           + (o.chev ? '<span class="wa-chev">' + icon("chevR", 17, 2.2) + "</span>" : "");
         var call = (o.cel && !o.incomplete) ? '<a class="ct-call org-call wa" href="' + esc(waHref(o.cel)) + '" target="_blank" rel="noopener" aria-label="Escribir por WhatsApp a ' + esc(o.name) + '">' + waIcon(17) + "</a>" : "";
-        if (o.navAttr) return '<div class="ct-row"><button type="button" class="ct-nav" ' + o.navAttr + '="' + esc(o.raw || o.name) + '">' + inner + "</button>" + call + "</div>";
-        return '<div class="ct-row">' + inner + call + "</div>";
+        if (o.navAttr) return '<div class="ct-row ct-person"><button type="button" class="ct-nav" ' + o.navAttr + '="' + esc(o.raw || o.name) + '">' + inner + "</button>" + call + "</div>";
+        return '<div class="ct-row ct-person">' + inner + call + "</div>";
       }
+
       /* Ficha del local. Abierta desde Organigrama (fromOrg) NO
          muestra ningún teléfono ni botón de llamada —el líder va
          solo por nombre, con su rol— y el zonal/distrital sí son
@@ -15148,6 +15180,21 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
         });
       }
 
+      /* Área de un contacto de Oficina (v48): el directorio guarda
+         el área dentro del texto del cargo («Tia Go! - Marketing»,
+         «Líder Logística», «Jefe Sistemas»); se separa con esa
+         regla, sin inventar campos: lo que no trae prefijo queda
+         como su propia área. Solo AGRUPA la vista — el cargo
+         guardado no se toca y la tarjeta sigue mostrándolo
+         completo, con la extensión del campo local. */
+      function ctAreaDe(cargo){
+        var t = String(cargo || "").trim();
+        if (!t) return "Sin área registrada";
+        t = t.replace(/^tia\s*go!\s*-?\s*/i, "").replace(/^(líder|lider|jefe)\s+/i, "").trim();
+        if (!t) return "Sin área registrada";
+        return t.charAt(0).toUpperCase() + t.slice(1);
+      }
+
       /* ---------------- Contactos con la base real ---------------- */
       function renderContactos(main){
         if (!currentProfile) { main.innerHTML = ""; return; }
@@ -15170,19 +15217,35 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
           if (!manual.length) {
             h += emptyHTML("phone", "Todavía no hay contactos de Oficina", isAdmin() ? "Directorio vacío: se carga aparte o con el botón Agregar." : "Todavía no hay contactos de Oficina cargados.", false);
           } else {
-            h += '<div class="ct-list">';
-            manual.forEach(function(c){
-              var parts = [];
-              if (c.cargo) parts.push(c.cargo);
-              if (c.local) parts.push(c.local);
-              h += '<div class="ct-row">' + avatar({ name: c.nombre || "?", color: CONTACT_CAT_COLORS[c.categoria] || "#1F1F23" }, 40)
-                + '<div class="ct-main"><p class="ct-name">' + esc(c.nombre || "") + '</p>'
-                + (parts.length ? '<p class="ct-sub">' + esc(parts.join(" · ")) + "</p>" : "")
-                + '<p class="ct-num">' + esc(c.telefono || "") + "</p></div>"
-                + (isAdmin() ? '<button type="button" class="icon-btn" data-ct-edit="' + esc(c.id) + '" aria-label="Editar ' + esc(c.nombre || "contacto") + '">' + icon("pencil", 15) + "</button>" : "")
-                + '<a class="ct-call wa" href="' + esc(waHref(c.telefono)) + '" target="_blank" rel="noopener" aria-label="Escribir por WhatsApp a ' + esc(c.nombre || "contacto") + '">' + waIcon(19) + "</a></div>";
+            /* v48: agrupados por área (la que trae el cargo), con el
+               mismo encabezado de grupo de Tiendas y, dentro de cada
+               área, ordenados por nombre. El número ya no va en la
+               cara de la tarjeta: está en el formulario de edición
+               (lápiz) y detrás del botón de WhatsApp. */
+            var byArea = {};
+            manual.forEach(function(c){ var a = ctAreaDe(c.cargo); if (!byArea[a]) byArea[a] = []; byArea[a].push(c); });
+            var areas = Object.keys(byArea).sort(function(a, b){
+              if (a === "Sin área registrada") return 1;
+              if (b === "Sin área registrada") return -1;
+              return a.localeCompare(b, "es");
             });
-            h += "</div>";
+            areas.forEach(function(a){
+              var gente = byArea[a].slice().sort(function(x, y){ return String(x.nombre || "").localeCompare(String(y.nombre || ""), "es"); });
+              h += '<h3 class="org-sector">' + esc(a) + " · " + gente.length + (gente.length === 1 ? " contacto" : " contactos") + "</h3>";
+              h += '<div class="ct-list">';
+              gente.forEach(function(c){
+                var parts = [];
+                if (c.cargo) parts.push(c.cargo);
+                if (c.local) parts.push(c.local);
+                h += '<div class="ct-row ct-person">' + avatar({ name: c.nombre || "?", color: CONTACT_CAT_COLORS[c.categoria] || "#1F1F23" }, 40)
+                  + '<div class="ct-main"><p class="ct-name">' + esc(c.nombre || "") + '</p>'
+                  + (parts.length ? '<p class="ct-sub">' + esc(parts.join(" · ")) + "</p>" : "")
+                  + "</div>"
+                  + (isAdmin() ? '<button type="button" class="icon-btn" data-ct-edit="' + esc(c.id) + '" aria-label="Editar ' + esc(c.nombre || "contacto") + '">' + icon("pencil", 15) + "</button>" : "")
+                  + '<a class="ct-call wa" href="' + esc(waHref(c.telefono)) + '" target="_blank" rel="noopener" aria-label="Escribir por WhatsApp a ' + esc(c.nombre || "contacto") + '">' + waIcon(19) + "</a></div>";
+              });
+              h += "</div>";
+            });
           }
         } else if (cat === "Tiendas") {
           var bySector = {};
@@ -15206,11 +15269,39 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
         } else if (cat === "Zonales") {
           var zs2 = orgUnicos(ORG_ZONALES).filter(function(z){ return !q || orgCoincide(z[0], contactosQuery); });
           if (!zs2.length) h += emptyHTML("search", "Sin resultados", "Ningún zonal coincide con esa búsqueda.", true);
-          h += '<div class="ct-list">';
-          zs2.forEach(function(z){
-            var nz = orgZonalLocales(z[0]).length; h += orgPersonRowHTML({ name: z[0], color: "#B45309", sub: "Zonal · " + nz + (nz === 1 ? " local" : " locales") + " en su zona", cel: z[2], note: z[3] });
+          /* v48: agrupados por distrito — el campo 5 de su propia
+             fila, que coincide con el distrito de sus locales — y
+             dentro de cada distrito por número de zona. */
+          var zDistDe = function(z){
+            var n = orgNum(z[5]);
+            if (n != null) return n;
+            var idxs = orgZonalLocales(z[0]);
+            if (idxs.length) { var dr = orgDistRow(ORG_LOCALES[idxs[0]][2]); if (dr) return orgNum(dr[3]); }
+            return null;
+          };
+          var byDistZ = {};
+          zs2.forEach(function(z){ var n = zDistDe(z); var k = n == null ? "sin" : String(n); if (!byDistZ[k]) byDistZ[k] = []; byDistZ[k].push(z); });
+          Object.keys(byDistZ).sort(function(a, b){
+            if (a === "sin") return 1;
+            if (b === "sin") return -1;
+            return Number(a) - Number(b);
+          }).forEach(function(k){
+            var gente = byDistZ[k].slice().sort(function(x, y){
+              var nx = orgNum(x[4]), ny = orgNum(y[4]);
+              if (nx != null && ny != null && nx !== ny) return nx - ny;
+              if (nx != null) return -1;
+              if (ny != null) return 1;
+              return String(x[0]).localeCompare(String(y[0]), "es");
+            });
+            h += '<h3 class="org-sector">' + (k === "sin" ? "Sin distrito" : "Distrito " + k) + " · " + gente.length + (gente.length === 1 ? " zonal" : " zonales") + "</h3>";
+            h += '<div class="ct-list">';
+            gente.forEach(function(z){
+              var nz = orgZonalLocales(z[0]).length;
+              var zn = orgNum(z[4]);
+              h += orgPersonRowHTML({ name: z[0], color: "#B45309", sub: (zn != null ? "Zona " + zn + " · " : "") + nz + (nz === 1 ? " local" : " locales") + " en su zona", cel: z[2], note: z[3] });
+            });
+            h += "</div>";
           });
-          h += "</div>";
         } else if (cat === "Líderes") {
           var lids = orgUnicos(ORG_LIDERES).filter(function(l){
             if (!q) return true;
@@ -15222,26 +15313,63 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
             return a[0].localeCompare(b[0], "es");
           });
           if (!lids.length) h += emptyHTML("search", "Sin resultados", "Ningún líder coincide con esa búsqueda.", true);
-          h += '<div class="ct-list">';
-          lids.forEach(function(l){
+          /* v48: agrupados por el sector de su local — el mismo
+             criterio de Tiendas — con su encabezado de grupo. */
+          var lidSectorDe = function(l){
             var idxs = orgLiderLocales(l[0]);
-            var names = idxs.map(function(i){ return ORG_LOCALES[i][1]; });
-            var sub = idxs.length ? (idxs.length + (idxs.length === 1 ? " local: " : " locales: ") + names.slice(0, 2).join(", ") + (names.length > 2 ? " · +" + (names.length - 2) + " más" : "")) : "Sin locales en el listado";
-            h += orgPersonRowHTML({ name: l[0] === "---" ? "Sin nombre en el listado" : l[0], raw: l[0], color: "#2563EB", sub: sub, cel: l[1] });
+            if (!idxs.length) return "Sin sector";
+            var vistos = {};
+            idxs.forEach(function(i){ vistos[ORG_LOCALES[i][6] || "Sin sector"] = true; });
+            var ss = Object.keys(vistos);
+            return ss.length === 1 ? ss[0] : "Varios sectores";
+          };
+          var bySecL = {};
+          lids.forEach(function(l){ var s = lidSectorDe(l); if (!bySecL[s]) bySecL[s] = []; bySecL[s].push(l); });
+          Object.keys(bySecL).sort(function(a, b){
+            var fa = (a === "Sin sector" || a === "Varios sectores") ? 1 : 0;
+            var fb = (b === "Sin sector" || b === "Varios sectores") ? 1 : 0;
+            if (fa !== fb) return fa - fb;
+            return a.localeCompare(b, "es");
+          }).forEach(function(s){
+            var gente = bySecL[s];
+            h += '<h3 class="org-sector">' + (s === "Sin sector" || s === "Varios sectores" ? esc(s) : "Sector " + esc(s)) + " · " + gente.length + (gente.length === 1 ? " líder" : " líderes") + "</h3>";
+            h += '<div class="ct-list">';
+            gente.forEach(function(l){
+              var idxs = orgLiderLocales(l[0]);
+              var names = idxs.map(function(i){ return ORG_LOCALES[i][1]; });
+              var sub = idxs.length ? (idxs.length + (idxs.length === 1 ? " local: " : " locales: ") + names.slice(0, 2).join(", ") + (names.length > 2 ? " · +" + (names.length - 2) + " más" : "")) : "Sin locales en el listado";
+              h += orgPersonRowHTML({ name: l[0] === "---" ? "Sin nombre en el listado" : l[0], raw: l[0], color: "#2563EB", sub: sub, cel: l[1] });
+            });
+            h += "</div>";
           });
-          h += "</div>";
         } else {
           var ds2 = orgUnicos(ORG_DISTRITALES).filter(function(z){ return !q || orgCoincide(z[0], contactosQuery); });
           var ps2 = ORG_PERSONAS_NUEVAS.filter(function(p){ return !q || normName(p[0]).indexOf(q) !== -1; });
           if (!ds2.length && !ps2.length) h += emptyHTML("search", "Sin resultados", "Ninguna persona de Administración OP coincide con esa búsqueda.", true);
-          h += '<div class="ct-list">';
-          ds2.forEach(function(z){
-            h += orgPersonRowHTML({ name: z[0], color: "#1F1F23", sub: (z[4] || "Jefe Distrital") + " · Distrito " + z[3], cel: z[2] });
+          /* v48: agrupados por rol/área — la gerencia regional,
+             los jefes distritales y cada rol administrativo con
+             su propio grupo y encabezado. El rol de las personas
+             administrativas pasa a ser el encabezado del grupo;
+             el del distrital se conserva en su grupo y su tarjeta
+             conserva el número de distrito. */
+          var gruposOP = {}, ordenOP = [];
+          function opPush(grupo, fila){ if (!gruposOP[grupo]) { gruposOP[grupo] = []; ordenOP.push(grupo); } gruposOP[grupo].push(fila); }
+          ps2.forEach(function(p){ opPush(p[3] || "Administración OP", orgPersonRowHTML({ name: p[0], color: "#1F1F23", sub: "", cel: p[1], incomplete: !!p[2] })); });
+          ds2.forEach(function(z){ opPush("Jefes Distritales", orgPersonRowHTML({ name: z[0], color: "#1F1F23", sub: "Distrito " + z[3], cel: z[2] })); });
+          var prefOP = ["Gerente Regional", "Jefes Distritales", "Asistente Administrativo"];
+          ordenOP.sort(function(a, b){
+            var ia = prefOP.indexOf(a), ib = prefOP.indexOf(b);
+            if (ia !== -1 && ib !== -1) return ia - ib;
+            if (ia !== -1) return -1;
+            if (ib !== -1) return 1;
+            if (a === "Administración OP") return 1;
+            if (b === "Administración OP") return -1;
+            return a.localeCompare(b, "es");
           });
-          ps2.forEach(function(p){
-            h += orgPersonRowHTML({ name: p[0], color: "#1F1F23", sub: p[3] || "", cel: p[1], incomplete: !!p[2] });
+          ordenOP.forEach(function(g){
+            h += '<h3 class="org-sector">' + esc(g) + " · " + gruposOP[g].length + (gruposOP[g].length === 1 ? " contacto" : " contactos") + "</h3>";
+            h += '<div class="ct-list">' + gruposOP[g].join("") + "</div>";
           });
-          h += "</div>";
         }
         h += "</section>";
         main.innerHTML = h;
