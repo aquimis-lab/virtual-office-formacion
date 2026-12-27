@@ -3053,6 +3053,31 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
     .ct-row.ct-person .avatar{flex-shrink:0}
     .ct-row.ct-person .icon-btn{flex-shrink:0}
   </style>
+  <style id="v49Style">
+    /* ===== v49 · Cabecera fija y sólida (2026-12-27) =====
+       Diagnóstico y detalle en parche_v49.py. En síntesis: el
+       overflow-x:hidden de body (≤520px) mataba el sticky de la
+       cabecera; la franja .app-strip celeste viajaba con el
+       contenido y la cabecera translúcida con blur dejaba ver
+       fantasmas. Aquí: clip en vez de hidden, cabecera opaca
+       #F4F7FA sin blur, franja del mismo tono sólido (parte de
+       la cabecera, no una banda), y las cabeceras de vista
+       (Contactos; la fila de filtros de Seguimiento) pegadas
+       bajo la barra de marca con su altura real (--heroH). */
+    @media(max-width:640px){
+      html,body{overflow-x:clip}
+    }
+    html.app-mode{background:#F4F7FA;overscroll-behavior:none}
+    html.app-mode body{overscroll-behavior:none}
+    html.app-mode .hero-outer{background:#F4F7FA;backdrop-filter:none;-webkit-backdrop-filter:none}
+    html.app-mode .app-strip{background:#F4F7FA}
+    html.app-mode:not(:has(body.pv-on)){scroll-padding-top:calc(var(--heroH,116px) + 8px)}
+    html.app-mode .ov-filter-row{top:var(--heroH,116px)}
+    html.app-mode body.pv-on .ov-filter-row{top:calc(var(--pvb,52px) + var(--heroH,116px))}
+    html.app-mode .ct-sticky-head{position:sticky;top:var(--heroH,116px);z-index:31;background:#F4F7FA;margin:0 -.75rem;padding:0 .75rem .9rem}
+    html.app-mode .ct-sticky-head .ov-filter{margin-bottom:0}
+    html.app-mode body.pv-on .ct-sticky-head{top:calc(var(--pvb,52px) + var(--heroH,116px))}
+  </style>
 </head>
   <body class="locked noauth">
 
@@ -14174,7 +14199,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
       }
       /* v44: diagnóstico solo en consola (build + huella de la foto
          pintada en el cajón) y montaje del encabezado fijo. */
-      window.__OTH_BUILD__ = "v48";
+      window.__OTH_BUILD__ = "v49";
       function gdnFotoHash(s){
         var h = 0x811c9dc5;
         for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
@@ -15200,11 +15225,12 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
         if (!currentProfile) { main.innerHTML = ""; return; }
         var cat = contactosCat;
         var q = normName(contactosQuery);
-        var h = '<section aria-label="Contactos"><div class="sec-head"><h2>' + secBadge("phone", true) + 'Contactos</h2>'
+        var h = '<section aria-label="Contactos"><div class="ct-sticky-head"><div class="sec-head"><h2>' + secBadge("phone", true) + 'Contactos</h2>'
           + (cat === "Oficina" && isAdmin() ? '<button type="button" class="btn-red" id="ctAdd">' + icon("plus", 15, 2.4) + " Agregar</button>" : "") + "</div>";
         var ph = cat === "Tiendas" ? "Buscar por código, local, sector o líder" : cat === "Oficina" ? "Buscar por nombre, cargo o área" : "Buscar por nombre";
         h += '<div class="plan-search">' + icon("search", 17, 2.2) + '<input id="ctSearch" type="search" placeholder="' + ph + '" aria-label="Buscar en contactos" autocomplete="off" value="' + esc(contactosQuery) + '"></div>';
         h += ovSelectHTML("Categoría", "ctcat", ["Oficina", "Tiendas", "Zonales", "Líderes", "Administración OP"].map(function(c){ return { id: c, label: c }; }), cat);
+        h += "</div>";
         if (cat !== "Oficina" && !ORG_LOCALES.length && !q) {
           h += '<div class="rules-note">' + (state.orgLoaded ? "El directorio todavía no tiene datos cargados." : "Cargando el directorio…") + "</div>";
         }
@@ -16528,6 +16554,31 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
       else boot();
     })();
+    </script>
+    <script>
+      /* v49: --heroH = altura real de la cabecera app, para que
+         las cabeceras de vista pegadas (Contactos, filtros de
+         Seguimiento) queden justo debajo de la barra de marca en
+         cualquier teléfono (con o sin muesca). Mismo patrón que
+         --pvb de la banda «Ver como». Solo presentación. */
+      (function(){
+        function medirHeroH(){
+          var h = document.querySelector(".hero-outer");
+          if (h && h.offsetHeight) document.documentElement.style.setProperty("--heroH", h.offsetHeight + "px");
+        }
+        window.__medirHeroH = medirHeroH;
+        window.addEventListener("resize", medirHeroH);
+        document.addEventListener("DOMContentLoaded", medirHeroH);
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(medirHeroH);
+        window.addEventListener("load", function(){
+          medirHeroH();
+          var hero = document.querySelector(".hero-outer");
+          if (hero && window.ResizeObserver) new ResizeObserver(medirHeroH).observe(hero);
+          var m = document.getElementById("main");
+          if (m && window.MutationObserver) new MutationObserver(medirHeroH).observe(m, { childList: true });
+          setTimeout(medirHeroH, 400);
+        });
+      })();
     </script>
 </body>
 </html>
