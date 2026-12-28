@@ -7230,7 +7230,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
             return canSeeAll() || (currentUser && r.reporter_uid === currentUser.uid);
           }).length;
         }
-        var perfilActive = ["agenda", "objetivos", "temas", "mensajes", "equipo", "panel", "buzon", "datos", "perfil", "mas", "manual", "contactos", "organigrama", "orgformacion", "gastos", "descargar", "feedback", "segavisos", "segmi", "segpanel", "segpersonas", "segregistro", "segvalidacion", "segcontroles", "segformadores", "segcierre", "seglocales", "segresultados", "vercomo"].indexOf(view) !== -1;
+        var perfilActive = ["agenda", "objetivos", "temas", "mensajes", "equipo", "panel", "buzon", "datos", "perfil", "mas", "manual", "contactos", "organigrama", "orgformacion", "gastos", "descargar", "feedback", "segavisos", "segmi", "segpanel", "segaperturas", "segpersonas", "segregistro", "segvalidacion", "segcontroles", "segformadores", "segcierre", "seglocales", "segresultados", "vercomo"].indexOf(view) !== -1;
         var segId = null;
         try {
           if (typeof segRole === "function" && segRole()) {
@@ -10619,6 +10619,10 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
       }
       function segHasMicro(){ return segRole() === "formador" || segIsJesus(); }
       function segHasMacro(){ var r = segRole(); return r === "admin" || r === "control" || r === "director" || r === "lider"; }
+      /* v51: quién ve «Aperturas» = exactamente quién veía su bloque
+         dentro de Seguimiento: el macro (estaba en Panel › Resumen)
+         o el formador con distrito (estaba en Mi control). */
+      function segVeAperturas(){ return segHasMacro() || !!segMiDistrito(); }
       function segEsValco(){ var pu = segMyPuesto(); return !!pu && pu.tipo === "registro"; }
       function segCatsPuesto(puesto){
         if (!puesto) return ["operativo"];
@@ -11257,15 +11261,22 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
            Registro rápido, Mi control) y al final la supervisión
            (Panel, Validación, Controles, Formadores) con el Cierre de
            proceso siempre último. Cada rol ve su subconjunto en esta
-           misma secuencia; no cambia ningún ítem ni su visibilidad. */
+           misma secuencia; no cambia ningún ítem ni su visibilidad.
+           v51 (2026-12-27): entra «Aperturas» como vista propia,
+           inmediatamente debajo del control de cada rol — tras
+           «Mi control» para quien lo tiene y tras «Controles»
+           para el macro — con la visibilidad que su bloque tenía
+           dentro de Seguimiento (segVeAperturas). */
         if (r !== "director") items.push({ id: "segavisos", label: "Avisos", ic: "bell" });
         if (r !== "admin") items.push({ id: "segpersonas", label: "Personas", ic: "users" });
         if (segHasMicro()) items.push({ id: "segregistro", label: "Registro rápido", ic: "pencil" });
         if (segHasMicro()) items.push({ id: "segmi", label: "Mi control", ic: "checkCircle" });
+        if (segVeAperturas() && segHasMicro()) items.push({ id: "segaperturas", label: "Aperturas", ic: "box" });
         if (segHasMacro()) items.push({ id: "segpanel", label: "Panel", ic: "chart" });
         if (segValVisible()) items.push({ id: "segvalidacion", label: "Validación", ic: "checkCircle" });
         if (segHasMacro()) {
           items.push({ id: "segcontroles", label: "Controles", ic: "report" });
+          if (segVeAperturas() && !segHasMicro()) items.push({ id: "segaperturas", label: "Aperturas", ic: "box" });
           items.push({ id: "segformadores", label: "Formadores", ic: "trending" });
           if (r !== "director") items.push({ id: "segcierre", label: "Cierre de proceso", ic: "flag" });
         }
@@ -11274,6 +11285,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
       function segViewTitle(v){
         return { segavisos: "Avisos", segmi: "Seguimiento · Mi control", segpanel: "Seguimiento · Panel", segpersonas: "Seguimiento · Personas",
           segregistro: "Seguimiento · Registro rápido", segcontroles: "Seguimiento · Controles", segformadores: "Seguimiento · Formadores",
+          segaperturas: "Seguimiento · Aperturas",
           segvalidacion: "Seguimiento · Validación",
           segcierre: "Seguimiento · Cierre de proceso", seglocales: "Locales y asignaciones", segresultados: "Resultados" }[v] || "";
       }
@@ -12406,6 +12418,23 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
         segBindExpedientes(main);
       }
 
+      /* ---------- Vista: Aperturas (v51 — vista propia) ----------
+         El bloque que vivía dentro de Seguimiento se mudó aquí
+         COMPLETO, sin reducir nada: mismo segAperturasHTML (párrafo
+         de fechas tentativas, 3 KPI y tarjetas de locales), misma
+         fuente seg_aperturas y el mismo alcance por rol que tenía
+         en Mi control (distrito del formador) y en Panel › Resumen
+         (lista completa del macro). */
+      function renderSegAperturas(main){
+        if (!segVeAperturas()) { segSinAcceso(main); return; }
+        if (!seg.loaded) { segCargando(main, "Aperturas", "box"); return; }
+        var h = segHead("Aperturas", "box", "");
+        if (segHasMacro()) h += segAperturasHTML(seg.aperturas, isAdmin(), true);
+        else h += segAperturasHTML(seg.aperturas.filter(function(a){ return segAperturaDistrito(a) === segMiDistrito(); }), true, false);
+        main.innerHTML = h + "</section>";
+        segBindAperturas(main);
+      }
+
       function renderSegPanel(main, modo){
         if (modo === "macro" && !segHasMacro()) { segSinAcceso(main); return; }
         if (modo === "micro" && !segHasMicro()) { segSinAcceso(main); return; }
@@ -12443,8 +12472,8 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
           } else {
             h += '<div class="sgx-err">Todavía no tienes un puesto de formador asignado: un administrador lo crea en Administración › Locales y asignaciones.</div>';
           }
-          var miDistrito = segMiDistrito();
-          if (miDistrito) h += segAperturasHTML(seg.aperturas.filter(function(a){ return segAperturaDistrito(a) === miDistrito; }), true, false);
+          /* v51: «Aperturas» salió de Mi control a su vista propia;
+             tras los filtros queda solo el resultado del filtro. */
           var tabsM = [
             { id: "incumpl", label: "Incumplimientos", n: alertas.filter(function(a){ return a.tipo === "incumpl"; }).length },
             { id: "porvencer", label: "Por vencer", n: alertas.filter(function(a){ return a.tipo === "porvencer"; }).length },
@@ -12483,7 +12512,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
               h += '<div class="sgx-sub" style="display:flex;justify-content:space-between;font-size:13px;padding:.3rem 0;border-bottom:1px solid var(--border)"><span>' + b[2] + "</span><b>" + n + "</b></div>";
             });
             h += "</div>";
-            h += segAperturasHTML(seg.aperturas, isAdmin(), true);
+            /* v51: «Aperturas» salió del Panel a su vista propia. */
           } else if (segPanelTab === "controles") h += segListaAlertasPorLocal(alertas.filter(function(a){ return a.tipo === "controles"; }), clicable, "controles");
           else h += segListaAlertasPorLocal(alertas.filter(function(a){ return a.tipo === segPanelTab; }), clicable, "pendientes");
         }
@@ -13833,7 +13862,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
           /* La Líder de Talento Humano suma a la lista del Director
              sus frentes propios: Avisos y Cierre de Seguimiento,
              Mensajes, Feedback y el Manual de su rol. */
-          var vistasSL = ["hoy","semana","agenda","objetivos","temas","equipo","reporte","guia","perfil","contactos","organigrama","orgformacion","gastos","descargar","panel","segpanel","segpersonas","segvalidacion","segcontroles","segformadores","segresultados"];
+          var vistasSL = ["hoy","semana","agenda","objetivos","temas","equipo","reporte","guia","perfil","contactos","organigrama","orgformacion","gastos","descargar","panel","segpanel","segaperturas","segpersonas","segvalidacion","segcontroles","segformadores","segresultados"];
           if (isLiderTH()) vistasSL = vistasSL.concat(["segavisos","segcierre","mensajes","feedback","manual"]);
           if (vistasSL.indexOf(view) === -1) view = "hoy";
         }
@@ -13871,6 +13900,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
         else if (view === "segavisos") renderSegAvisos(main);
         else if (view === "segmi") renderSegPanel(main, "micro");
         else if (view === "segpanel") renderSegPanel(main, "macro");
+        else if (view === "segaperturas") renderSegAperturas(main);
         else if (view === "segpersonas") renderSegPersonas(main);
         else if (view === "segregistro") renderSegRegistro(main);
         else if (view === "segvalidacion") renderSegValidacion(main);
@@ -14318,7 +14348,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
       }
       /* v44: diagnóstico solo en consola (build + huella de la foto
          pintada en el cajón) y montaje del encabezado fijo. */
-      window.__OTH_BUILD__ = "v50";
+      window.__OTH_BUILD__ = "v51";
       function gdnFotoHash(s){
         var h = 0x811c9dc5;
         for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
