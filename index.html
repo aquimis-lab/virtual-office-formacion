@@ -3453,28 +3453,85 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
     <div class="setup-overlay hidden" id="setupOverlay"><div class="setup-card" id="setupCard"></div></div>
     <div id="modalRoot"></div>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
-    <!-- mini Sofi (v22): botón rojo flotante, oculto hasta que haya
+
+  <style id="v54Style">
+    /* ===== v54 (2026-12-28) — Jarvis: anillos luminosos sobre oscuro =====
+       El botón y el avatar dejan la tinta pizarra: disco oscuro con
+       anillos cian/eléctricos (SVG en línea), brillo propio y giro lento.
+       La app sigue sobria; solo Jarvis lleva su identidad luminosa. */
+    .ms-fab{background:#040b14;box-shadow:0 0 0 1px rgba(80,200,255,.35),0 0 20px rgba(0,170,255,.45),0 12px 26px -10px rgba(2,16,32,.65);overflow:hidden}
+    .ms-fab:hover{background:#07182b}
+    .ms-fab .jv-icon{width:54px;height:54px}
+    .ms-avatar{background:#040b14;box-shadow:0 0 0 1px rgba(80,200,255,.3),0 0 12px rgba(0,170,255,.35);overflow:hidden}
+    .ms-avatar .jv-icon{width:48px;height:48px}
+    .jv-icon{display:block}
+    .jv-rot-a,.jv-rot-b{transform-box:fill-box;transform-origin:center}
+    .jv-rot-a{animation:jvSpin 30s linear infinite}
+    .jv-rot-b{animation:jvSpinR 46s linear infinite}
+    .jv-core{animation:jvPulse 3.4s ease-in-out infinite}
+    @keyframes jvSpin{to{transform:rotate(360deg)}}
+    @keyframes jvSpinR{to{transform:rotate(-360deg)}}
+    @keyframes jvPulse{0%,100%{opacity:.75}50%{opacity:1}}
+    @media (prefers-reduced-motion: reduce){.jv-rot-a,.jv-rot-b,.jv-core{animation:none}}
+  </style>
+    <!-- Jarvis (v54, antes mini Sofi v22): botón flotante, oculto hasta que haya
          ingreso real y nada encima, y su hoja de chat. Solo HTML/CSS al
          cargar: el primer pedido sale recién cuando la persona toca el
          botón (ver el script de la mini Sofi al final). -->
-    <button type="button" class="ms-fab hidden" id="msFab" aria-label="Abrir mini Sofi" aria-haspopup="dialog">
-      <svg class="ms-glyph" width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.6c.75 4.7 2.2 6.6 6.8 8.4-4.6 1.8-6.05 3.7-6.8 8.4-.75-4.7-2.2-6.6-6.8-8.4 4.6-1.8 6.05-3.7 6.8-8.4Z"/><circle cx="12" cy="12" r="1.1" fill="#fff" stroke="none"/></svg>
+    <button type="button" class="ms-fab hidden" id="msFab" aria-label="Abrir Jarvis" aria-haspopup="dialog">
+      <svg class="jv-icon" viewBox="0 0 48 48" width="100%" height="100%" aria-hidden="true" focusable="false">
+  <defs>
+    <radialGradient id="jvBgf" cx="50%" cy="42%" r="65%">
+      <stop offset="0%" stop-color="#0d2c47"/><stop offset="70%" stop-color="#07182b"/><stop offset="100%" stop-color="#030a14"/>
+    </radialGradient>
+    <radialGradient id="jvCoref" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffffff"/><stop offset="45%" stop-color="#a5ecff"/><stop offset="100%" stop-color="#00a8e8"/>
+    </radialGradient>
+    <filter id="jvBlurf" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.7"/></filter>
+  </defs>
+  <circle cx="24" cy="24" r="23" fill="url(#jvBgf)"/>
+  <g class="jv-rot-a"><circle cx="24" cy="24" r="19.4" fill="none" stroke="#38c8ff" stroke-width="2.6" stroke-dasharray="11 4.5 3.5 4.5 15 5" opacity="0.95"/></g>
+  <circle cx="24" cy="24" r="16.3" fill="none" stroke="#1d7fb8" stroke-width="1.1" stroke-dasharray="1.6 3.1" opacity="0.85"/>
+  <g class="jv-rot-b"><circle cx="24" cy="24" r="13.4" fill="none" stroke="#6fe6ff" stroke-width="2.1" stroke-dasharray="27 10 8 10" opacity="0.95"/></g>
+  <circle cx="24" cy="24" r="9.7" fill="none" stroke="#bff2ff" stroke-width="1.3" opacity="0.9"/>
+  <circle class="jv-core" cx="24" cy="24" r="7.4" fill="#22b8ff" opacity="0.5" filter="url(#jvBlurf)"/>
+  <circle class="jv-core" cx="24" cy="24" r="5.4" fill="url(#jvCoref)"/>
+  <circle cx="24" cy="24" r="2.1" fill="#ffffff"/>
+</svg>
       <span class="ms-dot" aria-hidden="true"></span>
     </button>
-    <button type="button" class="ms-backdrop hidden" id="msBackdrop" aria-label="Cerrar mini Sofi" tabindex="-1"></button>
-    <section class="ms-sheet hidden" id="msSheet" role="dialog" aria-label="mini Sofi">
+    <button type="button" class="ms-backdrop hidden" id="msBackdrop" aria-label="Cerrar Jarvis" tabindex="-1"></button>
+    <section class="ms-sheet hidden" id="msSheet" role="dialog" aria-label="Jarvis">
       <span class="ms-handle" aria-hidden="true"></span>
       <div class="ms-head">
-        <span class="ms-avatar" aria-hidden="true"><svg class="ms-glyph" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.6c.75 4.7 2.2 6.6 6.8 8.4-4.6 1.8-6.05 3.7-6.8 8.4-.75-4.7-2.2-6.6-6.8-8.4 4.6-1.8 6.05-3.7 6.8-8.4Z"/><circle cx="12" cy="12" r="1.1" fill="#fff" stroke="none"/></svg></span>
+        <span class="ms-avatar" aria-hidden="true"><svg class="jv-icon" viewBox="0 0 48 48" width="100%" height="100%" aria-hidden="true" focusable="false">
+  <defs>
+    <radialGradient id="jvBgv" cx="50%" cy="42%" r="65%">
+      <stop offset="0%" stop-color="#0d2c47"/><stop offset="70%" stop-color="#07182b"/><stop offset="100%" stop-color="#030a14"/>
+    </radialGradient>
+    <radialGradient id="jvCorev" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffffff"/><stop offset="45%" stop-color="#a5ecff"/><stop offset="100%" stop-color="#00a8e8"/>
+    </radialGradient>
+    <filter id="jvBlurv" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.7"/></filter>
+  </defs>
+  <circle cx="24" cy="24" r="23" fill="url(#jvBgv)"/>
+  <g class="jv-rot-a"><circle cx="24" cy="24" r="19.4" fill="none" stroke="#38c8ff" stroke-width="2.6" stroke-dasharray="11 4.5 3.5 4.5 15 5" opacity="0.95"/></g>
+  <circle cx="24" cy="24" r="16.3" fill="none" stroke="#1d7fb8" stroke-width="1.1" stroke-dasharray="1.6 3.1" opacity="0.85"/>
+  <g class="jv-rot-b"><circle cx="24" cy="24" r="13.4" fill="none" stroke="#6fe6ff" stroke-width="2.1" stroke-dasharray="27 10 8 10" opacity="0.95"/></g>
+  <circle cx="24" cy="24" r="9.7" fill="none" stroke="#bff2ff" stroke-width="1.3" opacity="0.9"/>
+  <circle class="jv-core" cx="24" cy="24" r="7.4" fill="#22b8ff" opacity="0.5" filter="url(#jvBlurv)"/>
+  <circle class="jv-core" cx="24" cy="24" r="5.4" fill="url(#jvCorev)"/>
+  <circle cx="24" cy="24" r="2.1" fill="#ffffff"/>
+</svg></span>
         <div class="ms-head-txt">
-          <h3>mini Sofi</h3>
+          <h3>Jarvis</h3>
           <p class="ms-status" id="msStatus" aria-live="polite">Conectando…</p>
         </div>
-        <button type="button" class="ms-close" id="msClose" aria-label="Cerrar mini Sofi"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+        <button type="button" class="ms-close" id="msClose" aria-label="Cerrar Jarvis"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
       </div>
       <div class="ms-chat" id="msChat" aria-live="polite"></div>
       <div class="ms-composer">
-        <textarea class="ms-input" id="msInput" rows="1" maxlength="1200" placeholder="Escribe como hablas, o di «no sé» y te guío" aria-label="Pregúntale a la mini Sofi"></textarea>
+        <textarea class="ms-input" id="msInput" rows="1" maxlength="1200" placeholder="Escribe como hablas, o di «no sé» y te guío" aria-label="Pregúntale a Jarvis"></textarea>
         <button type="button" class="ms-send" id="msSend" aria-label="Enviar pregunta"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4 21 12 3.4 3.6l-.01 6.53L14 12 3.39 13.87z"/></svg></button>
       </div>
     </section>
@@ -14388,7 +14445,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
       }
       /* v44: diagnóstico solo en consola (build + huella de la foto
          pintada en el cajón) y montaje del encabezado fijo. */
-      window.__OTH_BUILD__ = "v53";
+      window.__OTH_BUILD__ = "v54";
       function gdnFotoHash(s){
         var h = 0x811c9dc5;
         for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
@@ -16914,6 +16971,57 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
         }
 
         /* ---------- Preguntar ---------- */
+        /* ---------- v54 · Jarvis en streaming ----------
+           La respuesta se pinta palabra a palabra apenas llega el primer
+           trozo (NDJSON). Devuelve "ok" si el stream completó (o falló a
+           mitad, ya pintado), "sesion" si la sesión murió, y "no" si el
+           stream no arrancó: en ese caso manda el pedido JSON anterior. */
+        async function msIntentarStream(q, espera){
+          var u = msUsuarioReal();
+          if (!u || typeof ReadableStream === "undefined" || !u.getIdToken) return "no";
+          async function unaVez(forzar){
+            var id = forzar ? await u.getIdToken(true) : await u.getIdToken();
+            var a = msAuth();
+            if (!a || a.currentUser !== u || msEnVerComo() || document.body.classList.contains("noauth")) throw msErrorSesion();
+            return fetch(MS_BASE + "/api/chat", { method: "POST",
+              headers: { Authorization: "Bearer " + id, "Content-Type": "application/json" },
+              body: JSON.stringify({ message: q, stream: true,
+                history: msHilo.slice(-6).map(function(m){ return { role: m.role, content: m.content }; }) }) });
+          }
+          var r;
+          try { r = await unaVez(false); if (r.status === 401) r = await unaVez(true); }
+          catch (e) { if (e && e.msSinSesion) { msOcultarHoja(); msSync(); return "sesion"; } return "no"; }
+          if (r.status === 401) { msDevolver(q); msCerrarConError("Tu sesión venció. Ingresa de nuevo."); return "sesion"; }
+          if (!r.ok || !r.body || !r.body.getReader) return "no";
+          var completo = "", llegoAlgo = false, fin = null, fallo = false;
+          try {
+            var lector = r.body.getReader(), dec = new TextDecoder(), buf = "";
+            for (;;) {
+              var paso = await lector.read(); if (paso.done) break;
+              buf += dec.decode(paso.value, { stream: true });
+              var i; while ((i = buf.indexOf("\n")) >= 0) {
+                var linea = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+                if (!linea) continue;
+                var ev; try { ev = JSON.parse(linea); } catch (x) { continue; }
+                if (ev.t === "d") { completo += ev.x; if (!llegoAlgo) { llegoAlgo = true; espera.classList.remove("ms-wait"); } espera.textContent = completo; msBajar(); }
+                else if (ev.t === "fin") { fin = ev; }
+                else if (ev.t === "error") { fallo = true; }
+              }
+            }
+          } catch (e) { fallo = true; }
+          if (!llegoAlgo) return "no";
+          espera.remove();
+          if (fallo && !completo) { msAdd("assistant", "No se pudo responder ahora. Intenta en un momento."); msDevolver(q); return "ok"; }
+          msEstado("En línea", true);
+          msAdd("assistant", completo, fin && fin.sources);
+          msHilo.push({ role: "user", content: q });
+          msHilo.push({ role: "assistant", content: completo });
+          msHilo = msHilo.slice(-6);
+          if (fin) msCaminos(fin.options);
+          return "ok";
+        }
+
+
         function msDevolver(q){ if (!msInput.value.trim()) { msInput.value = q; msAjustarCaja(); } }
         async function msEnviar(mensajeExacto){
           if (msEnviando) return;
@@ -16930,6 +17038,9 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
             msAdd("user", q);
             var espera = msAdd("assistant", "Pensando…");
             espera.classList.add("ms-wait");
+            /* v54: primero streaming; "ok"/"sesion" ya resolvieron todo. */
+            var viaStream = await msIntentarStream(q, espera);
+            if (viaStream !== "no") return;
             var res;
             /* Solo este bloque es red: si falla, de verdad no hubo respuesta. */
             try {
