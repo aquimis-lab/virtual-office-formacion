@@ -3078,6 +3078,24 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
     html.app-mode .ct-sticky-head .ov-filter{margin-bottom:0}
     html.app-mode body.pv-on .ct-sticky-head{top:calc(var(--pvb,52px) + var(--heroH,116px))}
   </style>
+  <style id="v52Style">
+    /* ===== v52 · Corte de gastos: período asignado (2026-12-27) =====
+       Nota del corte vigente y acción de cierre en la vista de
+       Gastos. Superficie lavada de la Paleta 2, sin bordes ni
+       líneas divisorias, como el resto de la app. */
+    .gs-corte{background:#E2ECF4;border-radius:14px;padding:.65rem .9rem;margin-bottom:.9rem}
+    .gs-corte-txt{margin:0;display:flex;gap:.5rem;align-items:flex-start;font-size:.86rem;line-height:1.5;color:#15222E}
+    .gs-corte-txt svg{flex:none;margin-top:.15rem}
+    .gs-corte-act{margin:0 0 .9rem}
+    .gs-corte-ctl{background:#fff;border:1px solid var(--border);border-radius:14px;padding:.8rem .9rem;margin-bottom:.9rem}
+    .gs-corte-ctl-t{margin:0 0 .45rem;display:flex;gap:.5rem;align-items:center;font-size:.92rem;color:#15222E}
+    .gs-corte-ctl-t svg{flex:none}
+    .gs-corte-ctl-solo{font-size:.72rem;font-weight:700;background:#E2ECF4;color:#47617A;border-radius:999px;padding:.12rem .5rem}
+    .gs-corte-ctl-est{margin:0 0 .7rem;font-size:.86rem;line-height:1.5;color:#47617A}
+    .gs-corte-ctl-lab{display:block;font-size:.8rem;font-weight:600;color:#47617A;margin:0 0 .55rem}
+    .gs-corte-ctl-lab select,.gs-corte-ctl-lab input{display:block;width:100%;margin-top:.3rem;padding:.55rem .6rem;border:1px solid var(--border);border-radius:10px;font-size:.95rem;font-weight:400;color:#15222E;background:#fff;box-sizing:border-box}
+    .gs-corte-ctl-cons{margin:.15rem 0 .7rem;font-size:.84rem;line-height:1.5;color:#47617A}
+  </style>
 </head>
   <body class="locked noauth">
 
@@ -3919,6 +3937,13 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
       var boardStarted = false;
       var actListenerStarted = false;
       function isAdmin(){ return !!currentProfile && currentProfile.role === "admin"; }
+      /* v52 · El control del corte de gastos es SOLO de Anthony
+         (su uid concreto, el de PROFILES): ningún otro usuario
+         — ni siquiera el otro admin — ve ese apartado ni fija
+         el límite del corte. Las reglas de Firestore lo
+         refuerzan: config/gastos_corte solo lo escribe su uid. */
+      var ANTHONY_UID = "FIWW1IggsVdkoUseVvjYUNheQkt1";
+      function esAnthony(){ return !!currentUser && currentUser.uid === ANTHONY_UID; }
       function isDirector(){ return !!currentProfile && currentProfile.role === "director"; }
       function isLiderTH(){ return !!currentProfile && currentProfile.role === "lider"; }
       /* Jefaturas de solo lectura (Director y Líder de Talento
@@ -6010,6 +6035,19 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
              (la vista quedaba con el aviso fijo y los gastos
              guardados no aparecían nunca). El admin sí escucha todo,
              porque su rol lee todo y su vista filtra en pantalla. */
+          /* v52 · Corte de gastos (config/gastos_corte): el último
+             período cerrado por un admin. Suscripción tolerante a
+             error, como las de Seguimiento: si las reglas aún no
+             conocen el documento, la vista sigue agrupando por la
+             fecha y el sello al crear cae en el mes de la fecha. */
+          function subscribeGastosCorte(){
+            try {
+              db.collection("config").doc("gastos_corte").onSnapshot(function(docSnap){
+                state.gastosCorte = (docSnap && docSnap.exists) ? docSnap.data() : null;
+                if (view === "gastos") render();
+              }, function(){ /* sin corte accesible: se sigue sin corte */ });
+            } catch(e) { /* la app sigue sin corte */ }
+          }
           function subscribeGastos(){
             var gq = db.collection("gastos");
             if (currentProfile && currentProfile.ghost) {
@@ -6030,6 +6068,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
             }, function(err){ state.gastosLoaded = true; state.gastosError = true; if (view === "gastos") render(); liveDown("gastos", err); });
           }
           liveStart("gastos", false, subscribeGastos);
+          subscribeGastosCorte();
 
           /* Apartado Seguimiento (colecciones seg_*): suscripciones
              propias, tolerantes a error — si las reglas de Firestore
@@ -13251,8 +13290,8 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
         if (tipo === "gastos") {
           var mine = myMemberOrden();
           var gs = (state.gastos || []).filter(function(g){ return isAdmin() ? !g.ghost_uid : g.member_id === mine; });
-          var mesCSV = (typeof gastosFilterMes === "string" && /^\d{4}-\d{2}$/.test(gastosFilterMes) && typeof gastoMes === "function") ? gastosFilterMes : null;
-          if (mesCSV) gs = gs.filter(function(g){ return gastoMes(g) === mesCSV; });
+          var mesCSV = (typeof gastosFilterMes === "string" && /^\d{4}-\d{2}$/.test(gastosFilterMes) && typeof gastoPeriodo === "function") ? gastosFilterMes : null;
+          if (mesCSV) gs = gs.filter(function(g){ return gastoPeriodo(g) === mesCSV; });
           var fg = [["Fecha","Persona","Categoría","Concepto","Monto","Estado","Locales visitados","Actualizado"]];
           gs.forEach(function(g){ var m = memberByOrden(g.member_id); fg.push([g.fecha, m ? m.name : "", g.categoria, g.concepto, Number(g.monto||0).toFixed(2), g.estado_pago || "pendiente", g.locales || "", g.updated_at || ""]); });
           segDownload(mesCSV ? "gastos-" + mesCSV + ".csv" : "gastos-visibles.csv", uxCSV(fg)); toast("CSV de gastos" + (mesCSV ? " de " + gastoMesLabel(mesCSV) : "") + " descargado (" + gs.length + " filas)."); return;
@@ -14348,7 +14387,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
       }
       /* v44: diagnóstico solo en consola (build + huella de la foto
          pintada en el cajón) y montaje del encabezado fijo. */
-      window.__OTH_BUILD__ = "v51";
+      window.__OTH_BUILD__ = "v52";
       function gdnFotoHash(s){
         var h = 0x811c9dc5;
         for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
@@ -14643,6 +14682,63 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
         var dias = [31, bisiesto ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][mes - 1];
         return dia <= dias ? m[1] + "-" + m[2] : null;
       }
+      /* v52 · Período asignado del gasto: al registrarse, cada
+         gasto nuevo guarda su «periodo» (AAAA-MM). Si el corte de
+         su mes ya estaba cerrado, el período es el mes siguiente
+         al cerrado, aunque la fecha del gasto sea de ese mes. Los
+         gastos anteriores no traen el campo y mandan por su fecha,
+         como siempre: nada ya registrado cambia de mes. */
+      function gastoPeriodo(g){
+        var p = String((g && g.periodo) || "");
+        return /^\d{4}-\d{2}$/.test(p) ? p : gastoMes(g);
+      }
+      function gastoMesSiguiente(clave){
+        var y = Number(String(clave).slice(0, 4)), m = Number(String(clave).slice(5, 7)) + 1;
+        if (m > 12) { m = 1; y++; }
+        return y + "-" + (m < 10 ? "0" : "") + m;
+      }
+      /* Corte vigente: el documento config/gastos_corte con el
+         último período cerrado por un admin. Sin documento (o sin
+         forma válida) no hay corte y cada gasto cae en el mes de
+         su fecha. */
+      function corteGastosVigente(){
+        var c = state.gastosCorte;
+        if (!c || !/^\d{4}-\d{2}$/.test(String(c.periodo_cerrado || ""))) return null;
+        return c;
+      }
+      /* Límite del corte: la fecha/hora hasta donde los registros
+         quedan en el mes de su fecha. Lo fija Anthony en su
+         apartado de control; si el documento no lo trae (cortes
+         cerrados antes de esta versión), manda el momento del
+         cierre. */
+      function corteLimiteMs(c){
+        if (!c) return null;
+        var t = Date.parse(c.limite || c.cerrado_en || "");
+        return isNaN(t) ? null : t;
+      }
+      /* Fecha y hora legibles en la hora local del equipo
+         («31 dic, 23:59»). */
+      function fmtFechaHora(ms){
+        var d = new Date(ms);
+        if (isNaN(d)) return "";
+        var f = fmtShort(d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2));
+        return f + ", " + ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
+      }
+      /* Período que nace con un gasto que se registra AHORA con
+         la fecha dada: si el registro cae hasta el límite del
+         corte, queda en el mes de su fecha; si es posterior al
+         límite, nunca cae en un mes ya cortado — cae en el mes
+         siguiente al último corte (o en el suyo, si es posterior). */
+      function gastoPeriodoNuevo(fecha){
+        var mesFecha = gastoMes({ fecha: fecha });
+        if (!mesFecha) return null;
+        var corte = corteGastosVigente();
+        if (!corte) return mesFecha;
+        var lim = corteLimiteMs(corte);
+        if (lim != null && Date.now() <= lim) return mesFecha;
+        var piso = gastoMesSiguiente(corte.periodo_cerrado);
+        return mesFecha > piso ? mesFecha : piso;
+      }
       function gastoMesLabel(clave){
         if (clave === "todos") return "Todos los meses";
         var m = /^(\d{4})-(\d{2})$/.exec(String(clave || ""));
@@ -14650,7 +14746,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
       }
       function gastosMeses(arr){
         var vistos = {}, meses = [];
-        (arr || []).forEach(function(g){ var k = gastoMes(g); if (k && !vistos[k]) { vistos[k] = true; meses.push(k); } });
+        (arr || []).forEach(function(g){ var k = gastoPeriodo(g); if (k && !vistos[k]) { vistos[k] = true; meses.push(k); } });
         return meses.sort().reverse();
       }
       /* Mes que manda en la pantalla: el elegido si sigue teniendo
@@ -14702,6 +14798,150 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
          como Pendiente hasta que alguien los marque liquidados. */
       function gastoEstado(g){ return g && g.estado_pago === "liquidado" ? "liquidado" : "pendiente"; }
       function gastoPendiente(g){ return gastoEstado(g) === "pendiente" ? (Number(g.monto) || 0) : 0; }
+      /* v52 · Franja del corte en Gastos: si hay un corte cerrado,
+         la nota dice cuál es y a qué mes caen los gastos nuevos
+         (la ve todo el equipo, para que nadie se sorprenda de que
+         un gasto con fecha de diciembre aparezca en enero); el
+         botón de cerrar el corte del mes en pantalla es solo del
+         admin y solo aparece si ese mes aún no está cortado. */
+      function gastosCorteHTML(mes, admin){
+        var corte = corteGastosVigente();
+        var h = "";
+        if (corte) {
+          /* La fecha del cierre se muestra en la fecha local del
+             equipo que lo ve (cerrado_en se guarda en ISO/UTC). */
+          var ceTxt = "";
+          if (corte.cerrado_en) {
+            var ceD = new Date(corte.cerrado_en);
+            if (!isNaN(ceD)) ceTxt = " el " + esc(fmtShort(ceD.getFullYear() + "-" + ("0" + (ceD.getMonth() + 1)).slice(-2) + "-" + ("0" + ceD.getDate()).slice(-2)));
+          }
+          var limMsN = corteLimiteMs(corte);
+          var consN = limMsN != null
+            ? " Los gastos registrados hasta el <strong>" + esc(fmtFechaHora(limMsN)) + "</strong> quedan en el mes de su fecha; los que se registren después quedan asignados a <strong>" + esc(gastoMesLabel(gastoMesSiguiente(corte.periodo_cerrado))) + "</strong>."
+            : " Todo gasto que se registre ahora queda asignado a <strong>" + esc(gastoMesLabel(gastoMesSiguiente(corte.periodo_cerrado))) + "</strong>, aunque su fecha sea de " + esc(gastoMesLabel(corte.periodo_cerrado)) + ".";
+          h += '<div class="gs-corte"><p class="gs-corte-txt">' + icon("lock", 14) + "<span>Corte de <strong>" + esc(gastoMesLabel(corte.periodo_cerrado)) + "</strong> cerrado"
+            + ceTxt
+            + (corte.cerrado_por ? " por " + esc(corte.cerrado_por) : "")
+            + "." + consN + "</span></p></div>";
+        }
+        if (admin && mes !== "todos" && (!corte || mes > corte.periodo_cerrado)) {
+          h += '<div class="gs-corte-act"><button type="button" class="chip" id="gsCerrarCorte">' + icon("lock", 13) + " Cerrar corte de " + esc(gastoMesLabel(mes)) + "</button></div>";
+        }
+        return h;
+      }
+      /* Cerrar el corte del mes: lo hace el admin desde Gastos y
+         queda registrado quién lo cerró y cuándo, en el mismo
+         documento config/gastos_corte que la app escucha. Desde
+         ese momento, el sello al crear (gastoPeriodoNuevo) manda
+         todo registro nuevo al mes siguiente al cerrado. */
+      function openCorteGastosModal(mesClave){
+        if (!isAdmin()) return;
+        var sig = gastoMesSiguiente(mesClave);
+        openModal("Cerrar corte de " + gastoMesLabel(mesClave),
+          '<p style="margin:0 0 1rem;line-height:1.5">Al cerrar el corte, <strong>todo gasto que se registre desde ahora</strong> — aunque tenga fecha de ' + esc(gastoMesLabel(mesClave)) + " — quedará asignado a <strong>" + esc(gastoMesLabel(sig)) + "</strong>. Los gastos ya registrados no cambian. Quedará registrado quién cierra el corte y cuándo.</p>"
+          + '<div class="confirm-row"><button type="button" class="yes" id="gsCorteYes">Sí, cerrar el corte</button><button type="button" class="no" id="gsCorteNo">Cancelar</button></div>');
+        document.getElementById("gsCorteNo").addEventListener("click", closeModal);
+        document.getElementById("gsCorteYes").addEventListener("click", function(){
+          if (!requireDb()) return;
+          var btn = this; btn.disabled = true; btn.textContent = "Cerrando…";
+          var ahoraC = new Date().toISOString();
+          var corte = { periodo_cerrado: mesClave, limite: ahoraC, cerrado_en: ahoraC, cerrado_por: currentProfile ? currentProfile.name : "", cerrado_por_uid: currentUser ? currentUser.uid : "" };
+          db.collection("config").doc("gastos_corte").set(corte, { merge: true }).then(function(){
+            state.gastosCorte = corte;
+            closeModal();
+            toast("Corte de " + gastoMesLabel(mesClave) + " cerrado: los gastos nuevos se asignan a " + gastoMesLabel(sig) + ".");
+            render();
+          }).catch(function(err){ writeError(err); btn.disabled = false; btn.textContent = "Sí, cerrar el corte"; });
+        });
+      }
+      /* v52 · Apartado de control del corte — SOLO Anthony: aquí
+         decide hasta dónde llega el corte (el período a cerrar y
+         la fecha/hora límite). El estado actual queda siempre a
+         la vista y la consecuencia se explica en una línea que se
+         actualiza con lo que elija. Nadie más lo ve: la función
+         devuelve vacío para cualquier otro usuario. */
+      function fechaHoraLocalInput(d){
+        function p2(n){ return ("0" + n).slice(-2); }
+        return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()) + "T" + p2(d.getHours()) + ":" + p2(d.getMinutes());
+      }
+      function gastosCorteControlHTML(){
+        if (!esAnthony()) return "";
+        var corte = corteGastosVigente();
+        var mesActual = String(TODAY).slice(0, 7);
+        var perDef = corte ? corte.periodo_cerrado : mesActual;
+        var limMs = corte ? corteLimiteMs(corte) : null;
+        var limDef = new Date(limMs != null ? limMs : Date.now());
+        var meses = {};
+        (state.gastos || []).forEach(function(g){ var k = gastoPeriodo(g); if (k) meses[k] = true; });
+        meses[mesActual] = true; meses[perDef] = true; meses[gastoMesSiguiente(perDef)] = true;
+        var claves = Object.keys(meses).sort().reverse();
+        var opts = claves.map(function(k){ return '<option value="' + k + '"' + (k === perDef ? " selected" : "") + ">" + esc(gastoMesLabel(k)) + "</option>"; }).join("");
+        var est;
+        if (corte) {
+          var ceT = "";
+          if (corte.cerrado_en) { var cd = new Date(corte.cerrado_en); if (!isNaN(cd)) ceT = " · cerrado el " + esc(fmtFechaHora(cd.getTime())); }
+          est = "Corte vigente: <strong>" + esc(gastoMesLabel(corte.periodo_cerrado)) + "</strong>"
+            + (limMs != null ? " · límite <strong>" + esc(fmtFechaHora(limMs)) + "</strong>" : "")
+            + ceT
+            + (corte.cerrado_por ? " · por " + esc(corte.cerrado_por) : "") + ".";
+        } else {
+          est = "Todavía no hay un corte cerrado.";
+        }
+        return '<div class="gs-corte-ctl"><p class="gs-corte-ctl-t">' + icon("lock", 15) + "<strong>Control del corte</strong>" + '<span class="gs-corte-ctl-solo">Solo para ti</span></p>'
+          + '<p class="gs-corte-ctl-est">' + est + "</p>"
+          + '<label class="gs-corte-ctl-lab">Período a cerrar'
+          + '<select id="gsCorteCtlMes">' + opts + "</select></label>"
+          + '<label class="gs-corte-ctl-lab">Límite del corte (fecha y hora)'
+          + '<input type="datetime-local" id="gsCorteCtlLimite" value="' + esc(fechaHoraLocalInput(limDef)) + '"></label>'
+          + '<p class="gs-corte-ctl-cons" id="gsCorteCtlCons"></p>'
+          + '<div class="gs-corte-act" style="margin:0"><button type="button" class="chip" id="gsCorteCtlAplicar">' + icon("lock", 13) + " Aplicar el corte con este límite</button></div></div>";
+      }
+      function corteCtlConsecuencia(){
+        var sel = document.getElementById("gsCorteCtlMes");
+        var inp = document.getElementById("gsCorteCtlLimite");
+        var cons = document.getElementById("gsCorteCtlCons");
+        if (!sel || !inp || !cons) return;
+        var per = sel.value, limD = inp.value ? new Date(inp.value) : null;
+        if (!/^\d{4}-\d{2}$/.test(per) || !limD || isNaN(limD)) { cons.textContent = "Elige el período y la fecha/hora límite del corte."; return; }
+        cons.innerHTML = "Los gastos registrados hasta el <strong>" + esc(fmtFechaHora(limD.getTime())) + "</strong> quedan en el mes de su fecha; los que se registren después quedan asignados a <strong>" + esc(gastoMesLabel(gastoMesSiguiente(per))) + "</strong>.";
+      }
+      function bindGastosCorteControl(main){
+        var sel = main.querySelector("#gsCorteCtlMes");
+        if (!sel) return;
+        var inp = main.querySelector("#gsCorteCtlLimite");
+        sel.addEventListener("change", corteCtlConsecuencia);
+        if (inp) inp.addEventListener("change", corteCtlConsecuencia);
+        corteCtlConsecuencia();
+        var btn = main.querySelector("#gsCorteCtlAplicar");
+        if (btn) btn.addEventListener("click", openCorteCtlModal);
+      }
+      /* Guardar el corte definido por Anthony: escribe el mismo
+         documento config/gastos_corte con el período y el límite
+         elegidos, y queda registrado quién lo definió y cuándo. */
+      function openCorteCtlModal(){
+        if (!esAnthony()) return;
+        var sel = document.getElementById("gsCorteCtlMes");
+        var inp = document.getElementById("gsCorteCtlLimite");
+        if (!sel || !inp) return;
+        var per = sel.value, limD = inp.value ? new Date(inp.value) : null;
+        if (!/^\d{4}-\d{2}$/.test(per) || !limD || isNaN(limD)) { toast("Elige el período y la fecha/hora límite del corte."); return; }
+        var sig = gastoMesSiguiente(per);
+        openModal("Definir el corte de " + gastoMesLabel(per),
+          '<p style="margin:0 0 1rem;line-height:1.5">El corte de <strong>' + esc(gastoMesLabel(per)) + '</strong> tendrá como límite el <strong>' + esc(fmtFechaHora(limD.getTime())) + '</strong>: los gastos registrados hasta ese momento quedan en el mes de su fecha; los que se registren después quedan asignados a <strong>' + esc(gastoMesLabel(sig)) + '</strong>. Los gastos ya registrados no cambian. Quedará registrado que lo defines tú y cuándo.</p>'
+          + '<div class="confirm-row"><button type="button" class="yes" id="gsCorteCtlYes">Sí, aplicar el corte</button><button type="button" class="no" id="gsCorteCtlNo">Cancelar</button></div>');
+        document.getElementById("gsCorteCtlNo").addEventListener("click", closeModal);
+        document.getElementById("gsCorteCtlYes").addEventListener("click", function(){
+          if (!requireDb()) return;
+          var btn = this; btn.disabled = true; btn.textContent = "Aplicando…";
+          var corte = { periodo_cerrado: per, limite: limD.toISOString(), cerrado_en: new Date().toISOString(), cerrado_por: currentProfile ? currentProfile.name : "", cerrado_por_uid: currentUser ? currentUser.uid : "" };
+          db.collection("config").doc("gastos_corte").set(corte, { merge: true }).then(function(){
+            state.gastosCorte = corte;
+            closeModal();
+            toast("Corte de " + gastoMesLabel(per) + " definido hasta el " + fmtFechaHora(limD.getTime()) + ".");
+            render();
+          }).catch(function(err){ writeError(err); btn.disabled = false; btn.textContent = "Sí, aplicar el corte"; });
+        });
+      }
       function renderGastos(main){
         if (!currentProfile) { main.innerHTML = ""; return; }
         var mine = myMemberOrden();
@@ -14721,7 +14961,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
         var meses = gastosMeses(base);
         var mes = gastosMesResuelto(meses);
         if (state.gastosLoaded && meses.length) gastosFilterMes = mes;
-        var visible = mes === "todos" ? base.slice() : base.filter(function(g){ return gastoMes(g) === mes; });
+        var visible = mes === "todos" ? base.slice() : base.filter(function(g){ return gastoPeriodo(g) === mes; });
         var totalGlobal = visible.reduce(function(s, g){ return s + (Number(g.monto) || 0); }, 0);
         var list = visible;
         if ((admin || isLiderTH()) && gastosFilterMember != null) list = visible.filter(function(g){ return g.member_id === gastosFilterMember; });
@@ -14746,6 +14986,8 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
           + (isLiderTH() ? "" : '<button type="button" class="btn-red gs-add" id="gsAdd">' + icon("plus", 15, 2.4) + " Agregar gasto</button>") + "</div>";
         if (state.gastosError) h += '<div class="rules-note">Los gastos no respondieron desde la base de datos. La conexión se está reintentando sola.</div>';
         if (base.length) h += gastosMesHTML(meses, mes);
+        h += gastosCorteHTML(mes, admin);
+        h += gastosCorteControlHTML();
         if (admin || isLiderTH()) {
           h += '<div class="gs-total"><div class="gs-total-row"><span class="t">' + (gastosFilterMember != null ? "Total de la persona filtrada" : mesTxt ? "Total de " + mesTxt : "Total global del equipo") + '</span><span class="v">' + fmtMoney(gastosFilterMember != null ? totalList : totalGlobal) + '</span></div>'
             + '<div class="gs-total-sub"><span>Pendiente por pagar</span><span class="v2">' + fmtMoney(gastosFilterMember != null ? pendList : pendGlobal) + "</span></div></div>";
@@ -14776,6 +15018,8 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
             var m = g.member_id != null ? memberByOrden(g.member_id) : null;
             var subParts = [];
             if (g.fecha) subParts.push(fmtShort(g.fecha));
+            var perG = gastoPeriodo(g);
+            if (perG && perG !== gastoMes(g)) subParts.push("Corte de " + gastoMesLabel(perG));
             if (g.categoria) subParts.push(g.categoria);
             if (admin && m) subParts.push(m.name);
             var canManage = admin || g.member_id === mine;
@@ -14808,6 +15052,9 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
         if (!isLiderTH()) h += '<button type="button" class="btn-red gs-sticky" id="gsAddBottom">' + icon("plus", 18, 2.4) + ' Agregar gasto</button></section>'; else h += "</section>";
         main.innerHTML = h;
         bindGastosMes(main);
+        bindGastosCorteControl(main);
+        var _gcc = document.getElementById("gsCerrarCorte");
+        if (_gcc) _gcc.addEventListener("click", function(){ openCorteGastosModal(mes); });
         var _gcp = document.getElementById("gsClearPerson");
         if (_gcp) _gcp.addEventListener("click", function(){ gastosFilterMember = null; render(); });
         var _ga = document.getElementById("gsAdd"); if (_ga) _ga.addEventListener("click", function(){ openGastoModal(null); });
@@ -14948,6 +15195,9 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
           if (memberId != null) data.member_id = memberId;
           if (currentProfile && currentProfile.ghost) data.ghost_uid = currentUser ? currentUser.uid : "";
           if (!g) { data.created_by = currentUser ? currentUser.uid : ""; data.created_at = data.updated_at; }
+          /* v52: el gasto nace con su período asignado según el
+             corte vigente en este momento; al editar no se toca. */
+          if (!g) { var perN = gastoPeriodoNuevo(data.fecha); if (perN) data.periodo = perN; }
           var btn = document.getElementById("gsSaveBtn"); btn.disabled = true; btn.textContent = "Guardando…";
           var req = g ? db.collection("gastos").doc(String(g.id)).update(data) : db.collection("gastos").add(data);
           req.then(function(ref){
