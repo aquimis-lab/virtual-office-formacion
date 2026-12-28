@@ -3887,7 +3887,14 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
            Seguimiento completos en SOLO LECTURA; las reglas de
            Firestore le niegan toda escritura y las colecciones
            privadas, y esta UI no le ofrece ninguna acción. */
-        { uid:"CnXaHlsEqWWHkbE9cmg2yQEuTCa2", email:"william.murillo@formacion.ec", name:"William Murillo", role:"director" }
+        { uid:"CnXaHlsEqWWHkbE9cmg2yQEuTCa2", email:"william.murillo@formacion.ec", name:"William Murillo", role:"director" },
+        /* Líder de Talento Humano (alta REAL el 2026-12-27): la jefa
+           del área. Ve TODOS los frentes como un administrador pero
+           en SOLO LECTURA: sin grupo Administración, sin «Ver como»,
+           sin gestión de usuarios ni de datos del equipo, sin validar
+           ni registrar notas y sin planificación propia (fuera del
+           roster, como el Director). */
+        { uid:"VWuTUj0avKRt6wKRysxRFHBXUze2", email:"patricia.sanchez@formacion.ec", name:"Patricia Veronica Sanchez Moran", role:"lider" }
       ];
       var PROFILES_BY_UID = {};
       PROFILES.forEach(function(p){ PROFILES_BY_UID[p.uid] = p; });
@@ -3913,13 +3920,18 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
       var actListenerStarted = false;
       function isAdmin(){ return !!currentProfile && currentProfile.role === "admin"; }
       function isDirector(){ return !!currentProfile && currentProfile.role === "director"; }
+      function isLiderTH(){ return !!currentProfile && currentProfile.role === "lider"; }
+      /* Jefaturas de solo lectura (Director y Líder de Talento
+         Humano): ven la operación completa pero no escriben nada.
+         canEdit NO se amplía: sigue siendo solo de administradores. */
+      function isSoloLectura(){ return isDirector() || isLiderTH(); }
       /* Visibilidad completa de la operación: admin (con edición) y
          director (solo lectura). canEdit NO se amplía. */
-      function canSeeAll(){ return isAdmin() || isDirector(); }
+      function canSeeAll(){ return isAdmin() || isSoloLectura(); }
       function canEdit(){ return isAdmin(); }
       function guardEdit(){
         if (pvActive) { toast("Vista previa de solo lectura: no se guardó ningún cambio.", true); return false; }
-        if (isDirector()) { toast("Cuenta de solo lectura: no se guardó ningún cambio.", true); return false; }
+        if (isSoloLectura()) { toast("Cuenta de solo lectura: no se guardó ningún cambio.", true); return false; }
         if (canEdit()) return true;
         toast("Tu cuenta es de solo lectura: no puedes editar el tablero.", true);
         return false;
@@ -3948,7 +3960,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
         return currentProfile ? canonicalMemberName(currentProfile.name) : "";
       }
       function myMemberOrden(){
-        if (!currentProfile || isDirector()) return null; /* el director no está en el roster */
+        if (!currentProfile || isSoloLectura()) return null; /* ni el director ni la Líder TH están en el roster */
         var target = normName(currentProfile.name);
         var first = target.split(" ")[0];
         var best = null, bestScore = -1;
@@ -4003,7 +4015,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
         if (pill) {
           if (currentProfile) {
             pill.classList.toggle("editing", canEdit());
-            pill.innerHTML = icon(canEdit() ? "unlock" : "lock", 13, 2.4) + esc(currentProfile.name) + (isAdmin() ? " · Admin total" : isDirector() ? " · Director · Solo lectura" : " · Equipo");
+            pill.innerHTML = icon(canEdit() ? "unlock" : "lock", 13, 2.4) + esc(currentProfile.name) + (isAdmin() ? " · Admin total" : isDirector() ? " · Director · Solo lectura" : isLiderTH() ? " · Líder de Talento Humano · Solo lectura" : " · Equipo");
           } else {
             pill.classList.remove("editing");
             pill.innerHTML = icon("lock", 13, 2.4) + "Sin sesión";
@@ -4102,7 +4114,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
         updateLockUI();
         initBoardData();
         render();
-        toast("Hola, " + profile.name.split(" ")[0] + (isAdmin() ? " · acceso total" : isDirector() ? " · Director · Solo lectura" : " · ves solo tu planificación"));
+        toast("Hola, " + profile.name.split(" ")[0] + (isAdmin() ? " · acceso total" : isDirector() ? " · Director · Solo lectura" : isLiderTH() ? " · Líder de Talento Humano · Solo lectura" : " · ves solo tu planificación"));
         postLoginAccessCheck();
         seedGhostIfAdmin();
         loadBaseTempPass();
@@ -4394,7 +4406,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
          acceso — ver notifMaybeShowPrompt. Sin clave VAPID queda
          inerte y no pide nada. */
       function notifOnLogin(){
-        if (isDirector()) return; /* sin aviso push ni token */
+        if (isSoloLectura()) return; /* sin aviso push ni token */
         notifCaptureHandoff();
         notifApplyPending();
         if (!FCM_VAPID_KEY) return;
@@ -4430,7 +4442,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
          que el estado de Mi perfil. En la vista previa «Ver como»
          no sale: no es la sesión propia de quien mira. */
       function notifMaybeShowPrompt(){
-        if (isDirector()) return;
+        if (isSoloLectura()) return;
         if (!window.__syncGateReleased) return;
         if (!currentProfile || !currentUser) return;
         try { if (typeof pvActive !== "undefined" && pvActive) return; } catch(e) {}
@@ -5672,7 +5684,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
         return true;
       }
       function writeError(err){
-        if (err && err.__pv) { toast(isDirector() ? "Cuenta de solo lectura: no se guardó ningún cambio." : "Vista previa de solo lectura: no se guardó ningún cambio.", true); return; }
+        if (err && err.__pv) { toast(isSoloLectura() ? "Cuenta de solo lectura: no se guardó ningún cambio." : "Vista previa de solo lectura: no se guardó ningún cambio.", true); return; }
         console.error(err);
         toast("No se pudo guardar en Firestore. Revisa la conexión y las reglas de la base de datos.", true);
       }
@@ -5908,7 +5920,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
              usuarios con acceso; escritura solo del documento del
              propio uid). Si la lectura falla, la web sigue funcionando
              igual, simplemente sin perfiles. */
-          if (!isDirector()) boardUnsubs.push(db.collection("perfiles").onSnapshot(function(snap){
+          if (!isSoloLectura()) boardUnsubs.push(db.collection("perfiles").onSnapshot(function(snap){
             var pmap = {};
             snap.forEach(function(d){ pmap[d.id] = d.data(); });
             /* Se conserva en memoria el perfil propio ya confirmado:
@@ -5927,7 +5939,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
              colección completa falla o se demora, la foto y los
              datos propios igual llegan y se muestran en Mi perfil,
              en el menú y en el cajón. */
-          if (currentUser && !isDirector()) {
+          if (currentUser && !isSoloLectura()) {
             boardUnsubs.push(db.collection("perfiles").doc(currentUser.uid).onSnapshot(function(docSnap){
               if (!docSnap.exists) return;
               perfiles[currentUser.uid] = docSnap.data() || {};
@@ -6096,7 +6108,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
       }
       function isOwnActivity(a){ return !!a && currentProfile && String(a.member_id) === String(myMemberOrden()); }
       function handleSetStatus(actId, status){
-        if (isDirector()) { toast("Cuenta de solo lectura: no se guardó ningún cambio.", true); return; }
+        if (isSoloLectura()) { toast("Cuenta de solo lectura: no se guardó ningún cambio.", true); return; }
         if (isAdmin()) { fsSetStatus(actId, status); return; }
         var a = activityById(actId);
         if (a) teamSetStatus(a, status);
@@ -6541,7 +6553,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
          solo marca Completado / No Completado cuando la ventana abrió
          y con el motivo obligatorio para No Completado. */
       function activityControlsHTML(a){
-        if (isDirector()) return '<div class="team-mark"><span class="status-pill ' + (isNoCompletado(a) ? "nocompletado" : a.status === "completada" ? "done" : a.status === "en_curso" ? "curso" : "") + '">' + (STATUS_LABEL[a.status] || a.status) + "</span></div>";
+        if (isSoloLectura()) return '<div class="team-mark"><span class="status-pill ' + (isNoCompletado(a) ? "nocompletado" : a.status === "completada" ? "done" : a.status === "en_curso" ? "curso" : "") + '">' + (STATUS_LABEL[a.status] || a.status) + "</span></div>";
         var done = a.status === "completada";
         var noComp = isNoCompletado(a);
         var h = "";
@@ -7009,7 +7021,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
             ? "Quedan " + aviso.length + (aviso.length === 1 ? " actividad de hoy" : " actividades de hoy") + " sin marcar como Completada o No Completado."
             : "Tienes " + aviso.length + (aviso.length === 1 ? " actividad" : " actividades") + " sin marcar. En cada tarjeta elige <strong>Completado</strong> o <strong>No Completado</strong>.") + '</p></div><span class="rb-count">' + aviso.length + " sin marcar</span></div>";
         }
-        h += '<div class="quick-row">' + (isDirector() ? '<button type="button" class="quick red" data-goto="reporte" data-repo="1">' + icon("box", 20, 2) + '<span>Repositorio de novedades<small>Reportes del equipo</small></span></button>' : '<button type="button" class="quick red" data-goto="reporte">' + icon("report", 20, 2) + '<span>Reportar novedad<small>Formulario corto con foto</small></span></button>') + '<button type="button" class="quick q-sky" data-goto="semana">' + icon("calendar", 20, 2) + '<span>' + (canSeeAll() ? "Ver la semana" : "Ver mi semana") + "</span></button>"
+        h += '<div class="quick-row">' + (isDirector() ? '<button type="button" class="quick red" data-goto="reporte" data-repo="1">' + icon("box", 20, 2) + '<span>Repositorio de novedades<small>Reportes del equipo</small></span></button>' : isLiderTH() ? '<button type="button" class="quick red" data-goto="reporte">' + icon("report", 20, 2) + '<span>Reporte de novedades<small>Reportes del equipo</small></span></button>' : '<button type="button" class="quick red" data-goto="reporte">' + icon("report", 20, 2) + '<span>Reportar novedad<small>Formulario corto con foto</small></span></button>') + '<button type="button" class="quick q-sky" data-goto="semana">' + icon("calendar", 20, 2) + '<span>' + (canSeeAll() ? "Ver la semana" : "Ver mi semana") + "</span></button>"
           + '<button type="button" class="quick q-mint" data-goto="contactos">' + icon("phone", 20, 2) + '<span>Contactos<small>Oficina y locales</small></span></button><button type="button" class="quick q-lav" data-goto="gastos">' + icon("wallet", 20, 2) + '<span>Gastos<small>' + (canSeeAll() ? "Movilidad del equipo" : "Mi movilidad") + "</small></span></button></div>";
         /* Inicio recortado (pedido de Anthony): la pantalla principal
            termina en los cuatro accesos rápidos. Las actividades de
@@ -7109,14 +7121,16 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
       }
       function renderPerfil(main){
         if (!currentProfile) { main.innerHTML = ""; return; }
-        if (isDirector()) {
+        if (isDirector() || isLiderTH()) {
           main.innerHTML = '<section aria-label="Mi perfil"><h3 class="app-sec-title">Perfil y cuenta</h3>'
             + '<div class="profile-head">' + avatar({ name: currentProfile.name, color: "#0A0A0A" }, 76)
-            + '<p class="pname">' + nombreGrupos(currentProfile.name, false) + '</p><p class="prole">Director · Solo lectura</p>'
+            + '<p class="pname">' + nombreGrupos(currentProfile.name, false) + '</p><p class="prole">' + (isLiderTH() ? "Líder de Talento Humano · Solo lectura" : "Director · Solo lectura") + '</p>'
             + '<div class="pmeta"><p><strong>Correo:</strong> ' + esc(currentProfile.email) + "</p></div></div>"
             + '<div class="menu-group"><button type="button" class="menu-row" data-goto="descargar"><span class="ic lav">' + icon("download", 19, 2) + '</span><span class="mt"><span class="tt">Instalar o descargar la app</span><span class="ds">Acceso desde la pantalla de inicio</span></span></button>'
+            + (isLiderTH() ? '<button type="button" class="menu-row" data-goto="manual"><span class="ic blue">' + icon("manual", 19, 2) + '</span><span class="mt"><span class="tt">Manual de mi rol</span><span class="ds">Pasos de tu trabajo dentro de la app</span></span></button><button type="button" class="menu-row" id="perfilPass"><span class="ic mint">' + icon("key", 19, 2) + '</span><span class="mt"><span class="tt">Cambiar contraseña</span><span class="ds">Actualiza la contraseña de tu cuenta</span></span></button>' : "")
             + '<button type="button" class="menu-row" id="perfilLogout"><span class="ic red">' + icon("logout", 19, 2) + '</span><span class="mt"><span class="tt" style="color:var(--accent-ink)">Cerrar sesión</span><span class="ds">Salir de tu cuenta en este dispositivo</span></span></button></div></section>';
           bindGoto(main);
+          var ppBtn = $("perfilPass"); if (ppBtn) ppBtn.addEventListener("click", function(){ openChangePasswordModal(); });
           $("perfilLogout").addEventListener("click", function(){ signOutSession(false); });
           return;
         }
@@ -7190,7 +7204,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
             + (rec.total ? '<span class="wa-love">' + icon("heart", 13, 2.2) + rec.total + "</span>" : "")
             + '<span class="wa-chev">' + icon("chevR", 17, 2.2) + "</span></button>";
         });
-        h += '</div>' + (isDirector() ? "" : '<p class="app-note">Toca a una persona para ver su perfil y dejarle un mensaje de ánimo.</p>') + '</section>';
+        h += '</div>' + (isSoloLectura() ? "" : '<p class="app-note">Toca a una persona para ver su perfil y dejarle un mensaje de ánimo.</p>') + '</section>';
         main.innerHTML = h;
         Array.prototype.forEach.call(main.querySelectorAll("[data-perfil-orden]"), function(btn){
           btn.addEventListener("click", function(){
@@ -7321,7 +7335,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
                  y en días futuros no hay botones: el estado se ve
                  Pendiente / En curso. */
               h += '<span class="status-pill '+(noComp ? "nocompletado" : pillCls)+'" aria-label="Estado de '+esc(a.title)+": "+STATUS_LABEL[a.status]+'">'+(noComp ? STATUS_LABEL.no_completado : STATUS_LABEL[a.status])+"</span>";
-              if (!isDirector() && actWeekOpen(a) && actDayPassed(a)) {
+              if (!isSoloLectura() && actWeekOpen(a) && actDayPassed(a)) {
                 h += '<button type="button" class="mark-btn ok sm'+(done?" on":"")+'" data-act-id="'+esc(a.id)+'" data-act-status="completada" aria-pressed="'+done+'" aria-label="Marcar '+esc(a.title)+' como Completado">'+icon("check",12,3)+'Completado</button>';
                 h += '<button type="button" class="mark-btn no sm'+(noComp?" on":"")+'" data-act-nocomp="'+esc(a.id)+'" aria-pressed="'+noComp+'" aria-label="Marcar '+esc(a.title)+' como No Completado">'+icon("x",12,3)+'No Completado</button>';
               }
@@ -7720,7 +7734,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
          mensajes de ánimo recibidos y el selector para dejarle uno. */
       function openPerfilView(m){
         if (!m) return;
-        if (isDirector()) { openModal("Perfil", '<div class="pv-head">' + avatar(m, 76) + "<div><h4>" + esc(m.name) + "</h4><p>" + esc(m.role || "Equipo de Formación") + "</p></div></div>"); return; }
+        if (isSoloLectura()) { openModal("Perfil", '<div class="pv-head">' + avatar(m, 76) + "<div><h4>" + esc(m.name) + "</h4><p>" + esc(m.role || "Equipo de Formación") + "</p></div></div>"); return; }
         var pf = perfilDeMember(m) || {};
         var uid = uidDeMember(m);
         var isMe = !!uid && !!currentUser && uid === currentUser.uid;
@@ -7882,8 +7896,8 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
       /* ---------- Equipo web: tarjeta limpia (foto + nombre + rol);
          al tocarla se abre el perfil personal de la persona ---------- */
       function renderEquipoWeb(main){
-        var h = '<section aria-label="Equipo"><div class="sec-head"><h2>' + secBadge("users") + 'Equipo de Formación</h2>' + (isDirector() ? "" : '<button type="button" class="btn-red pf-open" id="btnMiPerfil">' + icon("pencil", 14, 2.4) + ' Editar mi perfil</button>') + '</div>';
-        h += '<p class="team-sub">Todas las personas del equipo de Formación y Desarrollo.' + (isDirector() ? "" : " Toca una tarjeta para ver su perfil y dejarle un mensaje de ánimo.") + '</p><div class="grid-3">';
+        var h = '<section aria-label="Equipo"><div class="sec-head"><h2>' + secBadge("users") + 'Equipo de Formación</h2>' + (isSoloLectura() ? "" : '<button type="button" class="btn-red pf-open" id="btnMiPerfil">' + icon("pencil", 14, 2.4) + ' Editar mi perfil</button>') + '</div>';
+        h += '<p class="team-sub">Todas las personas del equipo de Formación y Desarrollo.' + (isSoloLectura() ? "" : " Toca una tarjeta para ver su perfil y dejarle un mensaje de ánimo.") + '</p><div class="grid-3">';
         state.members.forEach(function(m){
           var rec = reaccionesRecibidas(uidDeMember(m));
           h += '<button type="button" class="card team-card team-card-btn" style="--team-color:' + m.color + '" data-perfil-orden="' + m.orden + '" aria-label="Ver el perfil de ' + esc(m.name) + '"><span class="team-top"><span class="team-who">' + perfilAvatarHTML(m, 52) + "<span><h3>" + esc(m.name) + "</h3><p>" + esc(m.role || "Equipo de Formación") + "</p></span></span></span>"
@@ -8878,8 +8892,53 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
         groups.push({ label: "App", items: appItems });
         return groups;
       }
+      function liderNavGroups(app){
+        /* Líder de Talento Humano (alta real 2026-12-27): los mismos
+           frentes que ve un administrador, en solo lectura y SIN el
+           grupo Administración ni «Ver como». Sin «Mi planificación»
+           (no tiene planificación propia). «Reporte» lo ve COMPLETO
+           en solo lectura —el historial de todo el equipo (con los
+           reportes de los formadores de campo) y el Repositorio con
+           sus filtros—: no registra novedades, no cambia estados ni
+           borra reportes. Frente al Director suma Mensajes, Feedback
+           y, dentro de Seguimiento, Avisos y Cierre de proceso. El
+           Manual de su rol se abre desde Mi perfil, como en todos
+           los roles desde la v46 (sin grupo Manual en el menú). */
+        var appItems = [{ id: "perfil", label: "Mi perfil", ic: "user" }];
+        if (!(window.__appInstalledNow && window.__appInstalledNow())) appItems.push({ id: "descargar", label: "Descargar la app", ic: "download" });
+        appItems.push({ id: "feedback", label: "Feedback", ic: "chat" });
+        var groups = [
+          { label: "Operación", items: [
+            { id: "hoy", label: app ? "Inicio" : "Hoy", ic: app ? "home" : "sun" },
+            { id: "semana", label: app ? "Planificación" : "Semana", ic: "calendar" },
+            { id: "agenda", label: "Agenda", ic: "agenda" },
+            { id: "objetivos", label: "Objetivos", ic: "target" },
+            { id: "reporte", label: "Reporte", ic: "report" }
+          ] }
+        ];
+        var segItems = segNavItems();
+        if (segItems.length) groups.push({ label: segRole() ? "Seguimiento" : "Avisos", items: segItems });
+        groups.push({ label: "Control", items: [
+          { id: "panel", label: "Panel de la oficina", ic: "chart" },
+          { id: "segresultados", label: "Resultados", ic: "target" }
+        ]});
+        groups.push({ label: "Recursos", items: [
+          { id: "temas", label: "Comunicados", ic: "bell" },
+          { id: "mensajes", label: "Mensajes", ic: "chat" },
+          { id: "guia", label: app ? "Guía para el Formador" : "Guía", ic: "book" },
+          { id: "contactos", label: "Contactos", ic: "phone" },
+          { id: "organigrama", label: "Organigrama Operaciones", ic: "layers" },
+          { id: "orgformacion", label: "Organigrama Formación", ic: "grid" },
+          { id: "equipo", label: "Equipo", ic: "users" },
+          { id: "repositorio", label: "Repositorio de novedades", ic: "box" }
+        ]});
+        groups.push({ label: "Finanzas", items: [{ id: "gastos", label: "Gastos", ic: "wallet" }] });
+        groups.push({ label: "App", items: appItems });
+        return groups;
+      }
       function webNavGroups(){
         if (isDirector()) return directorNavGroups(false);
+        if (isLiderTH()) return liderNavGroups(false);
         /* «Operación»: el flujo operativo diario — Hoy, Semana,
            Mi planificación —SOLO administradores—, Agenda,
            Objetivos y Reporte, en ese orden. */
@@ -9019,7 +9078,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
         if (currentProfile) {
           var meM = memberByOrden(myMemberOrden());
           var av = meM ? perfilAvatarHTML(meM, 38) : avatar({ name: myCanonicalName(), color: "#0A0A0A" }, 38);
-          var roleTxt = isAdmin() ? "Administrador" : isDirector() ? "Director · Solo lectura" : "Equipo de Formación";
+          var roleTxt = isAdmin() ? "Administrador" : isDirector() ? "Director · Solo lectura" : isLiderTH() ? "Líder de Talento Humano · Solo lectura" : "Equipo de Formación";
           if (!isAdmin() && !isDirector() && meM) { var roleD2 = rolConDistrito(meM.role || "Formador en campo"); if (roleD2 !== (meM.role || "Formador en campo")) roleTxt = roleD2; }
           var myFull = meM ? meM.name : myCanonicalName();
           if (su) su.innerHTML = '<button type="button" class="wside-user-main" id="wMiPerfil" title="' + (isDirector() ? "Mi perfil" : "Editar mi perfil") + '">' + av + '<span class="wside-user-txt"><strong>' + nombreGrupos(myFull, false) + "</strong><span>" + roleTxt + '</span></span></button><div class="wside-user-btns">' + (isDirector() ? "" : '<button type="button" class="wside-btn" id="wPassBtn">Cambiar contraseña</button>') + '<button type="button" class="wside-btn logout" id="wLogoutBtn">Cerrar sesión</button></div>';
@@ -9030,7 +9089,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
             + ((window.__appInstalledNow && window.__appInstalledNow()) ? "" : '<button type="button" id="wMenuDescargar">' + icon("download", 16, 2.2) + "Descargar la app</button>")
             + '<button type="button" class="wuser-logout" id="wMenuLogout">' + icon("logout", 16, 2.2) + "Cerrar sesión</button>"
             + "</div></div>";
-          var mp = $("wMiPerfil"); if (mp) mp.addEventListener("click", function(){ if (isDirector()) { view = "perfil"; window.scrollTo(0, 0); render(); } else openPerfilModal(); });
+          var mp = $("wMiPerfil"); if (mp) mp.addEventListener("click", function(){ if (isSoloLectura()) { view = "perfil"; window.scrollTo(0, 0); render(); } else openPerfilModal(); });
           var pb = $("wPassBtn"); if (pb) pb.addEventListener("click", function(){ openChangePasswordModal(); });
           var lb = $("wLogoutBtn"); if (lb) lb.addEventListener("click", function(){ signOutSession(false); });
           /* Menú de la cuenta en la barra superior: es la vía que
@@ -9081,7 +9140,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
             });
           }
         }
-        var nuevoBtn = $("wNuevoBtn"); if (nuevoBtn) { if (isDirector()) nuevoBtn.style.setProperty("display", "none", "important"); else nuevoBtn.style.removeProperty("display"); }
+        var nuevoBtn = $("wNuevoBtn"); if (nuevoBtn) { if (isSoloLectura()) nuevoBtn.style.setProperty("display", "none", "important"); else nuevoBtn.style.removeProperty("display"); }
         var menu = $("wNuevoMenu");
         if (menu) {
           menu.innerHTML = (isAdmin() ? '<button type="button" data-wnuevo="actividad">Nueva actividad</button><button type="button" data-wnuevo="tema">Nuevo comunicado</button>' : "") + '<button type="button" data-wnuevo="reporte">Nuevo reporte de novedad</button>';
@@ -9414,7 +9473,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
       function repoFilteredReports(){ return state.reportsResumen.filter(repoMatchesFilters); }
       function repoReporterNames(){
         var seen = {}, names = [];
-        PROFILES.forEach(function(p){ if (p.role !== "director" && !seen[p.name]) { seen[p.name] = true; names.push(p.name); } });
+        PROFILES.forEach(function(p){ if (p.role !== "director" && p.role !== "lider" && !seen[p.name]) { seen[p.name] = true; names.push(p.name); } });
         state.reportsResumen.forEach(function(r){ var n = r.reporter_nombre || ""; if (n && !seen[n]) { seen[n] = true; names.push(n); } });
         return names;
       }
@@ -9561,6 +9620,34 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
             bindReportForm(main);
             return;
           }
+        }
+        if (isLiderTH()) {
+          /* Líder de Talento Humano: la vista Reporte COMPLETA en
+             solo lectura (ajuste 2026-12-25, pregunta de Anthony).
+             Sin el formulario de registro —ella no crea reportes—
+             pero con el historial de TODOS los reportes del equipo,
+             incluidos los de los formadores de campo, y el detalle
+             completo de cualquiera (handleReportOpen ya la deja
+             abrirlos por canSeeAll). El Repositorio con sus filtros
+             sigue accesible desde Recursos. Crear, cambiar estados
+             y borrar ni se pintan para ella, y guardEdit bloquea
+             cualquier escritura que se intentara por otra vía. */
+          h += '<p style="margin:-.5rem 0 1.25rem;font-size:13.5px;font-weight:600;line-height:1.55;color:var(--dim)">Todos los reportes que registra el equipo, incluidos los de los formadores de campo. Toca uno para ver su detalle completo; tu cuenta es de solo lectura.</p>';
+          if (!state.reportsResumen.length) {
+            h += emptyHTML("report", "Todavía no hay reportes", "Cuando alguien registre una novedad, aparecerá aquí.", true);
+          } else {
+            var lAbiertos = state.reportsResumen.filter(function(r){ return (r.estado || "Recibido") !== "Cerrado"; }).length;
+            h += '<div class="rep-strip"><span class="rs-t">Historial</span><span><strong>' + state.reportsResumen.length + "</strong>" + (state.reportsResumen.length === 1 ? "reporte" : "reportes") + '</span><span><strong>' + lAbiertos + '</strong>abiertos</span><span><strong>' + (state.reportsResumen.length - lAbiertos) + '</strong>concluidos</span></div><div class="rep-list">';
+            state.reportsResumen.forEach(function(r){
+              var lugarL = r.modo === "libre" ? (r.local_libre || "Local no planificado") : (r.actividad_titulo || "Actividad de la semana");
+              h += '<button type="button" class="hist-item" data-report-open="' + esc(r.id) + '"><span class="agenda-ico' + (r.gravedad === "Alta" ? " curso" : "") + '">' + icon("report", 17) + '</span><span class="hist-main"><span class="hist-title" style="display:block">' + esc(lugarL) + '</span><p class="hist-brief">' + esc(r.resumen_breve || "") + '</p><span class="hist-meta">' + gravedadPillHTML(r.gravedad) + estadoPillHTML(r.estado) + '<span class="pill pill-meta">' + icon("users", 11) + esc(r.reporter_nombre || "") + '</span><span class="pill pill-meta">' + icon("calendar", 11) + esc(r.fecha || "") + "</span>" + (r.foto_count ? '<span class="pill pill-meta">' + icon("camera", 11) + r.foto_count + (r.foto_count === 1 ? " foto" : " fotos") + "</span>" : "") + "</span></span></button>";
+            });
+            h += "</div>";
+          }
+          h += "</section>";
+          main.innerHTML = h;
+          bindReportForm(main);
+          return;
         }
         h += '<p style="margin:-.5rem 0 1.25rem;font-size:13.5px;font-weight:600;line-height:1.55;color:var(--dim)">Registra una novedad de una actividad de esta semana o de un local no planificado.</p>';
         h += '<form class="rep-form" id="reportForm"><div class="form">';
@@ -9822,7 +9909,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
           if (isAdmin()) {
             body += '<form class="form" id="repEstadoForm" style="margin-top:1rem"><div><label class="flabel" for="repEstado">Cambiar estado</label><select class="input" id="repEstado">' + [["Recibido", "Pendiente"], ["En revisión", "En revisión"], ["Cerrado", "Concluido"]].map(function(par){ return '<option value="' + par[0] + '"' + ((resumen.estado || "Recibido") === par[0] ? " selected" : "") + ">" + par[1] + "</option>"; }).join("") + '</select></div><div class="form-actions"><button type="submit" class="btn-save" id="repEstadoBtn">Guardar estado</button></div></form>';
             body += '<p class="form-note" style="margin-top:1rem">Si este reporte está mal o sobra, puedes borrarlo: se elimina con su detalle y sus fotos, y desaparece del historial para todos.</p>' + deleteBlockHTML().replace("Eliminar", "Borrar reporte").replace("Sí, eliminar", "Sí, borrar");
-          } else if (!isDirector()) {
+          } else if (!isSoloLectura()) {
             body += '<p class="form-note" style="margin-top:1rem">Es tu reporte: puedes verlo completo con sus fotos, pero no editarlo ni cambiar su estado.</p>';
           }
           openModal("Detalle del reporte", body);
@@ -10510,6 +10597,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
         if (!currentProfile) return null;
         if (isAdmin()) return "admin";
         if (isDirector()) return "director";
+        if (isLiderTH()) return "lider";
         if (segControlCats()) return "control";
         if (segMyPuesto()) return "formador";
         var m = memberByOrden(myMemberOrden());
@@ -10518,7 +10606,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
       }
       function segCats(){
         var r = segRole();
-        if (r === "admin" || r === "director") return ["operativo", "lider", "zonal"];
+        if (r === "admin" || r === "director" || r === "lider") return ["operativo", "lider", "zonal"];
         if (r === "control") return segControlCats() || [];
         if (r === "formador") {
           var p = segMyPuesto();
@@ -10530,7 +10618,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
         return [];
       }
       function segHasMicro(){ return segRole() === "formador" || segIsJesus(); }
-      function segHasMacro(){ var r = segRole(); return r === "admin" || r === "control" || r === "director"; }
+      function segHasMacro(){ var r = segRole(); return r === "admin" || r === "control" || r === "director" || r === "lider"; }
       function segEsValco(){ var pu = segMyPuesto(); return !!pu && pu.tipo === "registro"; }
       function segCatsPuesto(puesto){
         if (!puesto) return ["operativo"];
@@ -11023,6 +11111,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
           out.push({ uid: uid, nombre: nombre || "", rol: rol || "", distrito: Number(distrito) || 0, clase: clase });
         }
         PROFILES.forEach(function(x){ if (x.role === "admin") add(x.uid, x.name, "Administración", 0, "admin"); });
+        PROFILES.forEach(function(x){ if (x.role === "lider") add(x.uid, x.name, "Líder de Talento Humano", 0, "lider_th"); });
         if (isAdmin() && currentUser) add(currentUser.uid, currentProfile.name, "Administración", 0, "admin");
         var jx = PROFILES_BY_UID[SEG_JELEXI_UID], jm = PROFILES_BY_UID[SEG_JESUS_UID];
         add(SEG_JELEXI_UID, jx && jx.name, "Regional de Trabajadores Operativos", 0, "regional_operativo");
@@ -11132,7 +11221,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
          campo «validacion» en la evaluación = pendiente de validar:
          las evaluaciones ya registradas cuentan como pendientes sin
          tocar ningún dato existente. */
-      function segValVisible(){ var r = segRole(); return r === "control" || r === "admin" || r === "director"; }
+      function segValVisible(){ var r = segRole(); return r === "control" || r === "admin" || r === "director" || r === "lider"; }
       function segValCanAct(){ return segRole() === "control"; }
       function segValItems(){
         var cats = segCats(), out = [];
@@ -11213,6 +11302,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
       function manualRoleInfo(){
         if (!currentProfile) return { key: "general", label: "Equipo de Formación" };
         if (isAdmin()) return { key: "admin", label: "Administrador" };
+        if (isLiderTH()) return { key: "lider", label: "Líder de Talento Humano" };
         if (segIsJesus()) return { key: "jesus", label: "Regional + formador de Líderes y Zonales" };
         var r = segRole();
         if (r === "control") {
@@ -11354,6 +11444,23 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
           ]},
           MAN_CAP_MENSAJES
         ];
+        if (key === "lider") return [
+          { t: "Tu vista: todos los frentes, en solo lectura", ic: "eye", pasos: [
+            "Ves la oficina <strong>como la ve administración</strong> — Operación, Seguimiento completo, Recursos, Finanzas y el Panel — pero <strong>sin editar</strong>: tu cuenta es de consulta y supervisión.",
+            "No tienes <strong>planificación propia</strong>: en Planificación y Agenda ves la del <strong>equipo completo</strong>, no una semana personal.",
+            "El grupo <strong>Administración</strong> y la gestión de usuarios y de datos no forman parte de tu vista: eso lo opera administración."
+          ]},
+          { t: "Seguimiento: supervisar el avance", ic: "chart", pasos: [
+            "En el <strong>Panel</strong> y en <strong>Personas</strong> sigues la ruta de 90 días de <strong>todas las categorías y distritos</strong>: compuertas, notas y resultados por local y por formador.",
+            "En <strong>Validación</strong> ves la cola y el historial — qué está pendiente, validado o devuelto —; <strong>validar o devolver</strong> es tarea del regional de cada categoría, y <strong>registrar las notas</strong>, de los formadores en su Registro rápido.",
+            "En <strong>Controles</strong>, <strong>Formadores</strong> y <strong>Cierre de proceso</strong> consultas el estado sin intervenir: el historial nunca se borra, porque alimenta Resultados."
+          ]},
+          { t: "Gastos y reportes del equipo", ic: "wallet", pasos: [
+            "En <strong>Gastos</strong> ves la movilidad de <strong>todo el equipo</strong>, con sus totales y lo pendiente por pagar; registrar, editar y liquidar gastos corresponde a cada persona y a administración.",
+            "En <strong>Reporte</strong> ves el historial completo de los reportes del equipo —incluidos los de los <strong>formadores de campo</strong>— y en el <strong>Repositorio de novedades</strong> los consultas con filtros por día, formador, tipo y gravedad. Registrar reportes es tarea de quien los vive en tienda; cambiar el estado de un reporte lo hace administración."
+          ]},
+          MAN_CAP_MENSAJES
+        ];
         /* Capítulo general de la oficina: Reclutamiento y
            Selección, Trabajo Social y miembro general. */
         return [
@@ -11414,7 +11521,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
         return !!currentProfile && currentProfile.uid === PV_OWNER_UID;
       }
       function pvGuardWrite(){
-        if (isDirector()) { toast("Cuenta de solo lectura: no se guardó ningún cambio.", true); return true; }
+        if (isSoloLectura()) { toast("Cuenta de solo lectura: no se guardó ningún cambio.", true); return true; }
         if (!pvActive) return false;
         toast("Vista previa de solo lectura: no se guardó ningún cambio.", true);
         return true;
@@ -11434,7 +11541,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
             if (!obj || typeof obj[name] !== "function" || obj[name].__pvWrapped) return;
             var orig = obj[name];
             var wrapped = function(){
-              if (pvActive || isDirector()) { pvGuardWrite(); return Promise.reject(pvError()); }
+              if (pvActive || isSoloLectura()) { pvGuardWrite(); return Promise.reject(pvError()); }
               return orig.apply(this, arguments);
             };
             wrapped.__pvWrapped = true;
@@ -11443,7 +11550,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
           function wrapChain(obj, name){
             if (!obj || typeof obj[name] !== "function" || obj[name].__pvWrapped) return;
             var orig = obj[name];
-            var wrapped = function(){ if (pvActive || isDirector()) return this; return orig.apply(this, arguments); };
+            var wrapped = function(){ if (pvActive || isSoloLectura()) return this; return orig.apply(this, arguments); };
             wrapped.__pvWrapped = true;
             obj[name] = wrapped;
           }
@@ -11461,7 +11568,8 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
         { key: "regional", titulo: "Regional de Trabajadores Operativos", desc: "El Panel regional, sus Avisos, la Validación de las evaluaciones de su región, Controles, Formadores y las Personas de Trabajadores Operativos.", who: "La vista de Jelexi Merchán en Seguimiento." },
         { key: "jesus", titulo: "Regional + formador de Líderes y Zonales", desc: "La vista combinada: control regional de Líderes y Zonales con su Validación y, a la vez, Mi control, Personas y Registro rápido como formador de esas categorías.", who: "La vista de Jesús Menoscal." },
         { key: "reclutamiento", titulo: "Reclutamiento y Selección", desc: "El tablero del equipo sin la Guía para el Formador, sin Seguimiento y sin Administración.", who: "La vista de Ivanny Cevallos, Jennifer Bajana y Daniela Ponce." },
-        { key: "general", titulo: "Miembro general del equipo", desc: "La vista de un integrante sin roles especiales: su planificación, la Guía y los recursos del equipo.", who: "Lo que ve cualquier miembro del equipo sin asignaciones de Seguimiento." }
+        { key: "general", titulo: "Miembro general del equipo", desc: "La vista de un integrante sin roles especiales: su planificación, la Guía y los recursos del equipo.", who: "Lo que ve cualquier miembro del equipo sin asignaciones de Seguimiento." },
+        { key: "liderth", titulo: "Líder de Talento Humano", desc: "Todos los frentes de la oficina en solo lectura: Operación, Seguimiento completo, Recursos, Gastos completos y el Panel de la oficina, sin Administración ni acciones de administrador.", who: "La vista de la jefatura del área (Patricia Veronica Sanchez Moran)." }
       ];
       function pvProfileByUid(uid){
         var p = PROFILES_BY_UID[uid];
@@ -11487,6 +11595,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
         if (key === "regional") { var jx = pvProfileByUid(SEG_JELEXI_UID); return jx ? { profile: jx, label: "Regional de Trabajadores Operativos" } : null; }
         if (key === "jesus") { var jm = pvProfileByUid(SEG_JESUS_UID); return jm ? { profile: jm, label: "Regional + formador de Líderes y Zonales" } : null; }
         if (key === "reclutamiento") { var iv = pvProfileByUid("6eZCMC4bnhUySeZGLfAE5eGdRwl2"); return iv ? { profile: iv, label: "Reclutamiento y Selección" } : null; }
+        if (key === "liderth") { var pt = pvProfileByUid("VWuTUj0avKRt6wKRysxRFHBXUze2"); return pt ? { profile: pt, label: "Líder de Talento Humano" } : null; }
         if (key === "general") {
           var excluidos = [SEG_JELEXI_UID, SEG_JESUS_UID, "sIoSfhxRhUYakOD98bvzwtJjqnI2", "4qhocW1IlvhfqM9gDf28qD4kmjk1", "6eZCMC4bnhUySeZGLfAE5eGdRwl2", "7jXV5g5eCphMzPSGBws8ct4i6ez1", "TcxYh5qYzJMuz9UamIpBomNsab42"];
           var pick = null;
@@ -11511,7 +11620,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
         pvSaved = { user: currentUser, profile: currentProfile };
         pvActive = { key: key, label: t.label };
         currentUser = { uid: t.profile.uid, email: t.profile.email, __pv: true };
-        currentProfile = { uid: t.profile.uid, email: t.profile.email, name: t.profile.name, role: "equipo" };
+        currentProfile = { uid: t.profile.uid, email: t.profile.email, name: t.profile.name, role: (PROFILES_BY_UID[t.profile.uid] || {}).role || "equipo" };
         memberFilter = null;
         semanaScope = "equipo";
         weekOffset = 0;
@@ -12303,7 +12412,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
         if (!seg.loaded) { segCargando(main, modo === "micro" ? "Mi control" : "Panel", "chart"); return; }
         var gente = segActivas().filter(function(p){ return segMotivoMatch(p) && segDiaMatch(p); });
         var alertas = segAlertas(gente);
-        var clicable = segRole() === "control" || isDirector() || modo === "micro";
+        var clicable = segRole() === "control" || isSoloLectura() || modo === "micro";
         var h = "";
         if (modo === "micro") {
           h += segHead("Mi control", "checkCircle", segIsJesus()
@@ -12824,7 +12933,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
             + (c.refuerzo ? '<span class="b-obs"><b>Refuerzo</b>' + esc(c.refuerzo) + "</span>" : "")
             + (c.resolucion ? '<span class="b-obs"><b>Resolución</b>' + esc(c.resolucion) + "</span>" : "")
             + '<span class="sgx-sub">' + esc(segLocalEtiqueta(segLocalDe(p))) + (segDistritoDe(p) ? " · Distrito&nbsp;" + segDistritoDe(p) : "") + " · " + fmtShort(c.fecha) + '</span><span class="b-author">Registrado por <b>' + esc(c.autor_nombre || "") + "</b></span></span>";
-          if (c.estado !== "resuelta" && !isDirector()) {
+          if (c.estado !== "resuelta" && !isSoloLectura()) {
             h += '<span style="display:flex;flex-direction:column;gap:.35rem">'
               + (c.estado === "abierta" ? '<button type="button" class="chip" data-seg-ctrl-seg="' + esc(c.id) + '">Pasar a En seguimiento</button>' : "")
               + '<button type="button" class="chip" data-seg-ctrl-res="' + esc(c.id) + '">Marcar resuelto</button></span>';
@@ -12861,7 +12970,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
           h += '<td data-l="Resultado final">' + (rf === "En curso" ? '<span class="sgx-pill mut">En curso</span>' : '<span class="sgx-pill ' + (rf === "Aprobado" ? "ok" : "bad") + '">' + rf + "</span>") + "</td></tr>";
         });
         h += "</tbody></table></div>"
-          + (isDirector() ? "</div>" : '<div class="sgx-form" style="margin-top:.9rem"><div><label class="flabel" for="segMinNota">Nota mínima de plataforma (sobre 100)</label><input class="input" id="segMinNota" type="number" min="0" max="100" value="' + min + '"></div><div style="display:flex;align-items:flex-end"><button type="button" class="btn-save" id="segMinSave">Guardar mínimo</button></div></div></div>');
+          + (isSoloLectura() ? "</div>" : '<div class="sgx-form" style="margin-top:.9rem"><div><label class="flabel" for="segMinNota">Nota mínima de plataforma (sobre 100)</label><input class="input" id="segMinNota" type="number" min="0" max="100" value="' + min + '"></div><div style="display:flex;align-items:flex-end"><button type="button" class="btn-save" id="segMinSave">Guardar mínimo</button></div></div></div>');
         main.innerHTML = h + "</section>";
         bindOvSelect(main, "data-seg-dtab", function(v){ segCtrlDistrito = v; render(); });
         segBindMotivoSeg(main);
@@ -13714,10 +13823,19 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
 
       function render(){
         if (view === "mas" || view === "ajustes") view = "perfil"; /* rutas viejas -> Mi perfil */
-        if (isDirector()) {
+        if (isSoloLectura()) {
           semanaScope = "equipo";
-          if (view === "reporte") reportSubTab = "repositorio";
-          if (["hoy","semana","agenda","objetivos","temas","equipo","reporte","guia","perfil","contactos","organigrama","orgformacion","gastos","descargar","panel","segpanel","segpersonas","segvalidacion","segcontroles","segformadores","segresultados"].indexOf(view) === -1) view = "hoy";
+          /* Solo el Director entra SIEMPRE al Repositorio. La Líder
+             TH conserva la pestaña que traía el acceso usado
+             (Reporte = historial completo; Repositorio = filtros),
+             igual que administración. */
+          if (view === "reporte" && isDirector()) reportSubTab = "repositorio";
+          /* La Líder de Talento Humano suma a la lista del Director
+             sus frentes propios: Avisos y Cierre de Seguimiento,
+             Mensajes, Feedback y el Manual de su rol. */
+          var vistasSL = ["hoy","semana","agenda","objetivos","temas","equipo","reporte","guia","perfil","contactos","organigrama","orgformacion","gastos","descargar","panel","segpanel","segpersonas","segvalidacion","segcontroles","segformadores","segresultados"];
+          if (isLiderTH()) vistasSL = vistasSL.concat(["segavisos","segcierre","mensajes","feedback","manual"]);
+          if (vistasSL.indexOf(view) === -1) view = "hoy";
         }
         ovRescuePhrase();
         renderHeader();
@@ -14102,6 +14220,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
       }
       function gdnDrawerItems(){
         if (isDirector()) return directorNavGroups(true);
+        if (isLiderTH()) return liderNavGroups(true);
         /* «Operación»: el flujo operativo diario — Inicio,
            Planificación, Mi planificación —SOLO administradores:
            para el equipo sería idéntica a Planificación—,
@@ -14199,7 +14318,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
       }
       /* v44: diagnóstico solo en consola (build + huella de la foto
          pintada en el cajón) y montaje del encabezado fijo. */
-      window.__OTH_BUILD__ = "v49";
+      window.__OTH_BUILD__ = "v50";
       function gdnFotoHash(s){
         var h = 0x811c9dc5;
         for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
@@ -14240,7 +14359,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
            2026-12-04): dos nombres y dos apellidos según el roster
            de la colección equipo; no se recorta a nombre + apellido. */
         var fullName = (meM && meM.name) || (typeof canonicalMemberName === "function" ? canonicalMemberName(name) : name);
-        var role = isDirector() ? "Director · Solo lectura" : (meM && meM.role ? meM.role : (isAdmin() ? "Administrador" : "Equipo de Formación"));
+        var role = isDirector() ? "Director · Solo lectura" : isLiderTH() ? "Líder de Talento Humano · Solo lectura" : (meM && meM.role ? meM.role : (isAdmin() ? "Administrador" : "Equipo de Formación"));
         var droleCls = "gdn-drole";
         if (!isDirector()) { var roleD = rolConDistrito(role); if (roleD !== role) { role = roleD; droleCls += " drole-sm"; } }
         head.innerHTML = (meM ? perfilAvatarHTML(meM, 48) : avatar({ name: name || "OV", color: "#3F3F46" }, 48))
@@ -14568,14 +14687,14 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
            miembro: solo lo suyo), después el mes y al final la
            persona. El mes manda sobre total, pendiente, tarjetas
            por persona, lista e historial de esta pantalla. */
-        var base = (admin || isDirector()) ? all.slice() : all.filter(function(g){ return g.member_id === mine; });
+        var base = (admin || isSoloLectura()) ? all.slice() : all.filter(function(g){ return g.member_id === mine; });
         var meses = gastosMeses(base);
         var mes = gastosMesResuelto(meses);
         if (state.gastosLoaded && meses.length) gastosFilterMes = mes;
         var visible = mes === "todos" ? base.slice() : base.filter(function(g){ return gastoMes(g) === mes; });
         var totalGlobal = visible.reduce(function(s, g){ return s + (Number(g.monto) || 0); }, 0);
         var list = visible;
-        if (admin && gastosFilterMember != null) list = visible.filter(function(g){ return g.member_id === gastosFilterMember; });
+        if ((admin || isLiderTH()) && gastosFilterMember != null) list = visible.filter(function(g){ return g.member_id === gastosFilterMember; });
         var totalList = list.reduce(function(s, g){ return s + (Number(g.monto) || 0); }, 0);
         var pendGlobal = visible.reduce(function(s, g){ return s + gastoPendiente(g); }, 0);
         var pendList = list.reduce(function(s, g){ return s + gastoPendiente(g); }, 0);
@@ -14594,10 +14713,10 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
           return;
         }
         var h = '<section aria-label="Gastos"><div class="sec-head"><h2>' + secBadge("wallet", true) + 'Gastos</h2>'
-          + '<button type="button" class="btn-red gs-add" id="gsAdd">' + icon("plus", 15, 2.4) + " Agregar gasto</button></div>";
+          + (isLiderTH() ? "" : '<button type="button" class="btn-red gs-add" id="gsAdd">' + icon("plus", 15, 2.4) + " Agregar gasto</button>") + "</div>";
         if (state.gastosError) h += '<div class="rules-note">Los gastos no respondieron desde la base de datos. La conexión se está reintentando sola.</div>';
         if (base.length) h += gastosMesHTML(meses, mes);
-        if (admin) {
+        if (admin || isLiderTH()) {
           h += '<div class="gs-total"><div class="gs-total-row"><span class="t">' + (gastosFilterMember != null ? "Total de la persona filtrada" : mesTxt ? "Total de " + mesTxt : "Total global del equipo") + '</span><span class="v">' + fmtMoney(gastosFilterMember != null ? totalList : totalGlobal) + '</span></div>'
             + '<div class="gs-total-sub"><span>Pendiente por pagar</span><span class="v2">' + fmtMoney(gastosFilterMember != null ? pendList : pendGlobal) + "</span></div></div>";
           if (visible.length) {
@@ -14620,7 +14739,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
             h += emptyHTML("wallet", "Sin gastos en " + mesTxt, (admin && gastosFilterMember != null) ? "La persona filtrada no tiene gastos en este mes. Elige otro mes o quita el filtro de persona." : "Elige otro mes para ver los gastos registrados.", true);
             if (admin && gastosFilterMember != null) h += '<div class="ux-actions"><button type="button" class="chip" id="gsClearPerson">Quitar filtro de persona</button></div>';
           } else {
-            h += emptyHTML("wallet", "Todavía no hay gastos", admin ? "Cuando alguien del equipo registre un taxi, un bus o una alimentación, aparecerá aquí con su monto y su total." : "Cuando registres un taxi, un bus o una alimentación, aparecerá aquí con su monto y tu total.", true);
+            h += emptyHTML("wallet", "Todavía no hay gastos", (admin || isLiderTH()) ? "Cuando alguien del equipo registre un taxi, un bus o una alimentación, aparecerá aquí con su monto y su total." : "Cuando registres un taxi, un bus o una alimentación, aparecerá aquí con su monto y tu total.", true);
           }
         } else {
           list.forEach(function(g){
@@ -14656,12 +14775,12 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
           });
           h += '</div></details>';
         }
-        h += '<button type="button" class="btn-red gs-sticky" id="gsAddBottom">' + icon("plus", 18, 2.4) + ' Agregar gasto</button></section>';
+        if (!isLiderTH()) h += '<button type="button" class="btn-red gs-sticky" id="gsAddBottom">' + icon("plus", 18, 2.4) + ' Agregar gasto</button></section>'; else h += "</section>";
         main.innerHTML = h;
         bindGastosMes(main);
         var _gcp = document.getElementById("gsClearPerson");
         if (_gcp) _gcp.addEventListener("click", function(){ gastosFilterMember = null; render(); });
-        document.getElementById("gsAdd").addEventListener("click", function(){ openGastoModal(null); });
+        var _ga = document.getElementById("gsAdd"); if (_ga) _ga.addEventListener("click", function(){ openGastoModal(null); });
         var _gb=document.getElementById("gsAddBottom"); if(_gb)_gb.addEventListener("click",function(){ openGastoModal(null); });
         var pers = main.querySelectorAll("[data-gperson]");
         for (var i = 0; i < pers.length; i++) {
