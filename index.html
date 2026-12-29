@@ -3579,7 +3579,12 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
            canonicalMemberName prueba ANTES que la del primer nombre. */
         "daniela solis": "Daniela Ariana Solis Muniz",
         "daniela ariana solis muniz": "Daniela Ariana Solis Muniz",
-        lourdes: "Lourdes Abigail Suarez Tomala"
+        lourdes: "Lourdes Abigail Suarez Tomala",
+        /* Altas v56 (2026-12-29): Talento Humano y Capacitación y
+           Desarrollo se suman al roster (órdenes 16, 17 y 18). */
+        heydi: "Heydi Rocio Escobar Salazar",
+        ashly: "Ashly Danshelly Vecilla Espinoza",
+        juan: "Juan Jose Castro Holguin"
       };
       function canonicalMemberName(raw){
         var v = String(raw || "").trim();
@@ -3986,7 +3991,13 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
       var EXTRA_PROFILES = [
         { email:"ivanny.cevallos@formacion.ec", name:"Ivanny Paola Cevallos Moina", role:"equipo" },
         { email:"jennifer.bajana@formacion.ec", name:"Jennifer Estefania Bajana Gomez", role:"equipo" },
-        { email:"daniela.ponce@formacion.ec", name:"Daniela Yarisbeth Ponce Pibaque", role:"equipo" }
+        { email:"daniela.ponce@formacion.ec", name:"Daniela Yarisbeth Ponce Pibaque", role:"equipo" },
+        /* Altas v56 (2026-12-29): mismo patrón — se reconocen por el
+           correo verificado de su sesión mientras se anota su UID en
+           PROFILES. */
+        { email:"heydi.escobar@formacion.ec", name:"Heydi Rocio Escobar Salazar", role:"equipo" },
+        { email:"ashly.vecilla@formacion.ec", name:"Ashly Danshelly Vecilla Espinoza", role:"equipo" },
+        { email:"juan.castro@formacion.ec", name:"Juan Jose Castro Holguin", role:"equipo" }
       ];
       EXTRA_PROFILES.forEach(function(p){ PROFILES_BY_EMAIL[p.email] = p; });
       var auth = null;
@@ -11931,6 +11942,9 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
         root.querySelectorAll("[data-seg-exp]").forEach(function(b){
           b.addEventListener("click", function(){ segOpenExpediente(b.getAttribute("data-seg-exp")); });
         });
+        root.querySelectorAll("[data-seg-reabrir]").forEach(function(b){
+          b.addEventListener("click", function(){ segReabrirProceso(b.getAttribute("data-seg-reabrir")); });
+        });
       }
       function segResPill(res){
         return '<span class="sgx-pill ' + (res === "Aprobado" ? "ok" : res === "En refuerzo" ? "warn" : "bad") + '">' + esc(res) + "</span>";
@@ -13266,7 +13280,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
         h += '<div class="sgx-list">';
         hist.forEach(function(p){
           h += '<div class="sgx-row"><span class="sgx-main"><span class="sgx-name" style="font-size:14px">' + esc(p.nombre) + '</span>' + segMotivoPill(p) + '<span class="sgx-sub" style="display:block">Cédula: ' + esc(p.cedula) + '</span><span class="sgx-sub" style="display:block">Local: ' + esc(segLocalEtiqueta(segLocalDe(p))) + '</span>' + (p.estado === "baja" ? '<span class="sgx-sub" style="display:block">Baja anticipada: ' + esc(p.baja_motivo || "") + '</span><span class="sgx-sub" style="display:block">Fecha de baja: ' + fmtShort(p.baja_fecha) + '</span>' : '<span class="sgx-sub" style="display:block">Cierre: ' + esc(p.cierre_resultado || "") + '</span><span class="sgx-sub" style="display:block">Fecha de cierre: ' + fmtShort(p.cierre_fecha) + '</span>') + "</span>"
-            + (segRole() === "control" ? '<button type="button" class="chip" data-seg-exp="' + esc(p.id) + '">Expediente</button>' : "") + "</div>";
+            + (isAdmin() ? '<button type="button" class="chip" data-seg-reabrir="' + esc(p.id) + '">Reabrir proceso</button>' : "") + (segRole() === "control" ? '<button type="button" class="chip" data-seg-exp="' + esc(p.id) + '">Expediente</button>' : "") + "</div>";
         });
         h += "</div></div>";
         main.innerHTML = h + "</section>";
@@ -13288,7 +13302,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
           $("segBajaOk").addEventListener("click", function(){
             if (!requireDb()) return;
             db.collection("seg_personas").doc(pid).update({ estado: "baja", baja_motivo: mot, baja_fecha: fec })
-              .then(function(){ segAvisarPuente("baja", { cedula: _p ? _p.cedula : "", persona_id: pid, nombre: _p ? _p.nombre : "", motivo: mot, fecha: fec }); closeModal(); render(); toast("Baja registrada: su expediente quedó en el Historial.", false, function(){ db.collection("seg_personas").doc(pid).update({ estado:"en_ruta", baja_motivo:"", baja_fecha:"" }).then(function(){ toast("Baja deshecha."); render(); }).catch(writeError); }); }).catch(writeError);
+              .then(function(){ segAvisarPuente("baja", { cedula: _p ? _p.cedula : "", persona_id: pid, nombre: _p ? _p.nombre : "", motivo: mot, fecha: fec }); closeModal(); render(); toast("Baja registrada: su expediente quedó en el Historial.", false, function(){ db.collection("seg_personas").doc(pid).update({ estado:"en_ruta", baja_motivo:"", baja_fecha:"" }).then(function(){ segAvisarPuente("reactivacion", { cedula: _p ? _p.cedula : "", persona_id: pid, nombre: _p ? _p.nombre : "", fecha: TODAY }); toast("Baja deshecha."); render(); }).catch(writeError); }); }).catch(writeError);
           });
         });
         segBindExpedientes(main);
@@ -13303,6 +13317,46 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
           if (!requireDb()) return;
           db.collection("seg_personas").doc(pid).update({ estado: "cerrada", cierre_resultado: resultado, cierre_fecha: TODAY })
             .then(function(){ closeModal(); render(); toast("Ruta cerrada: " + resultado + ".", false, function(){ db.collection("seg_personas").doc(pid).update({ estado:"en_ruta", cierre_resultado:"", cierre_fecha:"" }).then(function(){ toast("Cierre deshecho."); render(); }).catch(writeError); }); }).catch(writeError);
+        });
+      }
+
+      /* ---------- v56 · Reapertura de procesos cerrados (solo admins) ----------
+         Orden de Anthony (2026-12-29): un proceso puede cerrarse por
+         error (p. ej. una baja por «bajo desempeño» equivocada). El
+         botón «Reabrir proceso» del Historial solo lo pintan los
+         administradores (Anthony y Giovanna) y este handler lo vuelve
+         a comprobar. Reabrir devuelve a la persona a la ruta tal como
+         estaba: estado en_ruta, sin motivo/fecha de baja ni resultado/
+         fecha de cierre, con sus evaluaciones intactas (viven en otra
+         colección y no se tocan). Queda traza interna en los campos
+         reapertura_* (quién, cuándo, desde qué cierre y con qué
+         detalle) y, si era una baja, se avisa «reactivacion» al
+         puente para que su estado en la malla de notas vuelva a
+         Activo, igual que la baja avisó el Inactivo. */
+      function segReabrirProceso(pid){
+        if (!isAdmin()) { toast("Solo administración puede reabrir un proceso cerrado.", true); return; }
+        var p = segPersonaById(pid);
+        if (!p || p.estado === "en_ruta") return;
+        var eraBaja = p.estado === "baja";
+        var detalleAnt = eraBaja ? (p.baja_motivo || "") : (p.cierre_resultado || "");
+        var fechaAnt = eraBaja ? (p.baja_fecha || "") : (p.cierre_fecha || "");
+        var body = '<div style="padding:0 1.25rem 1.25rem"><p class="form-note" style="font-size:14.5px">¿Reabrir el proceso de <strong>' + esc(p.nombre) + '</strong>? Estaba ' + (eraBaja ? "en baja anticipada" + (detalleAnt ? " (" + esc(detalleAnt) + ")" : "") : "cerrado con resultado «" + esc(detalleAnt) + "»") + '. Volverá a la ruta tal como estaba, con todas sus evaluaciones intactas.' + (eraBaja ? " Su estado en la malla de notas volverá a figurar Activo." : "") + '</p><div class="form-actions"><button type="button" class="btn-save" id="segReabrirOk">Sí, reabrir proceso</button></div></div>';
+        openModal("Reabrir proceso", body);
+        $("segReabrirOk").addEventListener("click", function(){
+          if (!requireDb()) return;
+          var upd = { estado: "en_ruta",
+            reapertura_por: currentProfile ? currentProfile.name : "",
+            reapertura_uid: currentUser ? currentUser.uid : "",
+            reapertura_en: new Date().toISOString(),
+            reapertura_desde: eraBaja ? "baja" : "cerrada",
+            reapertura_detalle: detalleAnt,
+            reapertura_fecha_cierre: fechaAnt };
+          if (eraBaja) { upd.baja_motivo = ""; upd.baja_fecha = ""; }
+          else { upd.cierre_resultado = ""; upd.cierre_fecha = ""; }
+          db.collection("seg_personas").doc(pid).update(upd).then(function(){
+            if (eraBaja) segAvisarPuente("reactivacion", { cedula: p.cedula || "", persona_id: pid, nombre: p.nombre || "", fecha: TODAY });
+            closeModal(); render(); toast("Proceso reabierto: " + p.nombre + " volvió a la ruta.");
+          }).catch(writeError);
         });
       }
 
