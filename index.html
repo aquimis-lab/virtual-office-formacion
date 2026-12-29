@@ -6037,7 +6037,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
               var map = {};
               snap.forEach(function(d){ map[d.id] = d.data(); });
               state.datosEquipo = map;
-              if (view === "datos") render();
+              if (view === "datos" || view === "contactos") render();
             }, function(err){ console.error(err); }));
           }
 
@@ -14445,7 +14445,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
       }
       /* v44: diagnóstico solo en consola (build + huella de la foto
          pintada en el cajón) y montaje del encabezado fijo. */
-      window.__OTH_BUILD__ = "v54";
+      window.__OTH_BUILD__ = "v55";
       function gdnFotoHash(s){
         var h = 0x811c9dc5;
         for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
@@ -14605,8 +14605,8 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
       }
 
       /* ---------------- Contactos ---------------- */
-      var CONTACT_CATS = ["Oficina", "Administrativo", "Operaciones", "Zonales", "Líderes", "Locales", "Talento Humano"];
-      var CONTACT_CAT_COLORS = { Oficina: "#1F1F23", Administrativo: "#463A75", Operaciones: "#9A3412", Zonales: "#B45309", Locales: "#0E7C66", "Talento Humano": "#0B3B39" };
+      var CONTACT_CATS = ["Oficina", "Administrativo y Operaciones", "Zonales", "Líderes", "Locales", "Talento Humano"];
+      var CONTACT_CAT_COLORS = { Oficina: "#1F1F23", "Administrativo y Operaciones": "#463A75", Zonales: "#B45309", Locales: "#0E7C66", "Talento Humano": "#0B3B39" };
       var contactosQuery = "";
       var contactosCat = "Todos";
       function contactoById(id){ var arr = state.contactos || []; for (var i = 0; i < arr.length; i++) if (String(arr[i].id) === String(id)) return arr[i]; return null; }
@@ -15327,21 +15327,23 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
            ni botón de llamada, ni siquiera en la ficha del local
            (el líder va solo por nombre): los teléfonos viven solo
            en Contactos.
-         - Contactos (v53): categorías en este orden — «Oficina»
+         - Contactos (v55): categorías en este orden — «Oficina»
            (el directorio cargado a mano por los admins, colección
            contactos, agrupado por departamento y dentro por
-           tipo/rol, con jerarquía), «Administrativo» (los
-           asistentes administrativos de la región), «Operaciones»
-           (Gerente Regional y Jefes Distritales), «Zonales»,
-           «Líderes», «Locales» (los del listado; antes «Tiendas»)
-           y «Talento Humano» (los usuarios de la app, por área y
-           en orden jerárquico, el Director primero; sin teléfonos,
-           que la app no los guarda para el equipo).
+           tipo/rol, con jerarquía), «Administrativo y Operaciones»
+           (UN solo apartado: Gerente Regional, Jefes Distritales y
+           Asistentes Administrativos), «Zonales», «Líderes»,
+           «Locales» (los del listado; antes «Tiendas») y «Talento
+           Humano» (los usuarios de la app, por área y en orden
+           jerárquico; William Murillo solo sale en Oficina. Los
+           teléfonos del equipo de Formación viven en la colección
+           datos_equipo y sus tarjetas muestran botón de WhatsApp;
+           quien no tiene número guardado va sin botón).
          Esta declaración de renderContactos reemplaza a la del
          script anterior: misma vista, ahora con la base real.
          ============================================================ */
       "use strict";
-      if (["Oficina", "Administrativo", "Operaciones", "Zonales", "Líderes", "Locales", "Talento Humano"].indexOf(contactosCat) === -1) contactosCat = "Oficina";
+      if (["Oficina", "Administrativo y Operaciones", "Zonales", "Líderes", "Locales", "Talento Humano"].indexOf(contactosCat) === -1) contactosCat = "Oficina";
       var orgQuery = "";
       var orgOpenDist = {};
       var orgOpenZonal = {};
@@ -15711,12 +15713,14 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
         if (/^asistente/.test(t)) return 4;
         return 3;
       }
-      /* v53: directorio de Talento Humano — los usuarios de la app
+      /* v55: directorio de Talento Humano — los usuarios de la app
          (PROFILES + colección equipo), por área y en orden
-         jerárquico, el Director primero. Sin teléfonos: la app no
-         los guarda para el equipo. */
+         jerárquico. William Murillo NO va aquí (pedido de Anthony,
+         2026-12-29): su contacto vive solo en Oficina → Gerencia.
+         Los teléfonos no se escriben en esta lista: se resuelven
+         en vivo al pintar la categoría (colección datos_equipo y
+         directorio de Oficina). */
       var CT_TH = [
-        { g: "Dirección", n: "William Murillo", r: "Director", c: "#1F1F23" },
         { g: "Dirección", n: "Patricia Veronica Sanchez Moran", r: "Líder de Talento Humano", c: "#463A75" },
         { g: "Formación", n: "Giovanna Paulette Caballero Holguín", r: "Encargada de Formación", c: "#0B3B39" },
         { g: "Formación", n: "Anthony Joel Quimis Méndez", r: "Educación continua - EDX", c: "#FF5A1F" },
@@ -15744,7 +15748,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
           + (cat === "Oficina" && isAdmin() ? '<button type="button" class="btn-red" id="ctAdd">' + icon("plus", 15, 2.4) + " Agregar</button>" : "") + "</div>";
         var ph = cat === "Locales" ? "Buscar por código, local, sector o líder" : cat === "Oficina" ? "Buscar por nombre, cargo o área" : "Buscar por nombre";
         h += '<div class="plan-search">' + icon("search", 17, 2.2) + '<input id="ctSearch" type="search" placeholder="' + ph + '" aria-label="Buscar en contactos" autocomplete="off" value="' + esc(contactosQuery) + '"></div>';
-        h += ovSelectHTML("Categoría", "ctcat", ["Oficina", "Administrativo", "Operaciones", "Zonales", "Líderes", "Locales", "Talento Humano"].map(function(c){ return { id: c, label: c }; }), cat);
+        h += ovSelectHTML("Categoría", "ctcat", ["Oficina", "Administrativo y Operaciones", "Zonales", "Líderes", "Locales", "Talento Humano"].map(function(c){ return { id: c, label: c }; }), cat);
         h += "</div>";
         if (cat !== "Oficina" && cat !== "Talento Humano" && !ORG_LOCALES.length && !q) {
           h += '<div class="rules-note">' + (state.orgLoaded ? "El directorio todavía no tiene datos cargados." : "Cargando el directorio…") + "</div>";
@@ -15803,7 +15807,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
                     + (parts.length ? '<p class="ct-sub">' + esc(parts.join(" · ")) + "</p>" : "")
                     + "</div>"
                     + (isAdmin() ? '<button type="button" class="icon-btn" data-ct-edit="' + esc(c.id) + '" aria-label="Editar ' + esc(c.nombre || "contacto") + '">' + icon("pencil", 15) + "</button>" : "")
-                    + '<a class="ct-call wa" href="' + esc(waHref(c.telefono)) + '" target="_blank" rel="noopener" aria-label="Escribir por WhatsApp a ' + esc(c.nombre || "contacto") + '">' + waIcon(19) + "</a></div>";
+                    + (waHref(c.telefono) ? '<a class="ct-call wa" href="' + esc(waHref(c.telefono)) + '" target="_blank" rel="noopener" aria-label="Escribir por WhatsApp a ' + esc(c.nombre || "contacto") + '">' + waIcon(19) + "</a>" : "") + "</div>";
                 });
                 h += "</div>";
               });
@@ -15905,57 +15909,69 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
             });
             h += "</div>";
           });
-        } else if (cat === "Administrativo") {
-          /* v53: la mitad administrativa de la antigua
-             «Administración OP»: las personas del arreglo personas
-             que no son la gerencia regional (hoy, los asistentes
-             administrativos de la región), agrupadas por su rol. */
-          var psA = ORG_PERSONAS_NUEVAS.filter(function(p){ return (p[3] || "") !== "Gerente Regional" && (!q || normName(p[0]).indexOf(q) !== -1); });
-          if (!psA.length) h += emptyHTML("search", "Sin resultados", "Ninguna persona de Administrativo coincide con esa búsqueda.", true);
-          var gruposA = {}, ordenA = [];
-          psA.forEach(function(p){
-            var g = p[3] || "Equipo administrativo";
-            if (!gruposA[g]) { gruposA[g] = []; ordenA.push(g); }
-            gruposA[g].push(orgPersonRowHTML({ name: p[0], color: "#1F1F23", sub: "", cel: p[1], incomplete: !!p[2] }));
-          });
-          ordenA.sort(function(a, b){ return a.localeCompare(b, "es"); });
-          ordenA.forEach(function(g){
-            h += '<h3 class="org-sector">' + esc(g) + " · " + gruposA[g].length + (gruposA[g].length === 1 ? " contacto" : " contactos") + "</h3>";
-            h += '<div class="ct-list">' + gruposA[g].join("") + "</div>";
-          });
-        } else if (cat === "Operaciones") {
-          /* v53: la línea operativa regional de la antigua
-             «Administración OP»: el Gerente Regional primero
-             (jerarquía) y luego los Jefes Distritales por número
-             de distrito. */
-          var psO = ORG_PERSONAS_NUEVAS.filter(function(p){ return (p[3] || "") === "Gerente Regional" && (!q || normName(p[0]).indexOf(q) !== -1); });
-          var dsO = orgUnicos(ORG_DISTRITALES).filter(function(z){ return !q || orgCoincide(z[0], contactosQuery); }).slice().sort(function(a, b){
+        } else if (cat === "Administrativo y Operaciones") {
+          /* v55: «Administrativo» y «Operaciones» se unen en UN solo
+             apartado (pedido de Anthony, 2026-12-29): primero el
+             Gerente Regional, luego los Jefes Distritales por número
+             de distrito y al final los Asistentes Administrativos
+             agrupados por su rol. Son las mismas 10 personas de la
+             antigua «Administración OP» (5 + 5). */
+          var psG = ORG_PERSONAS_NUEVAS.filter(function(p){ return (p[3] || "") === "Gerente Regional" && (!q || normName(p[0]).indexOf(q) !== -1); });
+          var dsA = orgUnicos(ORG_DISTRITALES).filter(function(z){ return !q || orgCoincide(z[0], contactosQuery); }).slice().sort(function(a, b){
             var na = orgNum(a[3]), nb = orgNum(b[3]);
             if (na != null && nb != null) return na - nb;
             if (na != null) return -1;
             if (nb != null) return 1;
             return 0;
           });
-          if (!psO.length && !dsO.length) h += emptyHTML("search", "Sin resultados", "Ninguna persona de Operaciones coincide con esa búsqueda.", true);
-          if (psO.length) {
-            h += '<h3 class="org-sector">Gerente Regional · ' + psO.length + (psO.length === 1 ? " contacto" : " contactos") + "</h3>";
+          var psAs = ORG_PERSONAS_NUEVAS.filter(function(p){ return (p[3] || "") !== "Gerente Regional" && (!q || normName(p[0]).indexOf(q) !== -1); });
+          if (!psG.length && !dsA.length && !psAs.length) h += emptyHTML("search", "Sin resultados", "Ninguna persona de Administrativo y Operaciones coincide con esa búsqueda.", true);
+          if (psG.length) {
+            h += '<h3 class="org-sector">Gerente Regional · ' + psG.length + (psG.length === 1 ? " contacto" : " contactos") + "</h3>";
             h += '<div class="ct-list">';
-            psO.forEach(function(p){ h += orgPersonRowHTML({ name: p[0], color: "#1F1F23", sub: "", cel: p[1], incomplete: !!p[2] }); });
+            psG.forEach(function(p){ h += orgPersonRowHTML({ name: p[0], color: "#1F1F23", sub: p[3] || "", cel: p[1], incomplete: !!p[2] }); });
             h += "</div>";
           }
-          if (dsO.length) {
-            h += '<h3 class="org-sector">Jefes Distritales · ' + dsO.length + (dsO.length === 1 ? " contacto" : " contactos") + "</h3>";
+          if (dsA.length) {
+            h += '<h3 class="org-sector">Jefes Distritales · ' + dsA.length + (dsA.length === 1 ? " contacto" : " contactos") + "</h3>";
             h += '<div class="ct-list">';
-            dsO.forEach(function(z){ h += orgPersonRowHTML({ name: z[0], color: "#1F1F23", sub: "Distrito " + z[3], cel: z[2] }); });
+            dsA.forEach(function(z){ h += orgPersonRowHTML({ name: z[0], color: "#1F1F23", sub: "Distrito " + z[3], cel: z[2] }); });
             h += "</div>";
+          }
+          if (psAs.length) {
+            var gruposAs = {}, ordenAs = [];
+            psAs.forEach(function(p){
+              var g = p[3] || "Equipo administrativo";
+              if (!gruposAs[g]) { gruposAs[g] = []; ordenAs.push(g); }
+              gruposAs[g].push(orgPersonRowHTML({ name: p[0], color: "#1F1F23", sub: p[3] || "", cel: p[1], incomplete: !!p[2] }));
+            });
+            ordenAs.sort(function(a, b){ return a.localeCompare(b, "es"); });
+            ordenAs.forEach(function(g){
+              h += '<h3 class="org-sector">' + esc(g) + " · " + gruposAs[g].length + (gruposAs[g].length === 1 ? " contacto" : " contactos") + "</h3>";
+              h += '<div class="ct-list">' + gruposAs[g].join("") + "</div>";
+            });
           }
         } else if (cat === "Talento Humano") {
-          /* v53: apartado nuevo — el equipo de la Oficina Talento
-             Humano (los usuarios de la app), por área y en orden
-             jerárquico: el Director primero. Es un directorio de
-             nombres y roles: la app no guarda los teléfonos del
-             equipo, así que las filas van sin botón de llamada y
-             sin aviso de número faltante. */
+          /* v55: el equipo de la Oficina Talento Humano (los
+             usuarios de la app), por área y en orden jerárquico.
+             William Murillo ya no sale aquí: su contacto vive en
+             Oficina → Gerencia. NO es un organigrama de solo
+             lectura: es una lista de contactos — los teléfonos del
+             equipo de Formación están guardados en la colección
+             datos_equipo (state.datosEquipo, cargada con la
+             sesión) y se cruzan también con el directorio de
+             Oficina (state.contactos); quien tiene número muestra
+             su botón de WhatsApp, igual que en las demás
+             categorías, y quien no tiene número guardado en la
+             app va sin botón y sin aviso de número faltante. */
+          var telTH = {};
+          Object.keys(state.datosEquipo || {}).forEach(function(k){
+            var d = state.datosEquipo[k];
+            if (d && d.nombre && d.telefono) telTH[normName(d.nombre)] = d.telefono;
+          });
+          (state.contactos || []).forEach(function(c){
+            if (c && c.nombre && c.telefono && !telTH[normName(c.nombre)]) telTH[normName(c.nombre)] = c.telefono;
+          });
           var th = CT_TH.filter(function(p){ return !q || normName(p.n + " " + p.r).indexOf(q) !== -1; });
           if (!th.length) h += emptyHTML("search", "Sin resultados", "Ninguna persona de Talento Humano coincide con esa búsqueda.", true);
           var gruposTH = {}, ordenTH = [];
@@ -15966,7 +15982,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
           ordenTH.forEach(function(g){
             h += '<h3 class="org-sector">' + esc(g) + " · " + gruposTH[g].length + (gruposTH[g].length === 1 ? " contacto" : " contactos") + "</h3>";
             h += '<div class="ct-list">';
-            gruposTH[g].forEach(function(p){ h += orgPersonRowHTML({ name: p.n, color: p.c, sub: p.r, sinAviso: true }); });
+            gruposTH[g].forEach(function(p){ h += orgPersonRowHTML({ name: p.n, color: p.c, sub: p.r, cel: telTH[normName(p.n)] || "", sinAviso: true }); });
             h += "</div>";
           });
         }
