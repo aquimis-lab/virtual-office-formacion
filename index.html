@@ -2,7 +2,7 @@
 <html lang="es">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
     <meta name="color-scheme" content="light" />
     <meta name="theme-color" content="#f4f4f5" />
     <style>/* Fondo claro desde el PRIMER fotograma (corrección
@@ -65,7 +65,7 @@
       if("serviceWorker" in navigator){window.__swRegistrationTried=true;/* Actualización forzada: al abrir, se pide al navegador que busque un worker nuevo y, cuando ese worker nuevo toma el control, la página se recarga UNA sola vez por sesión. Sin esto, los teléfonos se quedaban con la copia guardada de la versión anterior (pasó con «Por facilitador» en Semana: publicado y el equipo no lo veía). Solo recarga si YA había un worker controlando (una actualización, no la primera instalación) y la marca de sesión evita cualquier bucle. */
       var hadController=!!navigator.serviceWorker.controller;var swReloaded=false;try{swReloaded=window.sessionStorage.getItem("ovSwReloaded")==="1";}catch(e){}
       navigator.serviceWorker.addEventListener("controllerchange",function(){if(!hadController||swReloaded)return;swReloaded=true;try{window.sessionStorage.setItem("ovSwReloaded","1");}catch(e){}window.location.reload();});
-      var swChain;try{swChain=navigator.serviceWorker.register("sw.js",{scope:"./"});}catch(e){swChain=Promise.reject(e);}swChain=swChain.catch(function(){return navigator.serviceWorker.register("sw.js");}).catch(function(){return navigator.serviceWorker.register("assets/sw.js",{scope:"./"});}).catch(function(){return navigator.serviceWorker.register("assets/sw.js");}).catch(function(){return navigator.serviceWorker.register("https://aquimis-lab.github.io/virtual-office-formacion/sw.js",{scope:"https://aquimis-lab.github.io/virtual-office-formacion/"});});swChain.then(function(reg){if(reg&&reg.update){try{var up=reg.update();if(up&&up.catch)up.catch(function(){});}catch(e){}}}).catch(function(){});}
+      var swChain;try{swChain=navigator.serviceWorker.register("sw.js",{scope:"./",updateViaCache:"none"});}catch(e){swChain=Promise.reject(e);}swChain=swChain.catch(function(){return navigator.serviceWorker.register("sw.js");}).catch(function(){return navigator.serviceWorker.register("assets/sw.js",{scope:"./"});}).catch(function(){return navigator.serviceWorker.register("assets/sw.js");}).catch(function(){return navigator.serviceWorker.register("https://aquimis-lab.github.io/virtual-office-formacion/sw.js",{scope:"https://aquimis-lab.github.io/virtual-office-formacion/"});});swChain.then(function(reg){if(reg&&reg.update){var swCheck=function(){try{var up=reg.update();if(up&&up.catch)up.catch(function(){});}catch(e){}};swCheck();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")swCheck();});window.addEventListener("pageshow",swCheck);window.addEventListener("focus",swCheck);}}).catch(function(){});}
       if(navigator.getInstalledRelatedApps){navigator.getInstalledRelatedApps().then(function(apps){if(apps&&apps.length){window.__appInstalledFlag=true;notify();}else{/* Verificado: NO hay app instalada en este equipo. Si quedó
             la marca «ovAppInstalled» de una instalación anterior que
             ya se borró (pasó con la copia que abría en error), se
@@ -102,7 +102,8 @@
         --font-sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
       }
       *{box-sizing:border-box}
-      html,body{margin:0;padding:0;touch-action:pan-x pan-y}
+      html,body{margin:0;padding:0;touch-action:manipulation}
+      button,[role="button"],a,input,select,textarea,label{touch-action:manipulation}
       body{font-family:var(--font-sans);background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased}
       button,[role="button"],select,input,textarea{font-family:inherit}
       button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2rem}
@@ -1958,6 +1959,10 @@
       button.sgx-row{cursor:pointer;font-family:inherit;color:inherit}
       button.sgx-row:hover{border-color:var(--border-strong)}
       .sgx-main{flex:1;min-width:0}
+      .sgx-hist .sgx-row{flex-wrap:wrap}
+      .sgx-reabrir-btn{flex:1 1 100%;width:100%;min-height:48px;border:0;border-radius:12px;background:var(--accent);color:#fff;font-family:inherit;font-weight:800;font-size:15px;cursor:pointer;padding:.7rem 1rem}
+      .sgx-reabrir-btn:active{transform:scale(.98)}
+      @media (max-width:860px){.sgx-reabrir-btn{flex:none;width:100%;align-self:stretch}}
       .sgx-name{font-family:var(--font-display);font-weight:800;font-size:15px;line-height:1.25}
       .sgx-sub{font-size:12.5px;color:var(--dim);font-weight:600;margin-top:1px;line-height:1.45}
       .sgx-sub b{color:var(--ink)}
@@ -13280,7 +13285,7 @@ html.app-mode .hero-outer{background:rgba(244,247,250,.92);backdrop-filter:blur(
         h += '<div class="sgx-list">';
         hist.forEach(function(p){
           h += '<div class="sgx-row"><span class="sgx-main"><span class="sgx-name" style="font-size:14px">' + esc(p.nombre) + '</span>' + segMotivoPill(p) + '<span class="sgx-sub" style="display:block">Cédula: ' + esc(p.cedula) + '</span><span class="sgx-sub" style="display:block">Local: ' + esc(segLocalEtiqueta(segLocalDe(p))) + '</span>' + (p.estado === "baja" ? '<span class="sgx-sub" style="display:block">Baja anticipada: ' + esc(p.baja_motivo || "") + '</span><span class="sgx-sub" style="display:block">Fecha de baja: ' + fmtShort(p.baja_fecha) + '</span>' : '<span class="sgx-sub" style="display:block">Cierre: ' + esc(p.cierre_resultado || "") + '</span><span class="sgx-sub" style="display:block">Fecha de cierre: ' + fmtShort(p.cierre_fecha) + '</span>') + "</span>"
-            + (isAdmin() ? '<button type="button" class="chip" data-seg-reabrir="' + esc(p.id) + '">Reabrir proceso</button>' : "") + (segRole() === "control" ? '<button type="button" class="chip" data-seg-exp="' + esc(p.id) + '">Expediente</button>' : "") + "</div>";
+            + (isAdmin() ? '<button type="button" class="sgx-reabrir-btn" data-seg-reabrir="' + esc(p.id) + '">Reabrir proceso</button>' : "") + (segRole() === "control" ? '<button type="button" class="chip" data-seg-exp="' + esc(p.id) + '">Expediente</button>' : "") + "</div>";
         });
         h += "</div></div>";
         main.innerHTML = h + "</section>";
